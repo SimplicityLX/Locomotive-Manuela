@@ -75,11 +75,12 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
   border-radius:16px; overflow:hidden; background:#6cb4e8; border:1px solid var(--line);
 }
 .stage svg{position:absolute; inset:0; width:100%; height:100%; display:block}
-#blueprint{display:none}
+#blueprint{opacity:0; visibility:hidden; transition:opacity .18s var(--ease), visibility 0s linear .18s}
+#scene{transition:opacity .18s var(--ease)}
 .view-blueprint .stage{background:#1f5697}
-.view-blueprint #scene{display:none}
-.view-blueprint #blueprint{display:block}
-.view-blueprint .load-pill{display:none}
+.view-blueprint #scene{opacity:0; visibility:hidden}
+.view-blueprint #blueprint{opacity:1; visibility:visible; transition:opacity .18s var(--ease)}
+.view-blueprint .load-pill, .view-blueprint .route-strip, .view-blueprint .world-ctl{display:none}
 .view-exterior #cutaway-layer{display:none}
 #hood-exterior{display:none}
 .view-exterior #hood-exterior{display:block}
@@ -94,23 +95,22 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
 .cloud.c3{animation-duration:54s; animation-delay:-20s}
 @keyframes drift{from{transform:translateX(-26px)} to{transform:translateX(34px)}}
 
-/* floating power bar */
+/* floating power bar — docked top-left, clear of bogies, rails and sleepers */
 .load-pill{
-  position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
-  width:min(420px,66%); padding:12px 16px; border-radius:12px;
-  background:rgba(13,16,20,.9); border:1px solid var(--line-2); color:var(--text);
+  position:absolute; left:12px; top:12px; width:216px; padding:8px 12px 9px; border-radius:10px;
+  background:rgba(13,16,20,.86); border:1px solid var(--line-2); color:var(--text); z-index:3;
 }
-.load-pill .lp-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font:400 12px/16px var(--font-d); color:var(--text-2)}
+.load-pill .lp-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; font:400 11px/16px var(--font-d); color:var(--text-2)}
 .load-pill .lp-head b{color:var(--text); font:500 12px/16px var(--font-m)}
 .lp-track{height:4px; border-radius:4px; background:rgba(233,238,244,.12); overflow:hidden}
 .lp-fill{width:100%; height:100%; background:var(--accent); transform-origin:left center; transform:scaleX(0)}
-.lp-ticks{display:flex; justify-content:space-between; margin-top:6px; font:400 11px/16px var(--font-m); color:var(--muted)}
+.lp-ticks{display:flex; justify-content:space-between; margin-top:4px; font:400 11px/16px var(--font-m); color:var(--muted)}
 
 /* toast */
 .toast{
-  position:absolute; top:12px; left:50%; transform:translate(-50%,-8px); opacity:0; pointer-events:none;
+  position:absolute; top:76px; left:50%; transform:translate(-50%,-8px); opacity:0; pointer-events:none;
   background:var(--raised); border:1px solid var(--line-2); color:var(--text);
-  font:500 12px/16px var(--font-d); padding:8px 12px; border-radius:8px; z-index:5; white-space:nowrap;
+  font:500 12px/16px var(--font-d); padding:8px 12px; border-radius:8px; z-index:5; white-space:nowrap; max-width:calc(100% - 24px);
   transition:opacity .18s var(--ease), transform .18s var(--ease);
 }
 .toast.show{opacity:1; transform:translate(-50%,0)}
@@ -278,6 +278,144 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
 #blueprint .bp-gauge-unit{font:400 8.5px var(--font-m); fill:#cfe3fa; letter-spacing:.04em}
 .bp-glow{filter:drop-shadow(0 0 3px rgba(190,230,255,.5))}
 
+
+/* ============ MODE / WORLD / ROUTE HUD / DEBRIEF ============ */
+[hidden]{display:none !important}
+.mode-wrap{position:relative; display:inline-flex; align-items:center}
+.mode-wrap::after{content:""; position:absolute; right:11px; top:11px; width:6px; height:6px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(45deg); pointer-events:none}
+#mode-select{
+  appearance:none; -webkit-appearance:none; height:32px; padding:0 28px 0 12px; border-radius:8px;
+  background:var(--raised); border:1px solid var(--line); color:var(--text); font:500 12px/16px var(--font-d); cursor:pointer;
+}
+#mode-select:hover{background:var(--raised-2)}
+#mode-select:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+.world-ctl{position:absolute; top:12px; right:12px; display:flex; gap:4px; padding:4px; border-radius:12px; background:rgba(13,16,20,.86); border:1px solid var(--line-2); z-index:3}
+.wc-item{display:flex; align-items:center; gap:6px; padding:2px 4px 2px 8px}
+.wc-item span{font:400 11px/16px var(--font-d); color:var(--muted)}
+.wc-item select{appearance:none; -webkit-appearance:none; height:24px; padding:0 8px; border-radius:6px; background:var(--raised); border:1px solid var(--line); color:var(--text); font:500 11px/16px var(--font-d); cursor:pointer}
+.wc-item select:hover{background:var(--raised-2)}
+
+.route-strip{position:absolute; top:12px; right:12px; display:flex; align-items:stretch; padding:4px; border-radius:12px; background:rgba(13,16,20,.88); border:1px solid var(--line-2); color:var(--text); z-index:3}
+.rs-cell{display:flex; flex-direction:column; justify-content:center; gap:1px; padding:2px 10px; border-left:1px solid var(--line); line-height:1.25; min-width:0}
+.rs-cell:first-child{border-left:0}
+.rs-lbl{font:400 11px/14px var(--font-d); color:var(--muted); white-space:nowrap}
+.rs-cell b{font:500 13px/16px var(--font-m); color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums}
+.rs-cell b.over{color:var(--bad-text)}
+.rs-cell i{font:400 11px/14px var(--font-m); color:var(--text-2); font-style:normal; white-space:nowrap}
+.rs-sig{flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:6px; max-width:128px}
+.rs-sig .rs-lbl{flex-basis:100%}
+.sig-dot{width:8px; height:8px; border-radius:50%; background:var(--good); display:inline-block; flex:none}
+.sig-dot.yellow{background:#ffc94a}
+.sig-dot.red{background:#ff5a52}
+
+.seg button:disabled, .rbtn:disabled, .switch:disabled, input[type=range]:disabled{opacity:.45; cursor:not-allowed}
+#consist button:disabled:hover{background:var(--raised); color:var(--text-2)}
+#consist button.active:disabled{background:var(--accent); color:var(--accent-ink); opacity:1}
+.switch:disabled .sw-track{opacity:.6}
+
+/* debrief scorecard */
+.debrief{position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(8,10,13,.62)}
+.db-card{width:min(470px,94%); max-height:100%; overflow:auto; background:var(--panel); border:1px solid var(--line-2); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; color:var(--text)}
+.db-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+.db-eyebrow{font:500 11px/16px var(--font-d); color:var(--text-2)}
+.db-head h2{margin:2px 0 0; font:600 20px/24px var(--font-d)}
+.db-grade{display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none}
+.db-grade span{font:600 34px/32px var(--font-d); color:var(--accent)}
+.db-grade.failed span{color:var(--bad-text)}
+.db-grade small{font:400 11px/16px var(--font-m); color:var(--muted)}
+.db-reason{margin:0; font:500 12px/16px var(--font-d); color:#ffb3b3; background:rgba(229,72,77,.13); border:1px solid rgba(229,72,77,.35); border-radius:8px; padding:8px 12px}
+.db-rows{display:flex; flex-direction:column; gap:8px}
+.db-row{display:grid; grid-template-columns:1fr auto; row-gap:4px; column-gap:12px; align-items:baseline}
+.db-row span{font:400 12px/16px var(--font-d); color:var(--text-2)}
+.db-row b{font:500 12px/16px var(--font-m); color:var(--text); text-align:right; font-variant-numeric:tabular-nums}
+.db-row .bar{grid-column:1/-1}
+.db-foot{display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); padding-top:12px; flex-wrap:wrap}
+.db-foot>span{font:400 11px/16px var(--font-m); color:var(--muted)}
+.db-actions{display:flex; gap:8px; margin-left:auto}
+.db-btn{height:32px; padding:0 12px; border-radius:8px; background:var(--raised); border:1px solid var(--line); color:var(--text); font:500 12px/16px var(--font-d)}
+.db-btn:hover{background:var(--raised-2)}
+.db-btn.primary{background:var(--accent); border-color:transparent; color:var(--accent-ink); font-weight:600}
+
+/* ============ WEATHER / TIME OF DAY ============ */
+#scene #stars{opacity:0; transition:opacity .5s var(--ease); pointer-events:none}
+#scene #moon{opacity:0; transition:opacity .5s var(--ease)}
+#sceneTint{transition:opacity .5s var(--ease)}
+#headlight{pointer-events:none}
+#win-glow{transition:opacity .4s var(--ease)}
+#wetSheen{opacity:0; transition:opacity .4s var(--ease)}
+.wx-rain #wetSheen{opacity:.45}
+#rainLayer{opacity:0; transition:opacity .45s var(--ease); pointer-events:none}
+.wx-rain #rainLayer{opacity:1}
+.rain-line{animation:raindrop .62s linear infinite}
+@keyframes raindrop{0%{transform:translate(0,0); opacity:0} 12%{opacity:.55} 82%{opacity:.4} 100%{transform:translate(-36px,150px); opacity:0}}
+.tod-night #engine-bay{filter:brightness(1.14) sepia(.14) drop-shadow(0 0 7px rgba(255,160,60,.35))}
+.tod-dusk #engine-bay, .tod-dawn #engine-bay{filter:brightness(1.05) sepia(.06)}
+.wx-rain #scene .cloud{opacity:.5 !important}
+#dbGlow{transition:opacity .3s var(--ease)}
+#adh-out.slip{color:#ffb3b3}
+
+/* ============ ROUND 2: BRIEFING, KEYMAP, MIXER, MU ============ */
+.pill-icon{width:32px; padding:0; justify-content:center; font-family:var(--font-m); font-size:13px}
+.actions-title{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.mini-btn{display:inline-flex; align-items:center; justify-content:center; gap:4px; height:22px; padding:0 6px; border-radius:6px; background:var(--raised); border:1px solid var(--line); color:var(--text-2); font:500 11px/16px var(--font-d); transition:background .15s var(--ease), color .15s var(--ease)}
+.mini-btn:hover{background:var(--raised-2); color:var(--text)}
+.mini-btn svg{width:14px; height:14px}
+.mini-btn[aria-expanded="true"]{background:var(--accent); border-color:transparent; color:var(--accent-ink)}
+.actions-col{position:relative}
+
+.mixer{position:absolute; right:0; bottom:calc(100% + 10px); width:236px; padding:12px; border-radius:12px; background:var(--panel); border:1px solid var(--line-2); z-index:30; display:flex; flex-direction:column; gap:10px; box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.mixer[hidden]{display:none !important}
+.mix-head{display:flex; justify-content:space-between; align-items:center; font:500 12px/16px var(--font-d); color:var(--text-2)}
+.mix-row{display:grid; grid-template-columns:64px 1fr 40px; align-items:center; gap:8px}
+.mix-row label{font:400 12px/16px var(--font-d); color:var(--text-2)}
+.mix-row output{font:500 12px/16px var(--font-m); color:var(--text); text-align:right; font-variant-numeric:tabular-nums}
+.mix-row input[type=range]{height:20px; width:100%}
+.mix-note{font:400 11px/16px var(--font-d); color:var(--muted)}
+
+.mu-badge{position:absolute; left:12px; bottom:12px; z-index:3; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:8px; background:rgba(13,16,20,.86); border:1px solid var(--line-2); font:400 11px/16px var(--font-m); color:var(--text-2)}
+.mu-badge b{color:var(--accent); font-weight:500}
+.view-blueprint .mu-badge{display:none}
+.mu-chip{font:500 11px/16px var(--font-m); color:var(--accent); background:rgba(240,138,36,.14); border:1px solid rgba(240,138,36,.3); padding:1px 6px; border-radius:5px}
+.mu-toggle{height:22px; padding:0 8px; border-radius:6px; background:var(--raised); border:1px solid var(--line); color:var(--text-2); font:500 11px/16px var(--font-m); margin-right:8px; transition:background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease)}
+.mu-toggle:hover{background:var(--raised-2); color:var(--text)}
+.mu-toggle.active{background:var(--accent); border-color:transparent; color:var(--accent-ink)}
+.mu-toggle:disabled{opacity:.5; cursor:not-allowed}
+.mu-toggle:disabled.active{background:var(--accent); color:var(--accent-ink); opacity:1}
+.ctl-head .head-right{display:inline-flex; align-items:center}
+.keys-link{display:inline-flex; align-items:center; gap:6px; align-self:flex-start; font:400 11px/16px var(--font-m); color:var(--muted); background:none; border:0; padding:0; cursor:pointer}
+.keys-link:hover{color:var(--text)}
+.keys-link kbd{font:inherit; color:var(--text-2); background:var(--raised); border:1px solid var(--line); border-radius:4px; padding:1px 5px}
+#app.mu-on #cutaway-annos{display:none}
+
+/* overlays (briefing / keymap) */
+.brief, .keymap{position:absolute; inset:0; z-index:7; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(8,10,13,.62)}
+.brief-card, .km-card{width:min(480px,94%); max-height:100%; overflow:auto; background:var(--panel); border:1px solid var(--line-2); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; color:var(--text)}
+.brief-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+.brief-head h2{margin:2px 0 0; font:600 20px/24px var(--font-d)}
+.brief-best{flex:none; font:500 11px/16px var(--font-m); color:var(--accent); background:rgba(240,138,36,.14); border:1px solid rgba(240,138,36,.3); padding:3px 8px; border-radius:6px; white-space:nowrap}
+.brief-desc{margin:0; font:400 13px/20px var(--font-d); color:var(--text-2)}
+.brief-facts{display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; padding:12px; border-radius:10px; background:#0f1216; border:1px solid var(--line)}
+.brief-facts div{display:flex; flex-direction:column; gap:2px; min-width:0}
+.brief-facts span{font:400 11px/16px var(--font-d); color:var(--muted)}
+.brief-facts b{font:500 12px/16px var(--font-m); color:var(--text); font-variant-numeric:tabular-nums}
+.brief-tips{margin:0; padding:0 0 0 16px; display:flex; flex-direction:column; gap:4px}
+.brief-tips li{font:400 12px/18px var(--font-d); color:var(--text-2)}
+.brief-tips li::marker{color:var(--accent)}
+.brief-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--line); padding-top:12px}
+.brief-foot .db-btn.primary{margin-left:auto}
+.km-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+.km-head h2{margin:2px 0 0; font:600 20px/24px var(--font-d)}
+.km-close{width:28px; height:28px; border-radius:8px; background:var(--raised); border:1px solid var(--line); color:var(--text-2); font:400 16px/1 var(--font-m)}
+.km-close:hover{background:var(--raised-2); color:var(--text)}
+.km-grid{display:grid; grid-template-columns:auto 1fr; gap:8px 14px; align-items:center}
+.km-grid .kc{font:400 11px/16px var(--font-m); color:var(--muted); white-space:nowrap}
+.km-grid .kc kbd{font:500 11px/16px var(--font-m); color:var(--text); background:var(--raised); border:1px solid var(--line); border-radius:4px; padding:2px 6px; margin-right:2px}
+.km-grid span{font:400 12px/16px var(--font-d); color:var(--text-2)}
+.db-note{margin:0; font:500 12px/16px var(--font-d); color:var(--accent); background:rgba(240,138,36,.1); border:1px solid rgba(240,138,36,.3); border-radius:8px; padding:8px 12px}
+.db-leak{margin:0; font:400 12px/18px var(--font-d); color:var(--text-2)}
+.db-leak b{color:var(--accent); font-weight:600}
+
 /* ============ RESPONSIVE ============ */
 @media (max-width:1240px){
   .main{grid-template-columns:1fr}
@@ -295,7 +433,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
   .state-card .alert{margin-top:8px}
 }
 @media (max-width:820px){
-  .topbar{padding:12px 16px}
+  .topbar{padding:8px 16px}
   .top-actions{margin-left:0}
   .main{padding:12px 12px 0}
   .deck{margin:12px; grid-template-columns:1fr; padding:16px}
@@ -305,9 +443,16 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
   .tiles,.loadrow,.inst-foot,.meters{grid-column:1; grid-row:auto}
   .dial{width:112px; height:112px}
   .gauges-col{flex-wrap:wrap; padding-left:0}
+  .load-pill{width:196px}
+  .world-ctl{top:12px}
+  .route-strip{top:56px; left:12px; right:12px; flex-wrap:wrap; justify-content:flex-start}
+  .rs-cell{padding:2px 8px}
+  .toast{top:148px}
 }
 @media (prefers-reduced-motion:reduce){
-  .cloud,.flow,.bp-dash{animation:none !important}
+  .cloud,.flow,.bp-dash,.rain-line{animation:none !important}
+  .rain-line{opacity:.2}
+  #scene,#blueprint,#sceneTint,#rainLayer,#win-glow,#wetSheen,#stars,#moon{transition:none !important}
 }
 </style>
 </head>
@@ -325,6 +470,17 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
       <span class="ver">v1.0</span>
     </div>
 
+    <label class="mode-wrap">
+      <select id="mode-select" aria-label="Game mode">
+        <option value="free">Free run</option>
+        <option value="purwosari">1 &middot; Purwosari Morning Start</option>
+        <option value="argo">2 &middot; Argo Express</option>
+        <option value="coal">3 &middot; Southern Coal Haul</option>
+        <option value="monsoon">4 &middot; Monsoon Night Freight</option>
+        <option value="babaranjang">5 &middot; Babaranjang Double-Header</option>
+      </select>
+    </label>
+
     <div class="view-tabs" role="tablist" aria-label="Stage view">
       <button type="button" role="tab" data-view="exterior" aria-selected="false">Exterior</button>
       <button type="button" role="tab" data-view="cutaway" aria-selected="true" class="active">Engine cutaway</button>
@@ -335,6 +491,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
       <button type="button" class="pill" id="preset-idle">Idle <kbd>0</kbd></button>
       <button type="button" class="pill" id="preset-cruise">Cruise <kbd>4</kbd></button>
       <button type="button" class="pill" id="preset-full">Full power <kbd>8</kbd></button>
+      <button type="button" class="pill pill-icon" id="btn-keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (F1)">?</button>
       <button type="button" class="pill danger" id="btn-estop">E-stop</button>
       <button type="button" class="pill" id="btn-pause">Pause <kbd>P</kbd></button>
     </div>
@@ -373,14 +530,16 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
             <linearGradient id="hotPipe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7a2e"/><stop offset=".5" stop-color="#ffb43c"/><stop offset="1" stop-color="#ff5d2a"/></linearGradient>
             <radialGradient id="flashGrad"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".45" stop-color="#ff9a2e" stop-opacity=".65"/><stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/></radialGradient>
             <radialGradient id="tachGrad" cx=".5" cy=".5" r=".5"><stop offset=".6" stop-color="#0d1218"/><stop offset="1" stop-color="#070a0e"/></radialGradient>
+            <linearGradient id="beamGradR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></linearGradient>
+            <linearGradient id="beamGradL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></linearGradient>
             <clipPath id="bodyClip"><rect x="204" y="260" width="792" height="154" rx="14"/></clipPath>
             <clipPath id="bayClip"><rect x="0" y="0" width="528" height="148" rx="10"/></clipPath>
           </defs>
 
           <!-- SKY -->
           <rect width="1200" height="590" fill="url(#skyGrad)"/>
-          <circle cx="1012" cy="86" r="78" fill="url(#sunGlow)"/>
-          <circle cx="1012" cy="86" r="32" fill="#fff4c8"/>
+          <circle id="sunGlowC" cx="1012" cy="86" r="78" fill="url(#sunGlow)"/>
+          <circle id="sunDisc" cx="1012" cy="86" r="32" fill="#fff4c8"/>
 
           <!-- CLOUDS -->
           <g class="cloud c1" fill="#ffffff" opacity=".92">
@@ -395,6 +554,10 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
           <g class="cloud c1" fill="#ffffff" opacity=".7">
             <ellipse cx="420" cy="112" rx="38" ry="9"/><ellipse cx="402" cy="104" rx="20" ry="9"/><ellipse cx="432" cy="102" rx="24" ry="10"/>
           </g>
+
+          <!-- NIGHT SKY -->
+          <g id="stars"></g>
+          <circle id="moon" cx="272" cy="94" r="24" fill="#e8eef7"/>
 
           <!-- DISTANT VOLCANOES -->
           <path d="M-20 340 L110 300 L230 322 L392 196 L450 232 L500 218 L560 268 L640 246 L720 290 L820 250 L900 286 L990 258 L1080 300 L1160 278 L1220 306 L1220 420 L-20 420 Z" fill="url(#mtnFar)"/>
@@ -489,6 +652,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
           <rect x="0" y="470" width="1200" height="12" fill="url(#sleepers)" id="sleepersRect"/>
           <rect x="0" y="481" width="1200" height="5.5" fill="url(#railGrad)"/>
           <rect x="0" y="486.5" width="1200" height="2.5" fill="#5f6a75"/>
+          <rect id="wetSheen" x="0" y="481" width="1200" height="7" fill="#d6ecff" pointer-events="none"/>
           <rect x="0" y="489" width="1200" height="101" fill="#4d4036"/>
           <rect x="0" y="489" width="1200" height="4" fill="#3b3129"/>
           <g stroke="#3f342c" stroke-width="1.3" opacity=".6">
@@ -497,9 +661,10 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
 
           <!-- TRAIN SHADOW -->
           <ellipse cx="600" cy="492" rx="404" ry="9" fill="#000000" opacity=".28"/>
+          <g id="route-back"></g>
 
           <!-- ============ LOCOMOTIVE ============ -->
-          <g id="train">
+          <g id="train-rig"><g id="train">
             <!-- BOGIES -->
             <g id="bogies">
               <rect x="282" y="429" width="196" height="20" rx="6" fill="url(#frameGrad)" stroke="#48535f" stroke-width="1.5"/>
@@ -561,6 +726,14 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
               <path d="M340 276 V404 M860 276 V404" stroke="#d7dee6" stroke-width="2" opacity=".7"/>
             </g>
 
+            <!-- cab window glow (night / low light) -->
+            <g id="win-glow" opacity="0" pointer-events="none">
+              <rect x="232" y="288" width="66" height="38" rx="6" fill="#ffcf7a" opacity=".85"/>
+              <rect x="902" y="288" width="66" height="38" rx="6" fill="#ffcf7a" opacity=".85"/>
+              <path d="M241 299 L259 291 H267 L247 325 H239 Z" fill="#ffffff" opacity=".22"/>
+              <path d="M911 299 L929 291 H937 L917 325 H909 Z" fill="#ffffff" opacity=".22"/>
+            </g>
+
             <!-- LIVERY TEXT (under hood layer so cutaway covers the middle) -->
             <g font-family="Bahnschrift, 'DIN Alternate', sans-serif">
               <text x="372" y="398" font-size="33" font-weight="800" fill="#ffffff" letter-spacing="1.5">CC 206</text>
@@ -606,29 +779,29 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
               <!-- engine content (built by JS) -->
               <g id="engine-bay" transform="translate(336 266)" clip-path="url(#bayClip)"></g>
               <!-- annotations above roof -->
-              <g font-family="Bahnschrift, 'DIN Alternate', sans-serif" font-weight="700" font-size="10.5" letter-spacing="1.2">
+              <g id="cutaway-annos" font-family="Bahnschrift, 'DIN Alternate', sans-serif" font-weight="700" font-size="10.5" letter-spacing="1.2">
                 <g>
-                  <path d="M352 182 L386 300" stroke="#ffb03a" stroke-width="1.3" stroke-dasharray="3 3" fill="none" opacity=".8"/>
+                  <path d="M352 182 L386 300" stroke="#ffb03a" stroke-width="1.6" stroke-dasharray="4 3" fill="none" opacity=".8"/>
                   <circle cx="386" cy="300" r="3" fill="#ffb03a"/>
-                  <rect x="244" y="160" width="146" height="22" rx="6" fill="#0e1319" opacity=".86"/>
+                  <rect x="244" y="160" width="146" height="22" rx="6" fill="#0e1319" opacity=".92"/>
                   <text x="317" y="175" text-anchor="middle" fill="#ffc266">ALTERNATOR GE 761</text>
                 </g>
                 <g>
-                  <path d="M572 156 L561 300" stroke="#ffb03a" stroke-width="1.3" stroke-dasharray="3 3" fill="none" opacity=".8"/>
+                  <path d="M572 156 L561 300" stroke="#ffb03a" stroke-width="1.6" stroke-dasharray="4 3" fill="none" opacity=".8"/>
                   <circle cx="561" cy="300" r="3" fill="#ffb03a"/>
-                  <rect x="480" y="134" width="188" height="22" rx="6" fill="#0e1319" opacity=".86"/>
+                  <rect x="480" y="134" width="188" height="22" rx="6" fill="#0e1319" opacity=".92"/>
                   <text x="574" y="149" text-anchor="middle" fill="#ffc266">GE 7FDL-8 &middot; 4-STROKE V8</text>
                 </g>
                 <g>
-                  <path d="M790 174 L789 304" stroke="#ffb03a" stroke-width="1.3" stroke-dasharray="3 3" fill="none" opacity=".8"/>
+                  <path d="M790 174 L789 304" stroke="#ffb03a" stroke-width="1.6" stroke-dasharray="4 3" fill="none" opacity=".8"/>
                   <circle cx="789" cy="304" r="3" fill="#ffb03a"/>
-                  <rect x="730" y="152" width="120" height="22" rx="6" fill="#0e1319" opacity=".86"/>
+                  <rect x="730" y="152" width="120" height="22" rx="6" fill="#0e1319" opacity=".92"/>
                   <text x="790" y="167" text-anchor="middle" fill="#ffc266">TURBOCHARGER</text>
                 </g>
                 <g>
-                  <path d="M918 208 L850 292" stroke="#ffb03a" stroke-width="1.3" stroke-dasharray="3 3" fill="none" opacity=".8"/>
+                  <path d="M918 208 L850 292" stroke="#ffb03a" stroke-width="1.6" stroke-dasharray="4 3" fill="none" opacity=".8"/>
                   <circle cx="850" cy="292" r="3" fill="#ffb03a"/>
-                  <rect x="868" y="186" width="122" height="22" rx="6" fill="#0e1319" opacity=".86"/>
+                  <rect x="868" y="186" width="122" height="22" rx="6" fill="#0e1319" opacity=".92"/>
                   <text x="929" y="201" text-anchor="middle" fill="#ffc266">RADIATOR &middot; FAN</text>
                 </g>
               </g>
@@ -643,6 +816,9 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
               <rect x="940" y="232" width="40" height="11" rx="4" fill="#37414c" stroke="#5d6a78" stroke-width="1.2"/>
             </g>
 
+            <!-- dynamic brake grid glow -->
+            <rect id="dbGlow" x="866" y="226" width="72" height="19" rx="7" fill="#ff8a3a" opacity="0" pointer-events="none"/>
+
             <!-- headlights / markers -->
             <circle cx="212" cy="356" r="6" fill="#fff6cf" stroke="#39424d" stroke-width="2"/>
             <circle cx="212" cy="373" r="3.4" fill="#ff5b4a" stroke="#39424d" stroke-width="1.5"/>
@@ -651,6 +827,21 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
 
             <!-- SMOKE -->
             <g id="smoke"></g>
+          </g>
+          </g>
+
+          <!-- ============ WORLD OVERLAYS (sparks, tint, headlights, route objects, rain) ============ -->
+          <g id="sparks" pointer-events="none"></g>
+          <rect id="sceneTint" x="0" y="0" width="1200" height="590" fill="#000000" opacity="0" pointer-events="none"/>
+          <g id="headlight" opacity="0" pointer-events="none">
+            <path id="beam-r" d="M992 350 L1200 292 L1200 486 L992 364 Z" fill="url(#beamGradR)"/>
+            <path id="beam-l" d="M208 350 L0 292 L0 486 L208 364 Z" fill="url(#beamGradL)"/>
+            <circle cx="212" cy="356" r="11" fill="#fff1c0" opacity=".5"/>
+            <circle cx="988" cy="356" r="11" fill="#fff1c0" opacity=".5"/>
+          </g>
+          <g id="route-front"></g>
+          <g id="rainLayer">
+            <rect x="0" y="0" width="1200" height="590" fill="#9fb6c8" opacity=".14"/>
           </g>
         </svg>
 
@@ -670,7 +861,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
           <rect x="24" y="24" width="1152" height="492" fill="none" stroke="#eef5ff" stroke-opacity=".28" stroke-width="1"/>
 
           <!-- header -->
-          <text x="44" y="56" class="bp-title">CC 206 &middot; GE CM20EMP</text>
+          <text x="44" y="56" class="bp-title" id="bp-title">CC 206 &middot; GE CM20EMP</text>
           <text x="44" y="74" class="bp-sub">DIESEL-ELECTRIC LOCOMOTIVE &middot; SYSTEMS SCHEMATIC &middot; PT KERETA API INDONESIA</text>
           <text x="1156" y="52" text-anchor="end" class="bp-lbl">DWG NO. CC206-PWR-01</text>
           <text x="1156" y="68" text-anchor="end" class="bp-lbl-s">REV A &middot; CAPE GAUGE 1,067 mm &middot; C-C</text>
@@ -685,7 +876,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
           <g transform="translate(322 172)"><g id="bp-dial-te"></g></g>
           <text x="322" y="250" text-anchor="middle" class="bp-gauge-lbl">TRACTIVE EFFORT</text>
           <text x="322" y="266" text-anchor="middle" class="bp-gauge-val" id="bp-v-te">0</text>
-          <text x="322" y="279" text-anchor="middle" class="bp-gauge-unit">kN &middot; STARTING 248 / CONT. 207</text>
+          <text x="322" y="279" text-anchor="middle" class="bp-gauge-unit" id="bp-u-te">kN &middot; STARTING 248 / CONT. 207</text>
 
           <g transform="translate(518 172)"><g id="bp-dial-bp"></g></g>
           <text x="518" y="250" text-anchor="middle" class="bp-gauge-lbl">BRAKE PIPE</text>
@@ -704,9 +895,9 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
             <text x="822" y="148" class="bp-lbl" style="font-size:12.5px">PRIME MOVER</text>
             <text x="822" y="164" class="bp-lbl-s">GE 7FDL-8 &middot; 4-STROKE V8 TURBO &middot; 8 CYL</text>
             <text x="822" y="184" class="bp-lbl" style="font-size:12.5px">RATING</text>
-            <text x="822" y="200" class="bp-lbl-s">2,250 HP (1,680 KW) @ 1050 RPM</text>
+            <text x="822" y="200" class="bp-lbl-s" id="bp-n-rating">2,250 HP (1,680 KW) @ 1050 RPM</text>
             <text x="822" y="220" class="bp-lbl" style="font-size:12.5px">TRACTION</text>
-            <text x="822" y="236" class="bp-lbl-s">6 MOTORS &middot; 90 t &middot; 120 km/h OPERATIONAL</text>
+            <text x="822" y="236" class="bp-lbl-s" id="bp-n-traction">6 MOTORS &middot; 90 t &middot; 120 km/h OPERATIONAL</text>
             <text x="822" y="256" class="bp-lbl-s">FIRING ORDER 1-5-4-2-6-3-7-8</text>
             <path d="M1004 118 L1016 96 H1052" class="bp-thin"/>
           </g>
@@ -804,6 +995,21 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
           </g>
         </svg>
 
+        <!-- world environment (free run) -->
+        <div class="world-ctl" id="world-ctl" aria-label="World environment">
+          <label class="wc-item"><span>Time</span><select id="tod-select" aria-label="Time of day"><option value="dawn">Dawn</option><option value="day" selected>Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label>
+          <label class="wc-item"><span>Weather</span><select id="weather-select" aria-label="Weather"><option value="clear" selected>Clear</option><option value="overcast">Overcast</option><option value="rain">Monsoon rain</option></select></label>
+        </div>
+
+        <!-- scenario route strip -->
+        <div class="route-strip" id="route-strip" hidden>
+          <div class="rs-cell"><span class="rs-lbl">Next stop</span><b id="rs-stop-dist">&mdash;</b><i id="rs-stop-name"></i></div>
+          <div class="rs-cell"><span class="rs-lbl">Limit</span><b id="rs-limit">&mdash;</b><i>km/h</i></div>
+          <div class="rs-cell"><span class="rs-lbl">Next</span><b id="rs-next-limit">&mdash;</b><i id="rs-next-in"></i></div>
+          <div class="rs-cell"><span class="rs-lbl">Grade ahead</span><b id="rs-grade">0.0%</b></div>
+          <div class="rs-cell rs-sig"><span class="rs-lbl">Signal</span><span class="sig-dot green" id="rs-sig-dot"></span><b id="rs-sig-text">Green</b><i id="rs-sig-dist"></i></div>
+        </div>
+
         <!-- floating power bar -->
         <div class="load-pill" aria-hidden="true">
           <div class="lp-head"><span>Power at rail</span><b id="lp-value">0 kW</b></div>
@@ -811,6 +1017,89 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
           <div class="lp-ticks"><span>0</span><span>420</span><span>840</span><span>1,260</span><span>1,680 kW</span></div>
         </div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="mu-badge" id="mu-badge" hidden><b>MU lead</b><span>Unit 2 synced</span></div>
+
+        <!-- pre-run briefing card -->
+        <div class="brief" id="briefing" hidden>
+          <div class="brief-card" role="dialog" aria-modal="false" aria-labelledby="brief-title">
+            <div class="brief-head">
+              <div>
+                <div class="db-eyebrow" id="brief-tag">Scenario briefing</div>
+                <h2 id="brief-title">Run</h2>
+              </div>
+              <div class="brief-best" id="brief-best" hidden></div>
+            </div>
+            <p class="brief-desc" id="brief-desc"></p>
+            <div class="brief-facts">
+              <div><span>Train</span><b id="brief-train">&mdash;</b></div>
+              <div><span>Conditions</span><b id="brief-cond">&mdash;</b></div>
+              <div><span>Route</span><b id="brief-route">&mdash;</b></div>
+              <div><span>Stop tolerance</span><b id="brief-zone">&mdash;</b></div>
+              <div><span>Par</span><b id="brief-par">&mdash;</b></div>
+              <div><span>Grades</span><b id="brief-grade">&mdash;</b></div>
+            </div>
+            <ul class="brief-tips" id="brief-tips"></ul>
+            <div class="brief-foot">
+              <button type="button" class="db-btn" id="brief-back">Back to Free run</button>
+              <button type="button" class="db-btn primary" id="brief-start">Start run</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- quick-keys keymap -->
+        <div class="keymap" id="keymap" hidden>
+          <div class="km-card" role="dialog" aria-modal="false" aria-labelledby="km-title">
+            <div class="km-head">
+              <div><div class="db-eyebrow">Quick keys</div><h2 id="km-title">Keyboard controls</h2></div>
+              <button type="button" class="km-close" id="km-close" aria-label="Close shortcuts">&times;</button>
+            </div>
+            <div class="km-grid">
+              <div class="kc"><kbd>0</kbd>&ndash;<kbd>8</kbd></div><span>Throttle notch (0 idle, 8 full)</span>
+              <div class="kc"><kbd>&uarr;</kbd><kbd>&darr;</kbd></div><span>Notch up / down</span>
+              <div class="kc"><kbd>Space</kbd></div><span>Dynamic brake on / off</span>
+              <div class="kc"><kbd>H</kbd></div><span>Horn (Nathan P2)</span>
+              <div class="kc"><kbd>B</kbd></div><span>Bell</span>
+              <div class="kc"><kbd>P</kbd></div><span>Pause / resume</span>
+              <div class="kc"><kbd>E</kbd></div><span>E-stop: emergency brake, engine cut</span>
+              <div class="kc"><kbd>Shift</kbd>+<kbd>R</kbd></div><span>Reset simulation / retry scenario</span>
+              <div class="kc"><kbd>F1</kbd> or <kbd>?</kbd></div><span>This keymap</span>
+              <div class="kc"><kbd>Esc</kbd></div><span>Close keymap or audio mix</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- scenario debrief scorecard -->
+        <div class="debrief" id="debrief" hidden>
+          <div class="db-card" role="dialog" aria-modal="false" aria-labelledby="db-title">
+            <div class="db-head">
+              <div>
+                <div class="db-eyebrow" id="db-eyebrow">Scenario complete</div>
+                <h2 id="db-title">Run</h2>
+              </div>
+              <div class="db-grade" id="db-grade-wrap">
+                <span id="db-grade">&mdash;</span>
+                <small id="db-stars"></small>
+              </div>
+            </div>
+            <p class="db-note" id="db-cap" hidden></p>
+            <p class="db-reason" id="db-reason" hidden></p>
+            <div class="db-rows">
+              <div class="db-row"><span>Stopping accuracy</span><b id="db-stop">&mdash;</b><div class="bar"><div class="bar-fill" id="db-stop-bar"></div></div></div>
+              <div class="db-row"><span>Schedule</span><b id="db-sched">&mdash;</b><div class="bar"><div class="bar-fill" id="db-sched-bar"></div></div></div>
+              <div class="db-row"><span>Fuel</span><b id="db-fuel">&mdash;</b><div class="bar"><div class="bar-fill" id="db-fuel-bar"></div></div></div>
+              <div class="db-row"><span>Smoothness &amp; safety</span><b id="db-safe">&mdash;</b><div class="bar"><div class="bar-fill" id="db-safe-bar"></div></div></div>
+            </div>
+            <p class="db-leak" id="db-leak"></p>
+            <div class="db-foot">
+              <span id="db-best"></span>
+              <div class="db-actions">
+                <button type="button" class="db-btn" id="db-free">Free run</button>
+                <button type="button" class="db-btn" id="db-next">Next scenario</button>
+                <button type="button" class="db-btn primary" id="db-retry">Retry</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -835,7 +1124,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
       <div class="loadrow">
         <div class="load-head"><span>Engine load</span><span id="load-pct">0%</span></div>
         <div class="bar"><div class="bar-fill" id="load-bar"></div></div>
-        <div class="load-foot"><span id="adh-out">Adhesion 30%</span><span class="badge" id="badge-mode">Off</span></div>
+        <div class="load-foot"><span id="adh-out">Adhesion 30%</span><span class="mu-chip" id="mu-chip" hidden>&times;2 MU</span><span class="badge" id="badge-mode">Off</span></div>
       </div>
 
       <div class="meters">
@@ -897,7 +1186,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
         <div class="tick-row spread"><span>Release</span><span>Service</span><span>Emergency</span></div>
       </div>
       <div class="ctl">
-        <div class="ctl-head"><span class="ctl-label">Consist</span><span class="ctl-value" id="consist-out">90 t</span></div>
+        <div class="ctl-head"><span class="ctl-label">Consist</span><span class="head-right"><button type="button" class="mu-toggle" id="mu-toggle" aria-pressed="false" title="Single CC 206 &mdash; click to couple a second unit (MU)">1&times;</button><span class="ctl-value" id="consist-out">90 t</span></span></div>
         <div class="seg small" id="consist" role="group" aria-label="Train consist">
           <button type="button" data-consist="light" class="active" aria-pressed="true">Light</button>
           <button type="button" data-consist="passenger" aria-pressed="false">Passenger</button>
@@ -928,7 +1217,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
       <div class="state-card">
         <div class="state-name" id="state-name">Engine stopped</div>
         <p class="state-desc" id="state-desc">Cold and dark. Press Start engine to crank the GE 7FDL-8.</p>
-        <div class="chips"><span>GE 7FDL-8 V8 turbo</span><span>2,250 hp at 1050 rpm</span><span>6 traction motors</span></div>
+        <div class="chips"><span>GE 7FDL-8 V8 turbo</span><span id="chip-power">2,250 hp at 1050 rpm</span><span id="chip-motors">6 traction motors</span></div>
         <div class="state-meta">Firing order 1-5-4-2-6-3-7-8</div>
         <div class="alert" id="alert" hidden></div>
       </div>
@@ -936,7 +1225,7 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
 
     <!-- ACTIONS -->
     <div class="deck-col actions-col">
-      <div class="col-title">Actions</div>
+      <div class="col-title actions-title"><span>Actions</span><button type="button" class="mini-btn" id="btn-mix" aria-label="Audio mix" aria-expanded="false" aria-controls="mixer" title="Audio mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></div>
       <button type="button" class="act act-start" id="btn-engine">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M7.5 6.5a7 7 0 1 0 9 0"/></svg>
         <span id="btn-engine-label">Start engine</span>
@@ -947,7 +1236,14 @@ input[type=range]::-moz-range-thumb{width:14px; height:14px; border-radius:50%; 
         <button type="button" class="act" id="btn-sound" aria-pressed="true" title="Engine and horn audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span id="btn-sound-label">Sound on</span></button>
         <button type="button" class="act" id="btn-reset" title="Reset simulation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>Reset</span></button>
       </div>
-      <div class="keys-hint"><kbd>0</kbd>&ndash;<kbd>8</kbd> throttle &middot; <kbd>Space</kbd> dynamic brake &middot; <kbd>H</kbd> horn &middot; <kbd>B</kbd> bell &middot; <kbd>P</kbd> pause &middot; <kbd>E</kbd> e-stop</div>
+      <button type="button" class="keys-link" id="keys-link" title="Keyboard shortcuts (F1)"><kbd>F1</kbd> Keyboard shortcuts</button>
+      <div class="mixer" id="mixer" hidden>
+        <div class="mix-head"><span>Audio mix</span><button type="button" class="mini-btn" id="mix-close" aria-label="Close audio mix">&times;</button></div>
+        <div class="mix-row"><label for="mix-engine">Engine</label><input type="range" id="mix-engine" min="0" max="100" step="1" value="90" aria-label="Engine volume"><output id="mix-engine-out">90%</output></div>
+        <div class="mix-row"><label for="mix-fx">Effects</label><input type="range" id="mix-fx" min="0" max="100" step="1" value="80" aria-label="Effects volume"><output id="mix-fx-out">80%</output></div>
+        <div class="mix-row"><label for="mix-horn">Horn &amp; bell</label><input type="range" id="mix-horn" min="0" max="100" step="1" value="85" aria-label="Horn and bell volume"><output id="mix-horn-out">85%</output></div>
+        <div class="mix-note">Mute all with Sound on / off. Levels are saved locally.</div>
+      </div>
     </div>
   </footer>
 </div>
@@ -987,9 +1283,98 @@ const TANK_L = 4000;
 const CONSISTS = {
   light:     { label: 'Light engine',            cars: 0,  mass: 90000,                       desc: '90 t' },
   passenger: { label: 'Passenger · 8 cars',      cars: 8,  mass: 90000 + 8 * 45000,           desc: '450 t' },
-  coal:      { label: 'Coal freight · 20 hoppers', cars: 20, mass: 90000 + 20 * 80000,        desc: '1,690 t' }
+  coal:      { label: 'Coal freight · 20 hoppers', cars: 20, mass: 90000 + 20 * 80000,        desc: '1,690 t' },
+  coal10:    { label: 'Coal freight · 10 hoppers', cars: 10, mass: 90000 + 10 * 80000,        desc: '890 t' }
 };
 const G = 9.81;
+const LS_KEY = 'cc206.best.v1';
+const MIX_KEY = 'cc206.audio.v1';
+const MIX = (() => {
+  const d = { engine: 90, fx: 80, horn: 85 };
+  try {
+    const v = JSON.parse(localStorage.getItem(MIX_KEY) || 'null');
+    if (v && typeof v === 'object') for (const k of ['engine', 'fx', 'horn']) if (typeof v[k] === 'number' && isFinite(v[k])) d[k] = Math.max(0, Math.min(100, Math.round(v[k])));
+  } catch (e) {}
+  return d;
+})();
+function saveMix() { try { localStorage.setItem(MIX_KEY, JSON.stringify(MIX)); } catch (e) {} }
+const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---- Handcrafted scenarios (grades %, limits km/h, signals, stop marker m) ---- */
+const SCENARIOS = [
+  {
+    id: 'purwosari', name: 'Purwosari Morning Start', tag: 'Scenario 1',
+    brief: 'Crank the 7FDL-8, clear the platform on time and stop at the Purwosari board. Mind the temporary restriction.',
+    hint: 'Depart clean, follow the limits, stop within 12 m of the board',
+    consist: 'passenger', tod: 'dawn', weather: 'clear', wet: false,
+    stopAt: 2600, zone: 12, stopName: 'Purwosari', stationAt: 2585, parTime: 226, parFuel: 15.8,
+    grades: [[0, 900, 0], [900, 1800, 0.5], [1800, 3000, 0]],
+    limits: [[0, 700, 60], [700, 1900, 80], [1900, 2300, 40], [2300, 3000, 30]],
+    signals: [{ at: 560, aspect: 'green' }, { at: 1720, aspect: 'yellow' }, { at: 2320, aspect: 'yellow' }],
+    crossings: [{ at: 1150 }]
+  },
+  {
+    id: 'argo', name: 'Argo Express', tag: 'Scenario 2',
+    brief: 'A 450 t passenger express on a tight schedule. Pace the grades and brake smoothly into the stop zone.',
+    hint: 'Tight schedule — every hard brake jolt costs smoothness',
+    consist: 'passenger', tod: 'day', weather: 'clear', wet: false,
+    stopAt: 3300, zone: 15, stopName: 'Yogyakarta', stationAt: 3285, parTime: 257, parFuel: 20.2,
+    grades: [[0, 300, 0], [300, 900, -0.5], [900, 1500, 1.0], [1500, 2200, -1.2], [2200, 3700, 0]],
+    limits: [[0, 400, 50], [400, 2450, 90], [2450, 2900, 60], [2900, 3700, 40]],
+    signals: [{ at: 320, aspect: 'green' }, { at: 1500, aspect: 'yellow' }, { at: 2360, aspect: 'yellow' }, { at: 3020, aspect: 'yellow' }],
+    crossings: [{ at: 900 }, { at: 2650 }]
+  },
+  {
+    id: 'coal', name: 'Southern Coal Haul', tag: 'Scenario 3',
+    brief: 'Ten loaded hoppers up a damp 1.8%–2.2% grade and down the other side. Sand the rail on the climb; dynamic brake on the descent.',
+    hint: 'Wet rail: switch on the sander before the climb · dynamic brake on the descent',
+    consist: 'coal10', tod: 'day', weather: 'overcast', wet: true,
+    stopAt: 2700, zone: 15, stopName: 'Tanjung Enim', stationAt: 2685, parTime: 333, parFuel: 23.5,
+    grades: [[0, 420, 0], [420, 900, 1.8], [900, 1150, 2.2], [1150, 1900, -1.4], [1900, 2950, 0]],
+    limits: [[0, 420, 40], [420, 1150, 30], [1150, 1900, 45], [1900, 2350, 30], [2350, 2950, 25]],
+    signals: [{ at: 380, aspect: 'green' }, { at: 1120, aspect: 'yellow' }, { at: 1800, aspect: 'yellow' }, { at: 2450, aspect: 'yellow' }],
+    crossings: [{ at: 2050 }]
+  },
+  {
+    id: 'monsoon', name: 'Monsoon Night Freight', tag: 'Scenario 4',
+    brief: 'Twenty wet hoppers in a night downpour. Recover from wheel slip, obey the signals and bring her to rest at the yard.',
+    hint: 'Wet rail and rain: sander on · red signals clear once you are below 25 km/h',
+    consist: 'coal', tod: 'night', weather: 'rain', wet: true,
+    stopAt: 3900, zone: 15, stopName: 'Kertapati Yard', stationAt: 3885, parTime: 452, parFuel: 41,
+    grades: [[0, 1300, 0], [1300, 2100, 0.6], [2100, 3000, -0.4], [3000, 4300, 0]],
+    limits: [[0, 700, 50], [700, 2400, 60], [2400, 3300, 45], [3300, 4300, 30]],
+    signals: [{ at: 620, aspect: 'red', clearKmh: 25 }, { at: 1680, aspect: 'green' }, { at: 2320, aspect: 'red', clearKmh: 25 }, { at: 3350, aspect: 'yellow' }],
+    crossings: [{ at: 1250 }, { at: 2900 }]
+  },
+  {
+    id: 'babaranjang', name: 'Babaranjang Double-Header', tag: 'Scenario 5',
+    brief: 'Two coupled CC 206 in multiple unit hauling twenty coal hoppers over the Southern Sumatra climb and down the other side.',
+    hint: '2× MU: sander on for the damp climb · ease off if EGT climbs · dynamic brake on the descent',
+    consist: 'coal', mu: true, tod: 'day', weather: 'overcast', wet: true,
+    stopAt: 2700, zone: 15, stopName: 'Tanjung Enim', stationAt: 2685, parTime: 317, parFuel: 48,
+    grades: [[0, 420, 0], [420, 900, 1.8], [900, 1150, 2.2], [1150, 1900, -1.4], [1900, 2950, 0]],
+    limits: [[0, 420, 40], [420, 1150, 35], [1150, 1900, 50], [1900, 2350, 35], [2350, 2950, 25]],
+    signals: [{ at: 380, aspect: 'green' }, { at: 1120, aspect: 'yellow' }, { at: 1800, aspect: 'yellow' }, { at: 2450, aspect: 'yellow' }],
+    crossings: [{ at: 2050 }]
+  }
+];
+const SCN_TIPS = {
+  purwosari: ['Crank the 7FDL-8, release the brake, then notch up gently', 'Temporary 40 km/h restriction at 1.9 km \u2014 brake early and stop within \u00b112 m'],
+  argo: ['Hold the 90 km/h band, then step down to 60 and 40 for the stop', 'Smooth brake applications only \u2014 every hard jolt costs 14 points'],
+  coal: ['Wet rail: switch on the sander before the climb', 'Back off to notch 7 if EGT climbs past 560 \u00b0C; use the dynamic brake on the \u22121.4% descent'],
+  monsoon: ['Sander on from the start \u2014 wet rail slips easily at notch 8', 'Red signals clear below 25 km/h within 140 m; stop within \u00b115 m'],
+  babaranjang: ['2\u00d7 CC 206 MU: sander on for the damp climb \u2014 1,780 t needs the sand', 'Watch EGT on the 2.2% section; dynamic brake on the descent, stop within \u00b115 m']
+};
+
+/* ---- Environment palettes (time of day + weather) ---- */
+const ENV = {
+  day:      { sky: ['#5aacea', '#9bd3f5', '#dbf1fb'], far: ['#a9c3de', '#88a8ca'], near: ['#83a4c6', '#6f93b6'], hill: ['#7cb263', '#5d9451'], paddy: ['#8fc45c', '#6ea946'], cloud: '#ffffff', cloudA: .9, tint: '#000000', tintA: 0, sunA: 1, sunC: '#fff4c8', glowA: .9, sunY: 86, moonA: 0, starsA: 0 },
+  dawn:     { sky: ['#4d63a0', '#d68e7e', '#f6c893'], far: ['#8e93b6', '#c79ba0'], near: ['#7b80a4', '#a98897'], hill: ['#789a6e', '#5c7d5c'], paddy: ['#98b16f', '#7a9560'], cloud: '#ffe0cc', cloudA: .82, tint: '#ff8a4a', tintA: .10, sunA: 1, sunC: '#ffd39a', glowA: .7, sunY: 224, moonA: 0, starsA: 0 },
+  dusk:     { sky: ['#2f3566', '#c7655a', '#f0a45f'], far: ['#6f6f96', '#b07f86'], near: ['#5f6288', '#8b6f7e'], hill: ['#5f7c5d', '#48604a'], paddy: ['#7f945b', '#657b4c'], cloud: '#f2b48f', cloudA: .78, tint: '#ff6a2a', tintA: .16, sunA: 1, sunC: '#ffc27a', glowA: .55, sunY: 230, moonA: .15, starsA: .2 },
+  night:    { sky: ['#070c1a', '#0e1a33', '#1a2a47'], far: ['#1a2740', '#22324d'], near: ['#152036', '#1b2a44'], hill: ['#16283a', '#122132'], paddy: ['#16293a', '#122231'], cloud: '#2a3850', cloudA: .62, tint: '#081226', tintA: .42, sunA: 0, sunC: '#fff4c8', glowA: 0, sunY: 86, moonA: 1, starsA: .9 },
+  overcast: { sky: ['#697c93', '#98a7b7', '#c3cdd5'], far: ['#8a9bb0', '#7c8ea3'], near: ['#73859a', '#67798d'], hill: ['#6c8a63', '#55755a'], paddy: ['#87a35f', '#6f8b54'], cloud: '#d7dee3', cloudA: .85, tint: '#30404c', tintA: .12, sunA: 0, sunC: '#dfe6ea', glowA: .15, sunY: 86, moonA: 0, starsA: 0 },
+  rainDay:  { sky: ['#3f4e63', '#63758a', '#8c9ca8'], far: ['#67788c', '#5d6f83'], near: ['#54657a', '#4a5b6f'], hill: ['#4f6a58', '#41594c'], paddy: ['#5f7a52', '#4f6947'], cloud: '#9eacb8', cloudA: .9, tint: '#16222e', tintA: .2, sunA: 0, sunC: '#dfe6ea', glowA: .1, sunY: 86, moonA: 0, starsA: 0 }
+};
 
 /* =====================================================================
    STATE
@@ -1011,7 +1396,10 @@ const S = {
   needleRpm: 0, needleVel: 0,   // tachometer needle mass-spring-damper state
   paused: false, sound: true,
   flashT: 0,
-  view: 'cutaway'
+  view: 'cutaway',
+  mode: 'free', tod: 'day', weather: 'clear',
+  reservoir: 100, brakeFade: 0, thermal: 0, derate: false, dbForce: 0, lastAccel: 0, gradeNow: 0,
+  scn: null, run: null, mu: false, briefing: false
 };
 let toastTimer = null;
 
@@ -1078,6 +1466,7 @@ function buildDial(host, cfg) {
       const [lx, ly] = pol(labelR, deg);
       const t = mk('text', { x: lx.toFixed(2), y: (ly + (cfg.labelSize ?? 10) * 0.36).toFixed(2), 'text-anchor': 'middle', 'font-size': cfg.labelSize ?? 10, 'font-weight': 600, fill: col.label, 'font-family': T === 'bp' ? 'Cascadia Mono, Consolas, monospace' : 'Bahnschrift, DIN Alternate, Franklin Gothic Medium, sans-serif', 'letter-spacing': '-0.3' }, g);
       t.textContent = cfg.format ? cfg.format(v) : String(v);
+      t.dataset.dialLabel = '1'; t.dataset.base = String(v);
     }
   }
 
@@ -1366,15 +1755,31 @@ const SAMPLE = {
   revBlendLoad: 0.12  // engine load at which the idle layer is fully muted
 };
 let actx = null, master = null;
-const A = { buffer: null, loopBuf: null, decoding: false, failed: false, enabled: false, startup: null, loop: null, rev: null, loopStartAt: 0, synth: null };
+const A = { buffer: null, loopBuf: null, decoding: false, failed: false, enabled: false, startup: null, loop: null, rev: null, loopStartAt: 0, synth: null, fx: null, noiseBuf: null, prevBrakeActual: 0, prevBrakeCmd: 0, hissEnv: 0, lastClackIdx: undefined };
 
 function audioInit() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try {
     actx = new (window.AudioContext || window.webkitAudioContext)();
     master = actx.createGain(); master.gain.value = 0.55; master.connect(actx.destination);
+    A.muShelf = actx.createBiquadFilter(); A.muShelf.type = 'lowshelf'; A.muShelf.frequency.value = 180; A.muShelf.gain.value = 0; A.muShelf.connect(master);
+    A.busEngine = actx.createGain(); A.busEngine.connect(A.muShelf);
+    A.busFx = actx.createGain(); A.busFx.connect(master);
+    A.busHorn = actx.createGain(); A.busHorn.connect(master);
+    applyMix();
   } catch (e) { actx = null; master = null; return; }
+  initFx();
   decodeEngineSample();
+}
+
+// Dedicated buses so the mixer sliders and MU presence change smoothly without pops.
+function applyMix(now) {
+  if (!actx || !A.busEngine) return;
+  const t = now !== undefined ? now : actx.currentTime;
+  A.busEngine.gain.setTargetAtTime((MIX.engine / 100) * (S.mu ? 1.19 : 1), t, 0.06);
+  A.busFx.gain.setTargetAtTime(MIX.fx / 100, t, 0.06);
+  A.busHorn.gain.setTargetAtTime(MIX.horn / 100, t, 0.06);
+  if (A.muShelf) A.muShelf.gain.setTargetAtTime(S.mu ? 2.5 : 0, t, 0.12);
 }
 
 function decodeEngineSample() {
@@ -1429,7 +1834,7 @@ function scheduleLoops(when, fade) {
     src.buffer = A.loopBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.loopBuf.duration;
     src.playbackRate.value = rate;
     const g = actx.createGain();
-    src.connect(g); g.connect(master);
+    src.connect(g); g.connect(A.busEngine);
     return { src, g };
   };
   const loop = make(1.0);
@@ -1453,7 +1858,7 @@ function beginEngineSound(now) {
     g.gain.linearRampToValueAtTime(0.95, t0 + 0.05);
     g.gain.setValueAtTime(0.95, t0 + 2.85);
     g.gain.linearRampToValueAtTime(0.0001, t0 + 3.22);
-    src.connect(g); g.connect(master);
+    src.connect(g); g.connect(A.busEngine);
     src.start(t0, SAMPLE.startOffset);
     src.stop(t0 + 3.26);
     A.startup = { src, g };
@@ -1484,16 +1889,18 @@ function initSynth() {
   if (!actx || A.synth) return;
   const osc = actx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 30;
   const filt = actx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 180; filt.Q.value = 0.8;
-  const g = actx.createGain(); g.gain.value = 0; osc.connect(filt); filt.connect(g); g.connect(master); osc.start();
+  const g = actx.createGain(); g.gain.value = 0; osc.connect(filt); filt.connect(g); g.connect(A.busEngine); osc.start();
   const osc2 = actx.createOscillator(); osc2.type = 'triangle'; osc2.frequency.value = 62;
-  const g2 = actx.createGain(); g2.gain.value = 0; osc2.connect(g2); g2.connect(master); osc2.start();
+  const g2 = actx.createGain(); g2.gain.value = 0; osc2.connect(g2); g2.connect(A.busEngine); osc2.start();
   A.synth = { osc, filt, g, osc2, g2 };
 }
 
-function audioEngine() {
+function audioEngine(dt) {
   if (!actx || !master) return;
   const now = actx.currentTime;
   master.gain.setTargetAtTime((S.sound && !S.paused) ? 0.55 : 0, now, 0.06);
+  applyMix(now);
+  audioFx(now, dt || 0.016);
   if (A.failed || A.synth) {
     const syn = A.synth; if (!syn) return;
     const on = S.sound && !S.paused && (S.engine === 'running' || S.engine === 'cranking');
@@ -1529,7 +1936,7 @@ function playHorn() {
   out.gain.setValueAtTime(0.22, end - 0.14);
   out.gain.exponentialRampToValueAtTime(0.0001, end);
   const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = 0.7;
-  lp.connect(out); out.connect(master);
+  lp.connect(out); out.connect(A.busHorn);
   // Nathan P2 chord: D + A (perfect fifth)
   [[293.66, 'sawtooth'], [440.0, 'sawtooth'], [293.66 * 1.003, 'square'], [440 * 0.997, 'sawtooth']].forEach(([f, type], i) => {
     const o = actx.createOscillator(); o.type = type; o.frequency.value = f;
@@ -1546,17 +1953,119 @@ function playBell() {
       const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(amp * 0.55, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.95);
+      o.connect(g); g.connect(A.busHorn); o.start(t); o.stop(t + 0.95);
     });
   });
+}
+/* ---- Procedural secondary audio layers (pure Web Audio, under the Opus engine) ---- */
+function initFx() {
+  if (!actx || !master || A.fx) return;
+  try {
+    const sr = actx.sampleRate, n = Math.floor(sr * 1.2);
+    const buf = actx.createBuffer(1, n, sr);
+    const d = buf.getChannelData(0);
+    let seed = 987654321 >>> 0;
+    for (let i = 0; i < n; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; d[i] = (seed / 2147483648) - 1; }
+    A.noiseBuf = buf;
+    const fx = {};
+    // turbo spool whistle
+    fx.turboOsc = actx.createOscillator(); fx.turboOsc.type = 'sine'; fx.turboOsc.frequency.value = 420;
+    fx.turboG = actx.createGain(); fx.turboG.gain.value = 0;
+    fx.turboOsc.connect(fx.turboG); fx.turboG.connect(A.busFx); fx.turboOsc.start();
+    // dynamic brake grid whine
+    fx.dbOsc = actx.createOscillator(); fx.dbOsc.type = 'sawtooth'; fx.dbOsc.frequency.value = 80;
+    fx.dbFilt = actx.createBiquadFilter(); fx.dbFilt.type = 'bandpass'; fx.dbFilt.frequency.value = 420; fx.dbFilt.Q.value = 1.4;
+    fx.dbG = actx.createGain(); fx.dbG.gain.value = 0;
+    fx.dbOsc.connect(fx.dbFilt); fx.dbFilt.connect(fx.dbG); fx.dbG.connect(A.busFx); fx.dbOsc.start();
+    // wheel slip squeal (looped noise through resonant bandpass with slow LFO sweep)
+    fx.sqSrc = actx.createBufferSource(); fx.sqSrc.buffer = buf; fx.sqSrc.loop = true;
+    fx.sqBp = actx.createBiquadFilter(); fx.sqBp.type = 'bandpass'; fx.sqBp.frequency.value = 2350; fx.sqBp.Q.value = 6;
+    fx.sqG = actx.createGain(); fx.sqG.gain.value = 0;
+    fx.sqSrc.connect(fx.sqBp); fx.sqBp.connect(fx.sqG); fx.sqG.connect(A.busFx); fx.sqSrc.start();
+    fx.sqLfo = actx.createOscillator(); fx.sqLfo.frequency.value = 27;
+    fx.sqLfoG = actx.createGain(); fx.sqLfoG.gain.value = 280;
+    fx.sqLfo.connect(fx.sqLfoG); fx.sqLfoG.connect(fx.sqBp.frequency); fx.sqLfo.start();
+    // brake air hiss (continuous noise, gain follows brake-cylinder application rate)
+    fx.hissSrc = actx.createBufferSource(); fx.hissSrc.buffer = buf; fx.hissSrc.loop = true; fx.hissSrc.playbackRate.value = 1.4;
+    fx.hissHp = actx.createBiquadFilter(); fx.hissHp.type = 'highpass'; fx.hissHp.frequency.value = 1600;
+    fx.hissG = actx.createGain(); fx.hissG.gain.value = 0;
+    fx.hissSrc.connect(fx.hissHp); fx.hissHp.connect(fx.hissG); fx.hissG.connect(A.busFx); fx.hissSrc.start();
+    A.fx = fx;
+  } catch (e) { A.fx = null; }
+}
+
+function fxBurst(when, dur, type, freq, q, gain) {
+  if (!actx || !A.noiseBuf) return;
+  const src = actx.createBufferSource(); src.buffer = A.noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), when + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  src.connect(f); f.connect(g); g.connect(A.busFx);
+  const off = Math.abs(Math.sin(when * 12.9898)) * 0.4;
+  try { src.start(when, off, dur + 0.05); } catch (e) {}
+}
+
+function clickFx(kind) {
+  if (!actx || !A.noiseBuf || !S.sound) return;
+  const t = actx.currentTime + 0.005;
+  if (kind === 'toggle') {
+    fxBurst(t, 0.028, 'highpass', 2400, 0.8, 0.07);
+    const o = actx.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.035);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    o.connect(g); g.connect(A.busFx); o.start(t); o.stop(t + 0.05);
+  } else {
+    fxBurst(t, 0.022, 'bandpass', 1900, 1.2, 0.055);
+  }
+}
+
+function audioFx(now, dt) {
+  if (!actx || !master || !A.fx) return;
+  const fx = A.fx;
+  const on = S.sound && !S.paused;
+  const runningNow = S.engine === 'running' || S.engine === 'cranking';
+  // turbo spool whistle
+  fx.turboOsc.frequency.setTargetAtTime(360 + S.boost * 520 + S.rpm * 0.16, now, 0.12);
+  fx.turboG.gain.setTargetAtTime(on && runningNow ? clamp(S.boost / 1.9, 0, 1) * 0.022 + 0.002 : 0, now, 0.15);
+  // dynamic brake grid whine
+  const dbOn = S.db && runningNow && Math.abs(S.v) > 0.6;
+  fx.dbOsc.frequency.setTargetAtTime(55 + Math.min(1, Math.abs(S.v) / 24) * 95, now, 0.12);
+  fx.dbG.gain.setTargetAtTime(on && dbOn ? 0.01 + 0.04 * Math.min(1, Math.abs(S.dbForce || 0) / 150000) : 0, now, 0.15);
+  // wheel slip squeal
+  fx.sqG.gain.setTargetAtTime(on && S.slipT > 0 && runningNow ? 0.03 : 0, now, 0.05);
+  // brake air hiss from application rate + release 'pssh'
+  const b = S.brakeActual;
+  const rate = Math.abs(b - A.prevBrakeActual) / Math.max(dt, 0.001);
+  if (b > 0.02 && rate > 0.08) A.hissEnv = Math.min(0.05, 0.015 + rate * 0.012);
+  else A.hissEnv = (A.hissEnv || 0) * Math.exp(-dt * 5.5);
+  fx.hissG.gain.setTargetAtTime(on ? A.hissEnv : 0, now, 0.03);
+  if (A.prevBrakeCmd !== undefined && A.prevBrakeCmd > 0 && S.brake === 0) fxBurst(now + 0.01, 0.3, 'bandpass', 2300, 0.7, 0.045);
+  A.prevBrakeActual = b; A.prevBrakeCmd = S.brake;
+  // rail-joint clack-clack every 22 m
+  if (Math.abs(S.v) > 1.2 && on) {
+    const period = 22, idx = Math.floor(S.dist / period);
+    if (A.lastClackIdx === undefined) A.lastClackIdx = idx;
+    else if (idx !== A.lastClackIdx) {
+      if (Math.abs(idx - A.lastClackIdx) < 5) {
+        const sp = clamp(Math.abs(S.v) / 26, 0, 1);
+        const g = 0.022 + sp * 0.05;
+        fxBurst(now + 0.005, 0.055, 'bandpass', 1350 + sp * 520, 1.4, g);
+        fxBurst(now + 0.09, 0.06, 'bandpass', 1150 + sp * 460, 1.4, g * 0.85);
+      }
+      A.lastClackIdx = idx;
+    }
+  } else if (A.lastClackIdx === undefined) { A.lastClackIdx = Math.floor(S.dist / 22); }
 }
 
 /* =====================================================================
    SIMULATION
    ===================================================================== */
-function consistMass() { return CONSISTS[S.consist].mass; }
-function muRail() { return (S.wet ? 0.18 : 0.30) + (S.sand ? 0.08 : 0); }
-function maxAdhesion() { return muRail() * LOCO_MASS * G; }
+function muUnits() { return S.mu ? 2 : 1; }
+function consistMass() { return CONSISTS[S.consist].mass + (S.mu ? LOCO_MASS : 0); }
+function muRail() { return (S.wet ? 0.18 : 0.30) + (S.sand ? 0.14 : 0); }
+function maxAdhesion() { return muRail() * LOCO_MASS * G * muUnits(); }
 
 function step(dt) {
   S.time += dt;
@@ -1596,7 +2105,7 @@ function step(dt) {
 
   // ---- fuel ----
   if (running) {
-    S.fuelRate = 30 + 375 * Math.pow(S.load, 1.3);
+    S.fuelRate = (30 + 375 * Math.pow(S.load, 1.3)) * muUnits();
     S.fuel = Math.max(0, S.fuel - S.fuelRate * dt / 3600);
     if (S.fuel <= 0) { S.fuel = 0; S.engine = 'stopping'; flash('Out of fuel'); }
   } else { S.fuelRate = 0; }
@@ -1605,22 +2114,33 @@ function step(dt) {
   const lag = (cur, target, tau) => cur + (target - cur) * (1 - Math.exp(-dt / tau));
   const cooling = S.engine === 'off' || S.engine === 'stopping';
   S.boost = running ? lag(S.boost, 0.04 + 1.86 * S.load, 0.9) : lag(S.boost, 0, 0.5);
-  S.coolant = cooling ? lag(S.coolant, 28, 80) : lag(S.coolant, 74 + 15 * S.load, 24);
+  // Sustained full-notch load builds heat; above critical the engine derates until it cools.
+  const hotLoad = S.load * (S.derate ? 0.78 : 1);
+  if (running) S.thermal = clamp(S.thermal + (hotLoad >= 0.97 ? dt / 150 : -dt / 45), 0, 1.25);
+  else S.thermal = Math.max(0, S.thermal - dt / 40);
+  const rainCool = S.weather === 'rain' ? -4 : 0;
+  S.coolant = cooling ? lag(S.coolant, 28, 80) : lag(S.coolant, 74 + 18 * S.load + 16 * S.thermal + rainCool, 24);
   S.oilTemp = cooling ? lag(S.oilTemp, 28, 90) : lag(S.oilTemp, 70 + 20 * S.load, 30);
-  S.egt = running ? lag(S.egt, 180 + 360 * S.load, 2.6) : lag(S.egt, 40, 6);
+  S.egt = running ? lag(S.egt, 180 + 380 * S.load + 65 * S.thermal, 2.6) : lag(S.egt, 40, 6);
   S.oilPress = running ? lag(S.oilPress, 170 + 430 * S.load + (S.rpm / RATED_RPM) * 60, 0.35) : lag(S.oilPress, 0, 0.4);
+  if (running) {
+    if (!S.derate && (S.coolant >= 99.5 || S.egt >= 615)) { S.derate = true; flash('Engine derated — temperatures too high, ease off to cool'); }
+    else if (S.derate && S.coolant < 95 && S.egt < 580 && S.thermal < 0.62) { S.derate = false; flash('Engine cooled — power restored'); }
+  } else if (S.derate) S.derate = false;
 
   // ---- tractive effort ----
   S.adh = muRail();
   const Fadh = maxAdhesion();
   const v = S.v, av = Math.abs(v);
   let te = 0; // signed along forward axis (+ = loco-forward)
-  let powerKW = 0, engHP = RATED_HP * S.load;
+  const units = muUnits();
+  const pScale = S.derate ? 0.72 : 1;
+  let powerKW = 0, engHP = RATED_HP * units * S.load * pScale;
   const tractionOn = running && !S.db && S.reverser !== 0 && S.throttle > 0;
   if (tractionOn) {
-    powerKW = RATED_KW * S.load;
+    powerKW = RATED_KW * units * S.load * pScale;
     const railW = powerKW * 1000 * TRACTION_EFF;
-    const teCap = Math.min(TE_START * (0.45 + 0.55 * S.load), TE_START);
+    const teCap = Math.min(TE_START * units * (0.45 + 0.55 * S.load) * pScale, TE_START * units);
     S.teDemand = Math.min(teCap, railW / Math.max(av, 1.4));
     let applied = S.teDemand;
     if (applied > Fadh) { // wheel slip
@@ -1634,28 +2154,46 @@ function step(dt) {
   // dynamic brake opposes motion
   let dbForce = 0;
   if (S.db && running && av > 0.5) {
-    const cap = 220000, pdb = 1050000;
+    const cap = 220000 * units, pdb = 1050000 * units;
     const mag = Math.min(cap, pdb / Math.max(av, 1.2)) * clamp((av - 0.5) / 1.8, 0, 1);
     dbForce = -Math.sign(v) * mag;
   }
+  S.dbForce = dbForce;
 
-  // ---- brakes ----
+  // ---- brakes (air supplied from the main reservoir; friction brakes can fade when hot) ----
   S.brakeActual += (S.brake / 100 - S.brakeActual) * (1 - Math.exp(-dt / 0.55));
-  S.brakePipe = 90 * (1 - S.brakeActual);
+  const pipeTarget = 90 * (1 - S.brakeActual);
+  if (pipeTarget < S.brakePipe) {
+    // service / emergency application vents the brake pipe quickly
+    S.brakePipe += (pipeTarget - S.brakePipe) * (1 - Math.exp(-dt / 0.65));
+  } else {
+    // release: compressor recharges the pipe through the main reservoir
+    const lowRes = S.reservoir < 15 ? 0.35 : 1;
+    const rise = Math.min(pipeTarget - S.brakePipe, 8.5 * lowRes * (running ? 1 : 0.45) * dt);
+    S.brakePipe += rise;
+    S.reservoir = Math.max(0, S.reservoir - rise * 0.55);
+  }
+  if (running) S.reservoir = Math.min(100, S.reservoir + dt * 3.4);
+  // brake fade: hard friction braking at speed overheats the shoes; dynamic brake avoids it
+  if (S.brakeActual > 0.45 && av > 7 && S.brakeFade < 1) S.brakeFade = Math.min(1, S.brakeFade + dt * S.brakeActual * clamp((av - 7) / 14, 0, 1) / 22);
+  else S.brakeFade = Math.max(0, S.brakeFade - dt / 38);
+  const fadeMul = 1 - 0.45 * S.brakeFade;
 
   // ---- train dynamics ----
   const mass = consistMass();
   const mt = mass / 1000; // tonnes
   const weight = mass * G;
   const dragMag = 15 * mt + 0.55 * mt * av + 0.08 * mt * v * v;
-  const gradeF = weight * (S.grade / 100);
-  const Fbrake = S.brakeActual * 0.11 * weight;
+  const gradePct = S.scn ? gradeAt(S.dist) : S.grade;
+  S.gradeNow = gradePct;
+  const gradeF = weight * (gradePct / 100);
+  const Fbrake = S.brakeActual * 0.11 * weight * fadeMul;
   let F = te + dbForce - gradeF;
   if (av > 0.04) {
     F -= Math.sign(v) * (dragMag + Fbrake);
   } else {
     // static: hold with brakes or stay still if forces are balanced
-    const holdCap = Fbrake + 0.02 * weight;
+    const holdCap = Fbrake + 0.004 * weight;
     if (Math.abs(F) <= holdCap) { F = 0; S.v = 0; }
     else F -= Math.sign(F) * dragMag;
   }
@@ -1670,15 +2208,24 @@ function step(dt) {
   S.railKW = Math.abs(te * v) / 1000;
   S.te = te + dbForce; // signed effort at the rail: traction + or dynamic-brake -
   S.engHP = engHP;
+  S.lastAccel = a;
 
   // ---- alerts ----
+  const vKmhAlert = av * 3.6;
+  const liAlert = S.scn ? limitInfo(S.dist) : null;
   let alert = '';
   if (S.slipT > 0 && tractionOn) alert = 'Wheel slip — ease off or sand the rail';
-  else if (S.engine === 'running' && av > 36.5) alert = 'Overspeed — ease off the throttle';
-  else if (S.coolant > 100) alert = 'Coolant hot';
-  else if (S.egt > 610) alert = 'Exhaust gas hot';
-  if (S.fuel <= 0) alert = 'Out of fuel';
+  else if (S.derate) alert = 'Engine derated — ease off to let it cool';
+  else if (running && (S.coolant > 97.5 || S.egt > 598)) alert = S.coolant > 97.5 ? 'Coolant hot — ease off the throttle' : 'Exhaust gas hot — ease off the throttle';
+  else if (S.brakeFade > 0.45) alert = 'Brake fade — use the dynamic brake';
+  else if (running && S.reservoir < 12) alert = 'Main reservoir low — recharge';
+  else if (liAlert && running && vKmhAlert > liAlert.now + 2.5) alert = 'Overspeed — limit ' + liAlert.now + ' km/h';
+  else if (!S.scn && S.engine === 'running' && av > 36.5) alert = 'Overspeed — ease off the throttle';
+  else if (S.fuel <= 0) alert = 'Out of fuel';
   S.alert = alert;
+
+  // ---- scenario rules ----
+  if (S.scn && S.run && !S.run.done) scenarioStep(dt, tractionOn);
 }
 
 /* =====================================================================
@@ -1692,6 +2239,7 @@ function flash(msg) {
 }
 function setNotch(n, silent) {
   n = clamp(Math.round(n), 0, 8);
+  const prev = S.throttle;
   if ((S.engine === 'off' || S.engine === 'cranking') && n > 0) {
     if (!silent) flash('Engine stopped — start engine first');
     n = 0;
@@ -1699,25 +2247,37 @@ function setNotch(n, silent) {
   S.throttle = n;
   $('#throttle').value = String(n);
   $('#notch-out').textContent = n === 0 ? 'Notch 0 \u00b7 idle' : n === 8 ? 'Notch 8 \u00b7 full' : 'Notch ' + n;
+  if (!silent && n !== prev) clickFx('notch');
 }
-function setBrake(v) {
-  S.brake = clamp(Math.round(v), 0, 100);
-  $('#brake').value = String(S.brake);
+function setBrake(v, silent) {
+  const prev = S.brake;
+  const nv = clamp(Math.round(v), 0, 100);
+  S.brake = nv;
+  $('#brake').value = String(nv);
+  // a sudden heavy brake application while moving is a jolt (costs smoothness in scenarios)
+  if (!silent && S.run && !S.run.done && nv - prev >= 55 && Math.abs(S.v) > 3 && S.time - S.run.lastJoltT > 1.6) {
+    S.run.jolts++; S.run.lastJoltT = S.time; flash('Hard brake application — jolt');
+  }
 }
 function setGrade(g) {
+  if (S.scn) return;
   S.grade = clamp(Math.round(g * 10) / 10, -1.5, 2.5);
+  S.gradeNow = S.grade;
   $('#grade').value = String(S.grade);
 }
-function setReverser(r) {
+function setReverser(r, silent) {
+  const prev = S.reverser;
   S.reverser = r;
   $$('#reverser button').forEach(b => { const on = Number(b.dataset.rev) === r; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   $('#rev-out').textContent = r > 0 ? 'Fwd' : r < 0 ? 'Rev' : 'Neutral';
+  if (!silent && r !== prev) clickFx('notch');
 }
 function setConsist(k, silent) {
+  if (S.scn && !silent) return;
+  if (!CONSISTS[k]) return;
   S.consist = k;
-  $$('#consist button').forEach(b => { const on = b.dataset.consist === k; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  $('#consist-out').textContent = CONSISTS[k].desc;
-  if (!silent) flash(CONSISTS[k].label);
+  syncConsistUI();
+  if (!silent) { flash(CONSISTS[k].label); clickFx('toggle'); }
 }
 function setToggle(sel, fn) {
   const b = $(sel); const on = b.getAttribute('aria-pressed') !== 'true';
@@ -1736,21 +2296,17 @@ function eStop() {
   setNotch(0, true); setBrake(100);
   if (S.db) { S.db = false; $('#sw-db').setAttribute('aria-pressed', 'false'); }
   if (S.engine === 'running' || S.engine === 'cranking') S.engine = 'stopping';
+  clickFx('toggle');
   flash('E-stop — emergency brake applied, engine cut');
 }
 function resetSim() {
-  Object.assign(S, {
-    engine: 'off', crankT: 0, rpm: 0, targetRpm: IDLE_RPM, throttle: 0, reverser: 1,
-    db: false, sand: false, wet: false, brake: 0, brakeActual: 0, brakePipe: 90,
-    consist: 'light', grade: 0, v: 0, dist: 0, fuel: 3600,
-    boost: 0, coolant: 28, oilTemp: 28, egt: 40, oilPress: 0, fuelRate: 0, load: 0,
-    teDemand: 0, te: 0, powerKW: 0, railKW: 0, engHP: 0, slipT: 0, alert: '', crankDeg: 0, time: 0,
-    visTurbo: 0, visFan: 0, visAlt: 0, flashT: 0, needleRpm: 0, needleVel: 0
-  });
-  setNotch(0, true); setBrake(0); setGrade(0); setReverser(1); setConsist('light', true);
-  $('#sw-db').setAttribute('aria-pressed', 'false');
-  $('#sw-sand').setAttribute('aria-pressed', 'false');
-  $('#sw-wet').setAttribute('aria-pressed', 'false');
+  hideDebrief();
+  hideBriefing();
+  if (S.scn) { startScenario(S.scn.id, { brief: false }); return; }
+  S.mu = false;
+  resetBaseState('light', false, 0);
+  S.run = null;
+  syncMuUI(); applyMULayout();
   flash('Simulation reset');
 }
 function setPaused(p) {
@@ -1765,6 +2321,671 @@ function setView(view) {
   app.classList.remove('view-exterior', 'view-cutaway', 'view-blueprint');
   app.classList.add('view-' + view);
   $$('.view-tabs button').forEach(b => { const on = b.dataset.view === view; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+}
+
+function toggleKeymap() {
+  const km = $('#keymap');
+  km.hidden = !km.hidden;
+  if (!km.hidden && navigator.userActivation && navigator.userActivation.isActive) { const c = $('#km-close'); if (c) c.focus(); }
+}
+function closeKeymap() { const km = $('#keymap'); if (km) km.hidden = true; }
+function openMixer(open) {
+  const mx = $('#mixer'), b = $('#btn-mix'); if (!mx) return;
+  const show = open !== undefined ? open : mx.hidden;
+  mx.hidden = !show;
+  if (b) b.setAttribute('aria-expanded', show ? 'true' : 'false');
+}
+
+/* =====================================================================
+   DOUBLE-HEADER MU (2× CC 206)
+   ===================================================================== */
+const MU_INFO = { built: false, trail: null, wheels: [], puffs: [], glow: null };
+const MU_SCALE = 0.70, MU_DX = 292 / 0.70;   // local offset of each unit inside the rig
+function buildMU() {
+  const rig = document.getElementById('train-rig'), lead = document.getElementById('train');
+  if (!rig || !lead || MU_INFO.built) return;
+  const clone = lead.cloneNode(true);
+  const cut = clone.querySelector('#cutaway-layer');
+  const wh = clone.querySelector('#wheels');
+  const glow = clone.querySelector('#win-glow');
+  const smoke = clone.querySelector('#smoke');
+  if (cut) cut.remove();
+  clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  clone.setAttribute('id', 'mu-trail');
+  clone.style.display = 'none';
+  rig.insertBefore(clone, lead);
+  MU_INFO.trail = clone;
+  MU_INFO.wheels = wh ? Array.from(wh.children).map((el, i) => ({ el, x: WHEEL_POS[i][0], y: WHEEL_POS[i][1] })) : [];
+  MU_INFO.puffs = smoke ? Array.from(smoke.children) : [];
+  MU_INFO.glow = glow;
+  MU_INFO.built = true;
+}
+function applyMULayout() {
+  const lead = document.getElementById('train');
+  const trail = MU_INFO.trail;
+  const app = document.getElementById('app');
+  const on = !!S.mu && !!trail;
+  app.classList.toggle('mu-on', on);
+  if (trail) {
+    trail.style.display = on ? '' : 'none';
+    if (on) trail.setAttribute('transform', 'translate(' + (-MU_DX).toFixed(2) + ' 0)'); else trail.removeAttribute('transform');
+  }
+  if (lead) {
+    if (on) lead.setAttribute('transform', 'translate(' + MU_DX.toFixed(2) + ' 0)'); else lead.removeAttribute('transform');
+  }
+  const hl = document.getElementById('headlight');
+  if (hl && hl.children.length >= 4) {
+    const leadM = 'matrix(0.7 0 0 0.7 471.9 145.8)', trailM = 'matrix(0.7 0 0 0.7 -111.9 145.8)';
+    const set = (el, m) => { if (on) el.setAttribute('transform', m); else el.removeAttribute('transform'); };
+    set(hl.children[0], leadM); set(hl.children[3], leadM);
+    set(hl.children[1], trailM); set(hl.children[2], trailM);
+  }
+  const dg = document.getElementById('dbGlow');
+  if (dg) { if (on) dg.setAttribute('transform', 'matrix(0.7 0 0 0.7 471.9 145.8)'); else dg.removeAttribute('transform'); }
+  const tick = $$('.lp-ticks span');
+  if (tick.length === 5) {
+    const labels = on ? ['0', '840', '1,680', '2,520', '3,360 kW'] : ['0', '420', '840', '1,260', '1,680 kW'];
+    tick.forEach((el, i) => { if (el.textContent !== labels[i]) el.textContent = labels[i]; });
+  }
+  const chip = document.getElementById('mu-chip'); if (chip) chip.hidden = !on;
+  const badge = document.getElementById('mu-badge'); if (badge) badge.hidden = !on;
+  // Blueprint dial ceilings scale with the double-header (needles still read per-unit internally)
+  const k = on ? 2 : 1;
+  document.querySelectorAll('#bp-dial-te [data-dial-label], #bp-dial-fuel [data-dial-label]').forEach(t => {
+    const v = Number(t.dataset.base) * k;
+    t.textContent = Number.isInteger(v) ? String(v) : v.toFixed(1);
+  });
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el && el.textContent !== txt) el.textContent = txt; };
+  setTxt('bp-title', on ? 'CC 206 MU \u00b7 2\u00d7 GE CM20EMP' : 'CC 206 \u00b7 GE CM20EMP');
+  setTxt('bp-u-te', on ? 'kN COMBINED \u00b7 248 kN / UNIT' : 'kN \u00b7 STARTING 248 / CONT. 207');
+  setTxt('bp-n-rating', on ? '4,500 HP (3,360 KW) TOTAL @ 1050 RPM' : '2,250 HP (1,680 KW) @ 1050 RPM');
+  setTxt('bp-n-traction', on ? '12 MOTORS \u00b7 2\u00d7 CC 206 \u00b7 180 t \u00b7 120 km/h' : '6 MOTORS \u00b7 90 t \u00b7 120 km/h OPERATIONAL');
+  applyMix();
+}
+function syncMuUI() {
+  const b = $('#mu-toggle'); if (!b) return;
+  b.setAttribute('aria-pressed', S.mu ? 'true' : 'false');
+  b.classList.toggle('active', !!S.mu);
+  b.textContent = S.mu ? '2\u00d7 MU' : '1\u00d7';
+  b.title = S.mu ? 'Multiple unit: 2\u00d7 CC 206 \u2014 click for single' : 'Single CC 206 \u2014 click to couple a second unit (MU)';
+}
+function setMu(on, silent) {
+  on = !!on;
+  if (S.mu === on) return;
+  if (S.scn && !silent) return;
+  const oldN = muUnits();
+  S.mu = on;
+  const newN = muUnits();
+  if (!S.scn) S.fuel = clamp(Math.round(S.fuel * newN / oldN), 0, TANK_L * newN);
+  syncMuUI(); syncConsistUI(); applyMULayout();
+  if (!silent) { flash(on ? 'Multiple unit: 2\u00d7 CC 206 coupled' : 'Single locomotive'); clickFx('toggle'); }
+}
+let lastMuRendered = null;
+
+/* =====================================================================
+   MODES, SCENARIOS, DEBRIEF, WORLD & ROUTE OBJECTS
+   ===================================================================== */
+function bestScores() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function saveBest(id, score, grade) {
+  const b = bestScores();
+  if (!b[id] || score > b[id].score) {
+    b[id] = { score: Math.round(score), grade };
+    try { localStorage.setItem(LS_KEY, JSON.stringify(b)); } catch (e) {}
+    return true;
+  }
+  return false;
+}
+function baseGrade(score) { return score >= 95 ? 'S' : score >= 85 ? 'A' : score >= 72 ? 'B' : score >= 58 ? 'C' : 'D'; }
+function scnGrade(score) { return baseGrade(score); }
+function scnStars(score, grade) { if (grade === 'S') return 3; return score >= 72 ? 2 : 1; }
+function scnById(id) { return SCENARIOS.find(s => s.id === id) || null; }
+function segVal(segs, dist, idx) {
+  for (let i = 0; i < segs.length; i++) { const s = segs[i]; if (dist >= s[0] && dist < s[1]) return s[idx]; }
+  return segs.length ? segs[segs.length - 1][idx] : 0;
+}
+function gradeAt(dist) { return S.scn ? segVal(S.scn.grades, dist, 2) : S.grade; }
+function limitInfo(dist) {
+  const sc = S.scn; if (!sc) return null;
+  const ls = sc.limits;
+  let now = ls[ls.length - 1][2], nextAt = null, nextMax = null;
+  for (let i = 0; i < ls.length; i++) {
+    const l = ls[i];
+    if (dist >= l[0] && dist < l[1]) {
+      now = l[2];
+      const n = ls[i + 1];
+      if (n && n[2] !== l[2]) { nextAt = n[0]; nextMax = n[2]; }
+      break;
+    }
+  }
+  if (dist >= ls[ls.length - 1][1]) { now = ls[ls.length - 1][2]; nextAt = null; nextMax = null; }
+  return { now, nextAt, nextMax };
+}
+function syncConsistUI() {
+  $$('#consist button').forEach(b => { const on = b.dataset.consist === S.consist; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  $('#consist-out').textContent = fmt(Math.round(consistMass() / 1000)) + ' t';
+}
+function resetBaseState(consist, wet, grade) {
+  Object.assign(S, {
+    engine: 'off', crankT: 0, rpm: 0, targetRpm: IDLE_RPM, throttle: 0, reverser: 1,
+    db: false, sand: false, wet: wet, brake: 0, brakeActual: 0, brakePipe: 90, reservoir: 100,
+    brakeFade: 0, thermal: 0, derate: false, consist: consist, grade: grade, gradeNow: grade,
+    v: 0, dist: 0, fuel: 3600 * muUnits(), boost: 0, coolant: 28, oilTemp: 28, egt: 40, oilPress: 0,
+    fuelRate: 0, load: 0, teDemand: 0, te: 0, powerKW: 0, railKW: 0, engHP: 0, slipT: 0, alert: '',
+    crankDeg: 0, time: 0, visTurbo: 0, visFan: 0, visAlt: 0, needleRpm: 0, needleVel: 0,
+    dbForce: 0, lastAccel: 0
+  });
+  A.lastClackIdx = undefined; A.prevBrakeActual = 0; A.prevBrakeCmd = 0; A.hissEnv = 0;
+  setNotch(0, true); setBrake(0, true); setReverser(1, true);
+  $('#grade').value = String(grade);
+  $('#sw-db').setAttribute('aria-pressed', 'false');
+  $('#sw-sand').setAttribute('aria-pressed', 'false');
+  $('#sw-wet').setAttribute('aria-pressed', wet ? 'true' : 'false');
+  syncConsistUI();
+}
+function applyScenarioControls() {
+  const locked = !!S.scn;
+  $$('#consist button').forEach(b => { b.disabled = locked; });
+  $('#grade').disabled = locked; $('#grade-flat').disabled = locked;
+  $('#sw-wet').disabled = locked;
+  const muBtn = $('#mu-toggle'); if (muBtn) muBtn.disabled = locked;
+  $('#world-ctl').hidden = locked;
+  $('#route-strip').hidden = !locked;
+}
+function hideDebrief() { $('#debrief').hidden = true; }
+function safetyBreakdown(run) {
+  const parts = [];
+  if (run.jolts > 0) parts.push(run.jolts + ' jolt' + (run.jolts === 1 ? '' : 's'));
+  if (run.slipT >= 0.05) parts.push(run.slipT.toFixed(1) + ' s slip');
+  if (run.overT >= 0.05) parts.push(run.overT.toFixed(1) + ' s over');
+  if (run.yellowPass > 0) parts.push(run.yellowPass + ' yellow pass' + (run.yellowPass === 1 ? '' : 'es'));
+  if (run.hotT >= 0.5) parts.push(run.hotT.toFixed(0) + ' s hot');
+  if (run.fadeT >= 0.5) parts.push(run.fadeT.toFixed(1) + ' s fade');
+  if (run.derateT >= 0.5) parts.push(run.derateT.toFixed(0) + ' s derated');
+  return parts;
+}
+function showDebrief(ok, reason) {
+  const sc = S.scn, run = S.run; if (!sc || !run) return;
+  const res = run.result;
+  $('#db-eyebrow').textContent = ok ? 'Scenario complete' : 'Run failed';
+  $('#db-title').textContent = sc.name;
+  $('#db-grade-wrap').classList.toggle('failed', !ok);
+  $('#db-grade').textContent = ok && res ? res.grade : '\u2014';
+  $('#db-stars').textContent = ok && res ? (scnStars(res.total, res.grade) + ' of 3 stars \u00b7 ' + res.total + '/100') : 'No score';
+  const capEl = $('#db-cap');
+  if (ok && res && res.capped) { capEl.hidden = false; capEl.textContent = 'S rank capped at A \u2014 ' + res.caps.join(' \u00b7 ') + '. Keep it clean to earn S.'; } else capEl.hidden = true;
+  const rz = $('#db-reason');
+  if (!ok) { rz.hidden = false; rz.textContent = reason || run.reason || 'Run failed'; } else rz.hidden = true;
+  const burned = run.startFuel - S.fuel;
+  const setBar = (id, score) => { $(id + '-bar').style.transform = 'scaleX(' + (score === null ? 0 : clamp(score / 100, 0, 1)).toFixed(3) + ')'; };
+  const leakEl = $('#db-leak');
+  if (ok && res) {
+    const aerr = Math.abs(res.err);
+    const stopTxt = (aerr < 0.05 ? '\u00b10.0 m' : (res.err > 0 ? '+' : '\u2212') + aerr.toFixed(1) + ' m ' + (res.err > 0 ? 'overshoot' : 'short')) + ' \u00b7 ' + Math.round(res.stopScore);
+    const dt = res.dt;
+    const schedTxt = (Math.abs(dt) < 0.05 ? 'on par' : (dt > 0 ? '+' + dt.toFixed(1) + ' s over par' : '\u2212' + (-dt).toFixed(1) + ' s under par')) + ' \u00b7 ' + Math.round(res.schedScore);
+    const df = burned - sc.parFuel;
+    const fuelTxt = (df <= 0 ? '\u2212' + Math.abs(df).toFixed(1) + ' L under par' : '+' + df.toFixed(1) + ' L over par') + ' \u00b7 ' + Math.round(res.fuelScore);
+    const parts = safetyBreakdown(run);
+    const safeTxt = Math.round(res.safetyScore) + (parts.length ? ' \u00b7 ' + parts.join(', ') : ' \u00b7 clean run');
+    $('#db-stop').textContent = stopTxt; $('#db-sched').textContent = schedTxt; $('#db-fuel').textContent = fuelTxt; $('#db-safe').textContent = safeTxt;
+    setBar('#db-stop', res.stopScore); setBar('#db-sched', res.schedScore); setBar('#db-fuel', res.fuelScore); setBar('#db-safe', res.safetyScore);
+    const L = [
+      { k: 'Stopping accuracy', loss: (100 - res.stopScore) * 0.30, detail: (aerr < 0.05 ? 'dead on the board' : (res.err > 0 ? '+' + aerr.toFixed(1) + ' m overshoot' : Math.abs(res.err).toFixed(1) + ' m short')), tip: 'brake earlier and creep onto the board under 5 km/h.' },
+      { k: 'Schedule', loss: (100 - res.schedScore) * 0.22, detail: (dt > 0 ? '+' + dt.toFixed(1) + ' s over par' : Math.abs(dt).toFixed(1) + ' s under par'), tip: 'hold the limit band and brake earlier into each restriction.' },
+      { k: 'Fuel', loss: (100 - res.fuelScore) * 0.20, detail: (df > 0 ? '+' + df.toFixed(1) + ' L over par' : Math.abs(df).toFixed(1) + ' L under par'), tip: 'lift off early and coast into stops; save notch 8 for the climb.' },
+      { k: 'Smoothness & safety', loss: (100 - res.safetyScore) * 0.28, detail: (parts.length ? parts.slice(0, 2).join(', ') : 'clean inputs'), tip: 'ease brake applications, slow below 45 km/h before yellow signals and keep EGT in check.' }
+    ].sort((a, b) => b.loss - a.loss);
+    const lead = document.createElement('b');
+    if (L[0].loss >= 0.5) {
+      lead.textContent = 'Biggest leak \u00b7 ' + L[0].k;
+      leakEl.textContent = '';
+      leakEl.appendChild(lead);
+      leakEl.appendChild(document.createTextNode(' \u2014 ' + L[0].detail + '. Tip: ' + L[0].tip));
+    } else {
+      lead.textContent = 'Clean run';
+      leakEl.textContent = '';
+      leakEl.appendChild(lead);
+      leakEl.appendChild(document.createTextNode(' \u2014 no score leaks. Chase a faster class or a tighter stop for more.'));
+    }
+  } else {
+    $('#db-stop').textContent = '\u2014';
+    $('#db-sched').textContent = run.t.toFixed(1) + ' s elapsed';
+    $('#db-fuel').textContent = burned.toFixed(1) + ' L burned';
+    setBar('#db-stop', null); setBar('#db-sched', null); setBar('#db-fuel', null);
+    const safe = clamp(100 - (run.slipT * 8 + run.overT * 8 + run.jolts * 14 + run.yellowPass * 12 + run.hotT * 2 + run.fadeT * 2 + run.derateT * 2), 0, 100);
+    $('#db-safe').textContent = Math.round(safe) + ' \u00b7 run failed';
+    setBar('#db-safe', safe);
+    const lead = document.createElement('b'); lead.textContent = 'Run failed';
+    leakEl.textContent = ''; leakEl.appendChild(lead);
+    leakEl.appendChild(document.createTextNode(' \u2014 fix the cause above, then retry the run.'));
+  }
+  const best = bestScores()[sc.id];
+  $('#db-best').textContent = best ? ('Scenario best: ' + best.grade + ' \u00b7 ' + best.score) : 'No previous best';
+  const idx = SCENARIOS.findIndex(s => s.id === sc.id);
+  $('#db-next').hidden = !(ok && idx >= 0 && idx < SCENARIOS.length - 1);
+  $('#debrief').hidden = false;
+}
+function setMode(mode) {
+  hideDebrief();
+  hideBriefing();
+  if (mode === 'free') {
+    const tod = $('#tod-select').value, wx = $('#weather-select').value;
+    S.tod = tod; S.weather = wx;
+    S.mode = 'free'; S.scn = null; S.run = null; S.mu = false;
+    resetBaseState('light', wx === 'rain', 0);
+    S.mode = 'free'; S.scn = null; S.run = null; S.mu = false;
+    $('#mode-select').value = 'free';
+    applyScenarioControls();
+    syncMuUI(); applyMULayout();
+    applyEnvironment();
+    flash('Free run');
+    clickFx('toggle');
+  } else if (scnById(mode)) {
+    startScenario(mode);
+  } else {
+    $('#mode-select').value = S.mode;
+  }
+}
+function showBriefing(sc) {
+  const best = bestScores()[sc.id];
+  const massT = Math.round((CONSISTS[sc.consist].mass + (sc.mu ? LOCO_MASS : 0)) / 1000);
+  const condParts = [sc.tod.charAt(0).toUpperCase() + sc.tod.slice(1), sc.weather === 'rain' ? 'Monsoon rain' : sc.weather.charAt(0).toUpperCase() + sc.weather.slice(1)];
+  if (sc.wet && sc.weather !== 'rain') condParts.push('wet rail');
+  const climb = Math.max(0, ...sc.grades.map(g => g[2]));
+  const descent = Math.min(0, ...sc.grades.map(g => g[2]));
+  const gt = [];
+  if (climb > 0) gt.push('+' + climb.toFixed(1) + '% climb');
+  if (descent < 0) gt.push('\u2212' + Math.abs(descent).toFixed(1) + '% descent');
+  $('#brief-tag').textContent = sc.tag + ' \u00b7 Briefing';
+  $('#brief-title').textContent = sc.name;
+  $('#brief-desc').textContent = sc.brief;
+  $('#brief-train').textContent = (sc.mu ? '2\u00d7 CC 206 MU' : '1\u00d7 CC 206') + ' \u00b7 ' + fmt(massT) + ' t';
+  $('#brief-cond').textContent = condParts.join(' \u00b7 ');
+  $('#brief-route').textContent = (sc.stopAt / 1000).toFixed(1) + ' km to ' + sc.stopName;
+  $('#brief-zone').textContent = '\u00b1' + sc.zone + ' m';
+  $('#brief-par').textContent = sc.parTime + ' s \u00b7 ' + sc.parFuel + ' L fuel';
+  $('#brief-grade').textContent = gt.length ? gt.join(' \u00b7 ') : 'Level';
+  const tips = SCN_TIPS[sc.id] || [sc.hint];
+  const ul = $('#brief-tips'); ul.textContent = '';
+  tips.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+  const bb = $('#brief-best');
+  if (best) { bb.hidden = false; bb.textContent = 'Best ' + best.grade + ' \u00b7 ' + best.score; } else bb.hidden = true;
+  $('#briefing').hidden = false;
+}
+function hideBriefing() { S.briefing = false; const el = $('#briefing'); if (el) el.hidden = true; }
+function beginRun(quick) {
+  const run = S.run, sc = S.scn; if (!run || !sc) return;
+  hideBriefing();
+  run.started = true;
+  audioInit();
+  clickFx('toggle');
+  flash(quick ? sc.name + ' \u2014 retry' : sc.tag + ' \u00b7 ' + sc.name);
+  if (!quick) setTimeout(() => { if (S.scn === sc && S.run === run && !run.done && run.started) flash(sc.hint); }, 2800);
+}
+function startScenario(id, opts) {
+  const sc = scnById(id); if (!sc) return;
+  opts = opts || {};
+  const quick = opts.brief === false;
+  hideDebrief(); hideBriefing();
+  S.mode = id; S.scn = sc; S.run = null;
+  S.mu = !!sc.mu;
+  S.tod = sc.tod; S.weather = sc.weather;
+  resetBaseState(sc.consist, !!sc.wet, segVal(sc.grades, 0, 2));
+  S.run = {
+    t: 0, startFuel: S.fuel, slipT: 0, overT: 0, overStreak: 0, jolts: 0, yellowPass: 0,
+    warnT: 0, hotT: 0, fadeT: 0, derateT: 0, derated: false, fadeAlert: false, stoppedT: 0,
+    done: false, failed: false, reason: '', lastJoltT: -10, started: false,
+    signals: sc.signals.map(s => ({ at: s.at, base: s.aspect, aspect: s.aspect, clearKmh: s.clearKmh || 0 })),
+    hints: [{ at: sc.stopAt - 350, msg: sc.stopName + ' ahead \u2014 stop zone \u00b1' + sc.zone + ' m' }, { at: sc.stopAt - 85, msg: 'Stop zone \u00b1' + sc.zone + ' m' }],
+    hintIdx: 0, result: null
+  };
+  $('#mode-select').value = id;
+  $('#tod-select').value = sc.tod; $('#weather-select').value = sc.weather;
+  applyScenarioControls();
+  syncMuUI(); syncConsistUI(); applyMULayout();
+  applyEnvironment();
+  clickFx('toggle');
+  if (quick) {
+    beginRun(true);
+  } else {
+    S.briefing = true;
+    showBriefing(sc);
+  }
+}
+function failScenario(reason) {
+  const run = S.run; if (!run || run.done) return;
+  run.done = true; run.failed = true; run.reason = reason;
+  clickFx('toggle');
+  showDebrief(false, reason);
+}
+function completeScenario() {
+  const run = S.run, sc = S.scn; if (!run || run.done) return;
+  run.done = true;
+  const zone = sc.zone, err = S.dist - sc.stopAt, aerr = Math.abs(err);
+  // Stopping accuracy: full credit within ±3 m of the board, smooth falloff to 30 at the zone edge
+  const stopScore = aerr <= 3 ? 100 : clamp(100 - ((aerr - 3) / Math.max(1, zone - 3)) * 70, 0, 100);
+  // Schedule: tight on-time window (-5 s .. +6 s around par); early or late both cost
+  const dt = run.t - sc.parTime;
+  const schedScore = dt < -5 ? clamp(100 - (-dt - 5) * 2.0, 0, 100) : dt > 6 ? clamp(100 - (dt - 6) * 1.4, 0, 100) : 100;
+  // Fuel: full credit at or under par (par tuned to disciplined driving), steep falloff above
+  const burned = run.startFuel - S.fuel;
+  const fuelScore = burned <= sc.parFuel ? 100 : clamp(100 - ((burned - sc.parFuel) / sc.parFuel) * 300, 0, 100);
+  // Smoothness & safety: slip, overspeed, brake jolts, yellow-signal passes, heat, fade, derate
+  const safetyScore = clamp(100 - (run.slipT * 8 + run.overT * 8 + run.jolts * 14 + run.yellowPass * 12 + run.hotT * 2 + run.fadeT * 2 + run.derateT * 2), 0, 100);
+  const total = Math.round(stopScore * 0.30 + schedScore * 0.22 + fuelScore * 0.20 + safetyScore * 0.28);
+  const base = baseGrade(total);
+  const caps = [];
+  if (run.derated) caps.push('engine derated');
+  if (run.fadeAlert) caps.push('brake fade alert');
+  const capped = caps.length > 0 && base === 'S';
+  const grade = capped ? 'A' : base;
+  saveBest(sc.id, total, grade);
+  run.result = { err, stopScore, schedScore, fuelScore, safetyScore, total, grade, base, capped, caps, burned, dt };
+  clickFx('toggle');
+  showDebrief(true);
+}
+function scenarioStep(dt, tractionOn) {
+  const sc = S.scn, run = S.run;
+  run.t += dt;
+  const vKmh = Math.abs(S.v) * 3.6;
+  if (S.slipT > 0) run.slipT += dt;
+  if (S.brakeFade > 0.4) run.fadeT += dt;
+  if (S.brakeFade > 0.45) run.fadeAlert = true;
+  if (S.coolant > 97.5 || S.egt > 598) run.hotT += dt;
+  if (S.derate) { run.derateT += dt; run.derated = true; }
+  if (S.fuel <= 0) { failScenario('Out of fuel'); return; }
+  // signals clear as the train slows below their release speed
+  for (const sg of run.signals) {
+    if (sg.base === 'red' && sg.aspect === 'red' && sg.clearKmh) {
+      if (!sg.warned && S.dist > sg.at - 280 && S.dist < sg.at) { sg.warned = true; flash('Red signal ahead \u2014 slow below ' + sg.clearKmh + ' km/h to clear'); }
+      if (vKmh <= sg.clearKmh && S.dist > sg.at - 140 && S.dist < sg.at) { sg.aspect = 'green'; flash('Signal cleared \u2014 proceed'); }
+    }
+  }
+  // passing signals
+  const prevDist = S.dist - S.v * dt;
+  for (const sg of run.signals) {
+    if (prevDist < sg.at && S.dist >= sg.at) {
+      if (sg.aspect === 'red') { failScenario('SPAD \u2014 passed a red signal at ' + (sg.at / 1000).toFixed(2) + ' km'); return; }
+      if (sg.aspect === 'yellow' && vKmh > 45) { run.yellowPass++; flash('Passed a yellow signal at ' + Math.round(vKmh) + ' km/h'); }
+    }
+  }
+  // speed limits (with a streak-based failure for gross overspeed)
+  const li = limitInfo(S.dist);
+  if (li) {
+    if (vKmh > li.now + 2.5) {
+      run.overT += dt;
+      if (vKmh > li.now + 12) run.overStreak += dt; else run.overStreak = Math.max(0, run.overStreak - dt);
+      if (run.overStreak > 1.6) { failScenario('Overspeed \u2014 ' + Math.round(vKmh) + ' km/h in a ' + li.now + ' km/h zone'); return; }
+    } else run.overStreak = Math.max(0, run.overStreak - dt * 0.5);
+  }
+  // contextual hints
+  while (run.hintIdx < run.hints.length && S.dist >= run.hints[run.hintIdx].at) { flash(run.hints[run.hintIdx].msg); run.hintIdx++; }
+  // stop marker
+  if (S.dist > sc.stopAt + sc.zone) { failScenario('Overshot the stop marker'); return; }
+  if (S.dist >= sc.stopAt - sc.zone && Math.abs(S.v) < 0.12) {
+    run.stoppedT += dt;
+    if (run.stoppedT > 0.7) { completeScenario(); return; }
+  } else run.stoppedT = 0;
+}
+
+/* ---- Environment: time of day & weather ---- */
+function setStops(id, colors) {
+  const g = document.getElementById(id); if (!g) return;
+  const ss = g.querySelectorAll('stop');
+  colors.forEach((c, i) => { if (ss[i]) ss[i].setAttribute('stop-color', c); });
+}
+function applyEnvironment() {
+  let p = ENV[S.tod] || ENV.day;
+  if (S.tod === 'day' && S.weather === 'rain') p = ENV.rainDay;
+  else if (S.tod === 'day' && S.weather === 'overcast') p = ENV.overcast;
+  else if (S.weather === 'rain') p = Object.assign({}, p, { tintA: Math.min(1, p.tintA + 0.07), tint: p.tint === '#000000' ? '#141f2e' : p.tint });
+  setStops('skyGrad', p.sky); setStops('mtnFar', p.far); setStops('mtnNear', p.near); setStops('hillGrad', p.hill); setStops('paddy', p.paddy);
+  $$('#scene g.cloud').forEach(g => { g.setAttribute('fill', p.cloud); g.setAttribute('opacity', String(p.cloudA)); });
+  const sun = document.getElementById('sunDisc'), glow = document.getElementById('sunGlowC');
+  if (sun) { sun.setAttribute('cy', p.sunY); sun.setAttribute('fill', p.sunC); sun.setAttribute('opacity', p.sunA); }
+  if (glow) { glow.setAttribute('cy', p.sunY); glow.setAttribute('opacity', p.glowA); }
+  const tint = document.getElementById('sceneTint');
+  if (tint) { tint.setAttribute('fill', p.tint); tint.setAttribute('opacity', p.tintA); }
+  const stars = document.getElementById('stars'), moon = document.getElementById('moon');
+  if (stars) stars.style.opacity = p.starsA;
+  if (moon) moon.style.opacity = p.moonA;
+  const app = document.getElementById('app');
+  ['day', 'dawn', 'dusk', 'night'].forEach(t => app.classList.toggle('tod-' + t, S.tod === t));
+  ['clear', 'rain', 'overcast'].forEach(w => app.classList.toggle('wx-' + w, S.weather === w));
+}
+function buildWeather() {
+  const stars = document.getElementById('stars');
+  if (stars && !stars.childNodes.length) {
+    for (let i = 0; i < 46; i++) {
+      const fx = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const fy = Math.abs(Math.sin(i * 78.233) * 12543.123) % 1;
+      mk('circle', { cx: (30 + fx * 1140).toFixed(1), cy: (12 + fy * 195).toFixed(1), r: (0.7 + (i % 3) * 0.45).toFixed(2), fill: '#e8eef7', opacity: (0.4 + ((i * 7) % 5) * 0.1).toFixed(2) }, stars);
+    }
+  }
+  const rl = document.getElementById('rainLayer');
+  if (rl && !document.getElementById('rainLines')) {
+    const g = mk('g', { id: 'rainLines' }, rl);
+    for (let i = 0; i < 54; i++) {
+      const fx = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
+      const fy = Math.abs(Math.sin(i * 78.233 + 1.7) * 12543.123) % 1;
+      const x = 20 + fx * 1240, y = -20 + fy * 580;
+      const ln = mk('line', { x1: x.toFixed(1), y1: y.toFixed(1), x2: (x - 5).toFixed(1), y2: (y + 18).toFixed(1), stroke: '#cfe4f5', 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: .42, class: 'rain-line' }, g);
+      ln.style.animationDelay = (-(i * 0.137) % 0.62).toFixed(2) + 's';
+      ln.style.animationDuration = (0.5 + (i % 5) * 0.05).toFixed(2) + 's';
+    }
+  }
+}
+
+/* ---- Trackside route objects (signals, station, stop board, crossings, km posts, sparks) ---- */
+const ROUTE_SCALE = 2.6;
+const routeObjs = { signals: [], crossings: [], km: [], sparks: [], station: null, stationName: null, stop: null };
+function buildRouteObjects() {
+  const back = document.getElementById('route-back'), front = document.getElementById('route-front');
+  if (!back || !front) return;
+  const E = (t, a, p) => mk(t, a, p || front);
+  // station (behind the train, tall name board peeks toward the approach)
+  const st = E('g', { id: 'rt-station' }, back);
+  E('rect', { x: -112, y: 452, width: 224, height: 12, rx: 3, fill: '#d8d2c4' }, st);
+  E('rect', { x: -104, y: 440, width: 208, height: 12, fill: '#c9c2b3' }, st);
+  E('rect', { x: -98, y: 292, width: 7, height: 152, fill: '#6f7a86' }, st);
+  E('rect', { x: 91, y: 292, width: 7, height: 152, fill: '#6f7a86' }, st);
+  E('rect', { x: -88, y: 318, width: 44, height: 26, rx: 2, fill: '#4e5b66' }, st);
+  E('rect', { x: 44, y: 318, width: 44, height: 26, rx: 2, fill: '#4e5b66' }, st);
+  E('rect', { x: -14, y: 340, width: 28, height: 104, fill: '#5c4a3d' }, st);
+  E('path', { d: 'M-122 296 L0 256 L122 296 Z', fill: '#b04a37' }, st);
+  E('path', { d: 'M-122 296 L0 256 L122 296 L122 300 L0 260 L-122 300 Z', fill: '#8f3829' }, st);
+  E('rect', { x: -72, y: 302, width: 144, height: 26, rx: 4, fill: '#f4efe2', stroke: '#2e4d6b', 'stroke-width': 2 }, st);
+  const nameT = E('text', { x: 0, y: 320, 'text-anchor': 'middle', 'font-family': 'Bahnschrift, sans-serif', 'font-weight': 600, 'font-size': 15, fill: '#234a72' }, st);
+  routeObjs.station = st; routeObjs.stationName = nameT;
+  // stop board (front)
+  const sp = E('g', { id: 'rt-stop' });
+  E('rect', { x: -2.5, y: 456, width: 5, height: 48, fill: '#e9edf2' }, sp);
+  E('rect', { x: -2.5, y: 472, width: 5, height: 10, fill: '#e5484d' }, sp);
+  E('rect', { x: -27, y: 424, width: 54, height: 24, rx: 4, fill: '#d64545' }, sp);
+  E('text', { x: 0, y: 441, 'text-anchor': 'middle', 'font-family': 'Bahnschrift, sans-serif', 'font-weight': 600, 'font-size': 13, 'letter-spacing': .6, fill: '#ffffff' }, sp).textContent = 'STOP';
+  E('rect', { x: -10, y: 492, width: 20, height: 12, rx: 2, fill: '#f0b23a' }, sp);
+  routeObjs.stop = sp;
+  // signals (4 pooled)
+  for (let i = 0; i < 4; i++) {
+    const g = E('g', {});
+    E('rect', { x: -3, y: 344, width: 6, height: 162, fill: '#5c6773' }, g);
+    E('rect', { x: 3, y: 460, width: 15, height: 7, fill: '#4a545f' }, g);
+    E('rect', { x: -15, y: 312, width: 30, height: 64, rx: 7, fill: '#12171d', stroke: '#3c4753', 'stroke-width': 2 }, g);
+    const halo = E('circle', { cx: 0, cy: 328, r: 15, fill: '#35d07f', opacity: 0 }, g);
+    const lr = E('circle', { cx: 0, cy: 328, r: 6.5, fill: '#3a2426' }, g);
+    const ly = E('circle', { cx: 0, cy: 344, r: 6.5, fill: '#39332a' }, g);
+    const lg = E('circle', { cx: 0, cy: 360, r: 6.5, fill: '#22332b' }, g);
+    routeObjs.signals.push({ g, halo, lr, ly, lg });
+  }
+  // level crossings (3 pooled)
+  for (let i = 0; i < 3; i++) {
+    const g = E('g', {});
+    E('rect', { x: -46, y: 430, width: 7, height: 76, fill: '#e9edf2' }, g);
+    E('rect', { x: -46, y: 444, width: 7, height: 10, fill: '#e5484d' }, g);
+    E('rect', { x: -46, y: 468, width: 7, height: 10, fill: '#e5484d' }, g);
+    E('rect', { x: 39, y: 430, width: 7, height: 76, fill: '#e9edf2' }, g);
+    E('rect', { x: 39, y: 444, width: 7, height: 10, fill: '#e5484d' }, g);
+    E('rect', { x: 39, y: 468, width: 7, height: 10, fill: '#e5484d' }, g);
+    E('rect', { x: -42, y: 432, width: 84, height: 7, rx: 2, fill: '#e9edf2' }, g);
+    for (let k = 0; k < 4; k++) E('rect', { x: -36 + k * 21, y: 432, width: 9, height: 7, fill: '#e5484d' }, g);
+    E('rect', { x: -34, y: 462, width: 12, height: 22, rx: 2, fill: '#12171d' }, g);
+    E('rect', { x: 22, y: 462, width: 12, height: 22, rx: 2, fill: '#12171d' }, g);
+    const l1 = E('circle', { cx: -28, cy: 456, r: 6, fill: '#3a2a2c', stroke: '#1a1f25', 'stroke-width': 1.5 }, g);
+    const l2 = E('circle', { cx: 28, cy: 456, r: 6, fill: '#3a2a2c', stroke: '#1a1f25', 'stroke-width': 1.5 }, g);
+    routeObjs.crossings.push({ g, l1, l2 });
+  }
+  // km posts (3 pooled)
+  for (let i = 0; i < 3; i++) {
+    const g = E('g', {});
+    E('rect', { x: -2, y: 478, width: 4, height: 27, fill: '#dfe5ec' }, g);
+    E('rect', { x: -16, y: 464, width: 32, height: 15, rx: 3, fill: '#f2f4f7', stroke: '#5a6570', 'stroke-width': 1.2 }, g);
+    const tx = E('text', { x: 0, y: 475, 'text-anchor': 'middle', 'font-family': 'Cascadia Mono, Consolas, monospace', 'font-weight': 600, 'font-size': 9, fill: '#1d2630' }, g);
+    routeObjs.km.push({ g, tx });
+  }
+  // slip sparks at the six wheel/rail contact points
+  const spk = document.getElementById('sparks');
+  if (spk) {
+    for (const [wx] of WHEEL_POS) {
+      for (let k = 0; k < 3; k++) {
+        const e = mk('line', { x1: wx, y1: 486, x2: wx, y2: 486, stroke: k === 0 ? '#fff3c4' : '#ff9a2e', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0 }, spk);
+        routeObjs.sparks.push({ e, wx, k });
+      }
+    }
+  }
+}
+function updateRoute() {
+  const sc = S.scn, run = S.run, dist = S.dist, night = S.tod === 'night' || S.tod === 'dusk' || S.weather === 'rain';
+  const active = !!(sc && run);
+  // station
+  if (routeObjs.station) {
+    if (active) {
+      const x = 600 + (sc.stationAt - dist) * ROUTE_SCALE;
+      routeObjs.station.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+      routeObjs.station.style.display = (x > -220 && x < 1460) ? '' : 'none';
+      const nm = sc.stopName.toUpperCase();
+      if (routeObjs.stationName.textContent !== nm) routeObjs.stationName.textContent = nm;
+    } else routeObjs.station.style.display = 'none';
+  }
+  if (routeObjs.stop) {
+    if (active) {
+      const x = 600 + (sc.stopAt - dist) * ROUTE_SCALE;
+      routeObjs.stop.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+      routeObjs.stop.style.display = (x > -80 && x < 1320) ? '' : 'none';
+    } else routeObjs.stop.style.display = 'none';
+  }
+  // signals
+  const SIGC = { red: ['#ff5a52', '#3a2426', 'lr', 328], yellow: ['#ffc94a', '#39332a', 'ly', 344], green: ['#35d07f', '#22332b', 'lg', 360] };
+  routeObjs.signals.forEach((sg, i) => {
+    const def = active ? run.signals[i] : null;
+    if (!def) { sg.g.style.display = 'none'; return; }
+    const x = 600 + (def.at - dist) * ROUTE_SCALE;
+    if (x < -60 || x > 1280) { sg.g.style.display = 'none'; return; }
+    sg.g.style.display = '';
+    sg.g.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+    const lit = SIGC[def.aspect] || SIGC.green;
+    sg.lr.setAttribute('fill', def.aspect === 'red' ? '#ff5a52' : '#3a2426');
+    sg.ly.setAttribute('fill', def.aspect === 'yellow' ? '#ffc94a' : '#39332a');
+    sg.lg.setAttribute('fill', def.aspect === 'green' ? '#35d07f' : '#22332b');
+    sg.halo.setAttribute('cy', lit[3]); sg.halo.setAttribute('fill', lit[0]);
+    sg.halo.setAttribute('opacity', (def.at - dist < 0 ? 0 : (night ? 0.5 : 0.28)).toFixed(2));
+  });
+  // level crossings
+  const cross = active && sc.crossings ? sc.crossings : [];
+  routeObjs.crossings.forEach((cr, i) => {
+    const def = cross[i];
+    if (!def) { cr.g.style.display = 'none'; return; }
+    const x = 600 + (def.at - dist) * ROUTE_SCALE;
+    if (x < -70 || x > 1280) { cr.g.style.display = 'none'; return; }
+    cr.g.style.display = '';
+    cr.g.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+    const near = Math.abs(def.at - dist) < 140;
+    const ph = near ? Math.floor(S.time * 3.4) % 2 : -1;
+    cr.l1.setAttribute('fill', ph === 0 ? '#ff5a52' : '#3a2a2c');
+    cr.l2.setAttribute('fill', ph === 1 ? '#ff5a52' : '#3a2a2c');
+  });
+  // km posts every 500 m
+  const firstKm = Math.ceil((dist - 260) / 500) * 500;
+  routeObjs.km.forEach((km, j) => {
+    const at = firstKm + j * 500;
+    const x = 600 + (at - dist) * ROUTE_SCALE;
+    if (at < 250 || x < -40 || x > 1240) { km.g.style.display = 'none'; return; }
+    km.g.style.display = '';
+    km.g.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+    const label = (at / 1000).toFixed(1);
+    if (km.tx.textContent !== label) km.tx.textContent = label;
+  });
+}
+function updateSparks() {
+  const slipping = S.slipT > 0 && (S.engine === 'running') && S.reverser !== 0 && S.throttle > 0;
+  for (const sp of routeObjs.sparks) {
+    if (!slipping) { sp.e.setAttribute('opacity', 0); continue; }
+    const ph = ((S.time * (7 + 9 * sp.k) + sp.wx * 0.13 + sp.k * 0.37) % 1 + 1) % 1;
+    const dirSign = S.v >= 0 ? -1 : 1;
+    const dx = (sp.k - 1) * 7 + (ph * 20 - 6) * dirSign;
+    const dy = -ph * (6 + sp.k * 5);
+    const baseX = S.mu ? 600 + (sp.wx - 600 + MU_DX) * MU_SCALE : sp.wx;
+    sp.e.setAttribute('x1', baseX.toFixed(1)); sp.e.setAttribute('y1', '486');
+    sp.e.setAttribute('x2', (baseX + dx).toFixed(1)); sp.e.setAttribute('y2', (486 + dy).toFixed(1));
+    sp.e.setAttribute('opacity', ((1 - ph) * (0.55 + 0.45 * Math.abs(Math.sin(S.time * 55 + sp.wx)))).toFixed(2));
+  }
+}
+function updateLights() {
+  const on = S.engine === 'running' || S.engine === 'cranking';
+  const lightsOn = on && (S.tod !== 'day' || S.weather === 'rain');
+  const hl = document.getElementById('headlight'), wg = document.getElementById('win-glow');
+  if (hl) hl.style.opacity = lightsOn ? '1' : '0';
+  if (wg) wg.style.opacity = lightsOn ? '0.85' : '0';
+  if (MU_INFO.glow) MU_INFO.glow.style.opacity = lightsOn ? '0.85' : '0';
+  const dg = document.getElementById('dbGlow');
+  if (dg) dg.style.opacity = (S.db && Math.abs(S.v) > 1 ? Math.min(0.6, 0.18 + Math.abs(S.dbForce || 0) / 150000 * 0.45) : 0).toFixed(2);
+  const br = document.getElementById('beam-r'), bl = document.getElementById('beam-l');
+  if (br) br.setAttribute('opacity', S.reverser < 0 ? '0' : '1');
+  if (bl) bl.setAttribute('opacity', S.reverser > 0 ? '0' : '1');
+}
+function updateTrainFeel() {
+  const rig = document.getElementById('train-rig');
+  if (!rig) return;
+  // MU layout: scale the coupled pair around the rail contact line so both units stay on the track
+  const layout = S.mu ? `translate(600 486) scale(${MU_SCALE}) translate(-600 -486)` : '';
+  if (REDUCED) { if (layout) rig.setAttribute('transform', layout); else rig.removeAttribute('transform'); return; }
+  const av = Math.abs(S.v), running = S.engine === 'running';
+  const slipping = S.slipT > 0 && running && S.reverser !== 0 && S.throttle > 0;
+  const vib = (running ? 0.22 * (S.rpm / RATED_RPM) : 0) + 0.4 * Math.min(1, av / 30);
+  const slipJit = slipping ? 1.3 : 0;
+  const t = S.time;
+  const dx = (Math.sin(t * 61.3) * 0.5 + Math.sin(t * 97.1) * 0.3) * (vib + slipJit * 0.8);
+  const dy = Math.sin(t * 73.7 + 1.1) * 0.6 * (vib + slipJit);
+  const tilt = clamp(-S.lastAccel * 0.035, -0.45, 0.45) + (slipping ? Math.sin(t * 47) * 0.22 : 0);
+  rig.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${tilt.toFixed(2)} 600 486) ${layout}`);
+}
+function updateRouteHud() {
+  const sc = S.scn, run = S.run, strip = $('#route-strip');
+  if (!sc || !run) return;
+  if (strip.hidden) return;
+  const stopD = sc.stopAt - S.dist;
+  $('#rs-stop-dist').textContent = stopD >= 0 ? fmt(Math.round(stopD)) + ' m' : 'Passed';
+  $('#rs-stop-name').textContent = sc.stopName;
+  const li = limitInfo(S.dist);
+  const vKmh = Math.abs(S.v) * 3.6;
+  const limEl = $('#rs-limit');
+  limEl.textContent = String(li.now);
+  limEl.classList.toggle('over', S.engine === 'running' && vKmh > li.now + 2.5);
+  if (li.nextAt !== null) { $('#rs-next-limit').textContent = li.nextMax + ' km/h'; $('#rs-next-in').textContent = 'in ' + fmt(Math.round(li.nextAt - S.dist)) + ' m'; }
+  else { $('#rs-next-limit').textContent = '\u2014'; $('#rs-next-in').textContent = ''; }
+  let g = S.gradeNow;
+  for (let d = 40; d <= 260; d += 40) { const ga = gradeAt(S.dist + d); if (Math.abs(ga) > Math.abs(g)) g = ga; }
+  $('#rs-grade').textContent = (g > 0 ? '+' : '') + g.toFixed(1) + '%';
+  let ns = null;
+  for (const sg of run.signals) { if (sg.at > S.dist - 1) { ns = sg; break; } }
+  if (ns) {
+    $('#rs-sig-text').textContent = ns.aspect.charAt(0).toUpperCase() + ns.aspect.slice(1);
+    $('#rs-sig-dot').className = 'sig-dot ' + ns.aspect;
+    $('#rs-sig-dist').textContent = fmt(Math.round(Math.max(0, ns.at - S.dist))) + ' m';
+  } else {
+    $('#rs-sig-text').textContent = 'Clear';
+    $('#rs-sig-dot').className = 'sig-dot green';
+    $('#rs-sig-dist').textContent = '';
+  }
 }
 
 /* =====================================================================
@@ -1782,16 +3003,17 @@ $('#thr-plus').addEventListener('click', () => setNotch(S.throttle + 1));
 $$('#reverser button').forEach(b => b.addEventListener('click', () => setReverser(Number(b.dataset.rev))));
 $$('#consist button').forEach(b => b.addEventListener('click', () => setConsist(b.dataset.consist)));
 $('#brake').addEventListener('input', e => setBrake(Number(e.target.value)));
-$('#brake-rel').addEventListener('click', () => { setBrake(0); });
-$('#brake-max').addEventListener('click', () => { setBrake(100); });
+$('#brake-rel').addEventListener('click', () => { setBrake(0); clickFx('toggle'); });
+$('#brake-max').addEventListener('click', () => { setBrake(100); clickFx('toggle'); });
 $('#grade').addEventListener('input', e => setGrade(Number(e.target.value)));
-$('#grade-flat').addEventListener('click', () => setGrade(0));
-$('#sw-db').addEventListener('click', () => setToggle('#sw-db', on => {
-  if (on && S.engine !== 'running') { $('#sw-db').setAttribute('aria-pressed', 'false'); flash('Dynamic brake needs a running engine'); return; }
-  S.db = on; if (on && S.throttle > 0) setNotch(0, true);
-}));
-$('#sw-sand').addEventListener('click', () => setToggle('#sw-sand', on => { S.sand = on; }));
-$('#sw-wet').addEventListener('click', () => setToggle('#sw-wet', on => { S.wet = on; }));
+$('#grade-flat').addEventListener('click', () => { setGrade(0); clickFx('toggle'); });
+$('#sw-db').addEventListener('click', () => {
+  if ($('#sw-db').getAttribute('aria-pressed') !== 'true' && S.engine !== 'running') { flash('Dynamic brake needs a running engine'); return; }
+  setToggle('#sw-db', on => { S.db = on; if (on && S.throttle > 0) setNotch(0, true); });
+  clickFx('toggle');
+});
+$('#sw-sand').addEventListener('click', () => { setToggle('#sw-sand', on => { S.sand = on; }); clickFx('toggle'); });
+$('#sw-wet').addEventListener('click', () => { if (S.scn) return; setToggle('#sw-wet', on => { S.wet = on; }); clickFx('toggle'); });
 $('#btn-engine').addEventListener('click', () => {
   audioInit();
   if (S.engine === 'running' || S.engine === 'cranking') stopEngine(); else startEngine();
@@ -1808,12 +3030,54 @@ $('#btn-sound').addEventListener('click', () => {
   if (S.sound) audioInit();
 });
 $('#btn-reset').addEventListener('click', resetSim);
+$('#mode-select').addEventListener('change', e => setMode(e.target.value));
+$('#tod-select').addEventListener('change', e => { S.tod = e.target.value; applyEnvironment(); });
+$('#weather-select').addEventListener('change', e => {
+  S.weather = e.target.value;
+  const rain = S.weather === 'rain';
+  S.wet = rain; $('#sw-wet').setAttribute('aria-pressed', rain ? 'true' : 'false');
+  applyEnvironment();
+});
+$('#mu-toggle').addEventListener('click', () => { setMu(!S.mu); });
+$('#db-retry').addEventListener('click', () => { if (S.scn) startScenario(S.scn.id, { brief: false }); });
+$('#db-free').addEventListener('click', () => setMode('free'));
+$('#db-next').addEventListener('click', () => {
+  const i = SCENARIOS.findIndex(s => S.scn && s.id === S.scn.id);
+  const n = SCENARIOS[i + 1];
+  if (n) startScenario(n.id);
+});
+$('#brief-start').addEventListener('click', () => beginRun(false));
+$('#brief-back').addEventListener('click', () => setMode('free'));
+$('#btn-keys').addEventListener('click', toggleKeymap);
+$('#keys-link').addEventListener('click', toggleKeymap);
+$('#km-close').addEventListener('click', closeKeymap);
+$('#btn-mix').addEventListener('click', () => openMixer());
+$('#mix-close').addEventListener('click', () => openMixer(false));
+['engine', 'fx', 'horn'].forEach(k => {
+  const el = $('#mix-' + k), out = $('#mix-' + k + '-out');
+  el.value = String(MIX[k]); if (out) out.textContent = MIX[k] + '%';
+  el.addEventListener('input', e => {
+    MIX[k] = clamp(Math.round(Number(e.target.value) || 0), 0, 100);
+    if (out) out.textContent = MIX[k] + '%';
+    saveMix();
+    applyMix();
+  });
+});
+document.addEventListener('pointerdown', e => {
+  const mx = $('#mixer'), bt = $('#btn-mix');
+  if (mx && !mx.hidden && !mx.contains(e.target) && bt && !bt.contains(e.target)) openMixer(false);
+});
 
 window.addEventListener('keydown', e => {
-  if (e.target && (e.target.tagName === 'INPUT' && e.target.type !== 'range')) return;
+  if (e.target && ((e.target.tagName === 'INPUT' && e.target.type !== 'range') || e.target.tagName === 'SELECT')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (e.target && e.target.closest && e.target.closest('button') && (k === ' ' || k === 'Enter')) return;
+  if (k === 'F1' || k === '?') { e.preventDefault(); toggleKeymap(); return; }
+  const kmOpen = !$('#keymap').hidden;
+  if (kmOpen) { closeKeymap(); if (k === 'Escape') return; }
+  if (k === 'Escape') { if (!$('#mixer').hidden) openMixer(false); return; }
+  if (S.briefing) { if (k === 'Escape') setMode('free'); return; }
   if (k >= '0' && k <= '8') { e.preventDefault(); setNotch(Number(k)); }
   else if (k === 'ArrowUp') { e.preventDefault(); setNotch(S.throttle + 1); }
   else if (k === 'ArrowDown') { e.preventDefault(); setNotch(S.throttle - 1); }
@@ -1856,11 +3120,14 @@ function render(dt) {
 
   // ---------------- body classes ----------------
   document.body.classList.toggle('engine-off', !(running || S.engine === 'cranking'));
+  document.body.classList.toggle('engine-on', running || S.engine === 'cranking');
+  if (lastMuRendered !== !!S.mu) { lastMuRendered = !!S.mu; applyMULayout(); syncMuUI(); syncConsistUI(); }
 
   // ---------------- scene motion ----------------
   // wheels
   const wheelDeg = (S.dist * PX_PER_M / WHEEL_R) * 180 / Math.PI;
   for (const w of wheels) w.el.setAttribute('transform', `rotate(${wheelDeg.toFixed(2)} ${w.x} ${w.y})`);
+  if (S.mu && MU_INFO.built) for (const w of MU_INFO.wheels) w.el.setAttribute('transform', `rotate(${wheelDeg.toFixed(2)} ${w.x} ${w.y})`);
   const bpDeg = wheelDeg;
   for (const w of bpWheels) {
     // spokes rotate around wheel center
@@ -1885,6 +3152,24 @@ function render(dt) {
     PUFFS[i].setAttribute('cx', px.toFixed(1)); PUFFS[i].setAttribute('cy', py.toFixed(1)); PUFFS[i].setAttribute('r', r.toFixed(1));
     PUFFS[i].setAttribute('opacity', op.toFixed(3));
   }
+
+  // second exhaust plume for the coupled trailing unit
+  if (S.mu && MU_INFO.puffs.length) {
+    for (let i = 0; i < MU_INFO.puffs.length; i++) {
+      const p = ((t * (0.35 + smokeAmt * 0.9) + i / MU_INFO.puffs.length) % 1);
+      const px = 788 + p * 46 + Math.sin(p * 7 + i * 1.7) * 10;
+      const py = 220 - p * 96;
+      const r = 4 + p * 19;
+      const op = smokeAmt * (p < 0.12 ? p / 0.12 : (1 - p) * 0.85);
+      MU_INFO.puffs[i].setAttribute('cx', px.toFixed(1)); MU_INFO.puffs[i].setAttribute('cy', py.toFixed(1)); MU_INFO.puffs[i].setAttribute('r', r.toFixed(1));
+      MU_INFO.puffs[i].setAttribute('opacity', op.toFixed(3));
+    }
+  }
+
+  // live-world overlays (bogie feel, route objects, slip sparks)
+  updateTrainFeel();
+  updateRoute();
+  updateSparks();
 
   // ---------------- cutaway animation ----------------
   const theta = S.crankDeg;
@@ -1937,13 +3222,15 @@ function render(dt) {
   ui.loadBar.style.transform = 'scaleX(' + (loadPct / 100).toFixed(3) + ')';
   ui.loadBar.className = 'bar-fill';
   ui.adhOut.textContent = 'Adhesion ' + Math.round(S.adh * 100) + '%' + (S.sand ? ' + sand' : '');
+  ui.adhOut.classList.toggle('slip', S.slipT > 0 && running);
   // mode badge
   let mode = 'Off', modeCls = '';
   if (S.engine === 'cranking') { mode = 'Cranking'; modeCls = 'warn'; }
   else if (S.engine === 'stopping') { mode = 'Stopping'; modeCls = 'warn'; }
   else if (running) {
-    if (S.db) { mode = 'Dynamic brake'; modeCls = 'good'; }
-    else if (S.slipT > 0) { mode = 'Slipping'; modeCls = 'bad'; }
+    if (S.slipT > 0) { mode = 'Slipping'; modeCls = 'bad'; }
+    else if (S.derate) { mode = 'Derated'; modeCls = 'warn'; }
+    else if (S.db) { mode = 'Dynamic brake'; modeCls = 'good'; }
     else if (S.alert) { mode = 'Caution'; modeCls = 'warn'; }
     else if (S.throttle === 8) { mode = 'Full power'; modeCls = 'good'; }
     else if (S.throttle > 0) { mode = 'Notch ' + S.throttle; modeCls = 'good'; }
@@ -1958,28 +3245,29 @@ function render(dt) {
   setMeter(ui.vCool, ui.fCool, (S.coolant - 20) / 90, String(Math.round(S.coolant)));
   setMeter(ui.vOil, ui.fOil, (S.oilTemp - 20) / 110, String(Math.round(S.oilTemp)));
   setMeter(ui.vEgt, ui.fEgt, (S.egt - 40) / 580, String(Math.round(S.egt)));
-  setMeter(ui.vFuel, ui.fFuel, S.fuelRate / 420, String(Math.round(S.fuelRate)));
+  setMeter(ui.vFuel, ui.fFuel, S.fuelRate / (420 * muUnits()), String(Math.round(S.fuelRate)));
   setMeter(ui.vOpress, ui.fOpress, S.oilPress / 650, String(Math.round(S.oilPress)));
-  ui.mCool.className = 'meter' + (S.coolant > 97 ? ' hot' : S.coolant > 88 ? ' warm' : '');
-  ui.mEgt.className = 'meter' + (S.egt > 560 ? ' hot' : S.egt > 480 ? ' warm' : '');
+  ui.mCool.className = 'meter' + (S.coolant > 97.5 ? ' hot' : S.coolant > 90 ? ' warm' : '');
+  ui.mEgt.className = 'meter' + (S.egt > 598 ? ' hot' : S.egt > 550 ? ' warm' : '');
   ui.fuelL.textContent = fmt(Math.round(S.fuel)) + ' L';
   const hrs = S.fuelRate > 1 ? S.fuel / S.fuelRate : null;
   ui.fuelH.textContent = hrs === null ? '\u2014' : hrs.toFixed(1) + ' h';
   ui.bpOut.textContent = Math.round(S.brakePipe) + ' psi';
+  ui.bpOut.title = 'Main reservoir ' + Math.round(S.reservoir) + '%';
 
   // load pill
   const railKw = Math.round(S.railKW);
   ui.lpValue.textContent = fmt(railKw) + ' kW';
-  ui.lpFill.style.transform = 'scaleX(' + clamp(S.railKW / RATED_KW, 0, 1).toFixed(3) + ')';
+  ui.lpFill.style.transform = 'scaleX(' + clamp(S.railKW / (RATED_KW * muUnits()), 0, 1).toFixed(3) + ')';
 
   // ---------------- deck ----------------
   tachDials.rpm.set(needleVal);
   tachDials.speed.set(kmh);
-  tachDials.te.set(Math.min(260, Math.abs(S.te) / 1000));
+  tachDials.te.set(Math.min(260, Math.abs(S.te) / 1000 / muUnits()));
 
   // brake label
   $('#brake-out').textContent = S.brake <= 0 ? 'Release' : S.brake >= 100 ? 'EMERGENCY' : S.brake >= 70 ? 'Full service' : 'Service ' + S.brake + '%';
-  $('#grade-out').textContent = (S.grade > 0 ? '+' : '') + S.grade.toFixed(1) + '%';
+  $('#grade-out').textContent = (S.gradeNow > 0 ? '+' : '') + S.gradeNow.toFixed(1) + '%';
 
   // engine button
   const btn = ui.btnEngine;
@@ -2002,20 +3290,23 @@ function render(dt) {
           : 'Throttle at idle (450 rpm). Drag and grade are slowing the train — apply the brake or notch up.';
         stateCls = 'running';
       } else { stateName = 'Idle'; stateDesc = '7FDL-8 idling at 450 rpm. Move the throttle to notch 1–8 or press CRUISE.'; stateCls = ''; }
-    } else if (S.throttle === 8) { stateName = 'Full power'; stateDesc = 'Notch 8: 2,250 hp at 1050 rpm, up to 248 kN starting effort as the traction motors load up.'; stateCls = 'good'; }
+    } else if (S.throttle === 8) { stateName = 'Full power'; stateDesc = 'Notch 8: ' + (S.mu ? '4,500 hp at 1050 rpm, up to 496 kN' : '2,250 hp at 1050 rpm, up to 248 kN') + ' starting effort as the traction motors load up.'; stateCls = 'good'; }
     else { stateName = 'Notch ' + S.throttle; stateDesc = 'Governor moving to ' + NOTCH_RPM[S.throttle] + ' rpm. ' + Math.round(S.load * 100) + '% of rated power at the engine.'; stateCls = 'running'; }
   }
   ui.stateName.textContent = stateName;
   ui.stateName.className = 'state-name ' + stateCls;
   if (ui.stateDesc.textContent !== stateDesc) ui.stateDesc.textContent = stateDesc;
   if (S.alert) { ui.alert.hidden = false; ui.alert.textContent = S.alert; } else { ui.alert.hidden = true; }
+  const chipP = document.getElementById('chip-power'), chipM = document.getElementById('chip-motors');
+  if (chipP) { const v = S.mu ? '4,500 hp at 1050 rpm' : '2,250 hp at 1050 rpm'; if (chipP.textContent !== v) chipP.textContent = v; }
+  if (chipM) { const v = S.mu ? '12 traction motors' : '6 traction motors'; if (chipM.textContent !== v) chipM.textContent = v; }
 
   // ---------------- blueprint ----------------
   if (S.view === 'blueprint') {
     tachDials.bpRpm.set(needleVal);
-    tachDials.bpTe.set(Math.min(280, Math.abs(S.te) / 1000));
+    tachDials.bpTe.set(Math.min(280, Math.abs(S.te) / 1000 / muUnits()));
     tachDials.bpBp.set(S.brakePipe);
-    tachDials.bpFuel.set(S.fuelRate);
+    tachDials.bpFuel.set(S.fuelRate / muUnits());
     ui.bpVrpm.textContent = String(rpmShown);
     ui.bpVte.textContent = String(Math.round(Math.abs(S.te) / 1000));
     ui.bpVbp.textContent = String(Math.round(S.brakePipe));
@@ -2023,8 +3314,12 @@ function render(dt) {
     ui.bpVtank.textContent = fmt(Math.round(S.fuel));
   }
 
+  // world overlays & scenario HUD
+  updateLights();
+  updateRouteHud();
+
   // audio
-  audioEngine();
+  audioEngine(dt);
 }
 
 /* =====================================================================
@@ -2035,17 +3330,27 @@ buildEngineBay();
 buildSmoke();
 buildBlueprint();
 buildAllDials();
+buildWeather();
+buildRouteObjects();
+buildMU();
 setNotch(0, true); setBrake(0); setGrade(0); setReverser(1); setConsist('light', true);
+applyScenarioControls();
+applyEnvironment();
+syncMuUI();
+applyMULayout();
 
 // initial paint
 render(0);
 setPaused(false);
 
+// console/test hook — only exposed with ?debug=1 in the URL
+if (location.search.includes('debug=1')) window.__cc206 = { S, A, MIX, step, render, setMode, startScenario, beginRun, resetSim, setMu, applyMix, limitInfo, gradeAt, routeObjs, SCENARIOS, CONSISTS, SCN_TIPS };
+
 const FIXED = 1 / 120;
 let last = performance.now(), acc = 0;
 function frame(now) {
   const raw = Math.min(0.1, (now - last) / 1000); last = now;
-  if (!S.paused) {
+  if (!S.paused && !S.briefing && !(S.run && (!S.run.started || S.run.done))) {
     acc += raw;
     let n = 0;
     while (acc >= FIXED && n < 20) { step(FIXED); acc -= FIXED; n++; }
