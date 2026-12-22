@@ -372,8 +372,6 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .bat-scale .s40{left:9.52%; color:#e6b3a8}
 .bat-scale .s74{left:90.48%; color:#d9c08a}
 .bat-btns{display:grid; grid-template-columns:1fr 1fr 1.55fr; gap:4px; height:20px; flex:none}
-.bat-btn{width:auto; height:20px; padding:0 4px; font:600 8.5px/18px var(--font-d); letter-spacing:.04em; text-transform:uppercase; white-space:nowrap}
-.bat-btn.wide{font-size:8px}
 
 
 .thr-row{display:flex; align-items:stretch; gap:5px; min-width:0}
@@ -389,6 +387,24 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .rbtn:hover{background:var(--plate-2); color:var(--text)}
 .rbtn:active{transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(0,0,0,.65)}
 .rbtn.sm{width:20px; height:20px; font-size:11px}
+
+/* battery bank buttons — gold plated like the GE builder plate, with coloured inscriptions */
+.bat-btns .bat-btn{
+  width:auto; height:20px; padding:0 5px; margin:0; border-radius:2px; border:1px solid #4b3d22;
+  background:linear-gradient(180deg,#f2e2b3 0%,#dcc287 46%,#c2a469 100%);
+  color:#231b0f; font:700 8.5px/18px var(--font-d); letter-spacing:.055em; text-transform:uppercase;
+  text-shadow:0 1px 0 rgba(255,246,214,.55);
+  box-shadow:inset 0 1px 0 rgba(255,248,220,.8), inset 0 -1px 0 rgba(74,53,19,.38), 0 1px 1px rgba(0,0,0,.55);
+  transition:filter .12s var(--ease), transform .1s var(--ease), box-shadow .12s var(--ease);
+  overflow:visible; white-space:nowrap;
+}
+.bat-btns .bat-btn:hover{filter:brightness(1.06) saturate(1.08); border-color:#5c4927}
+.bat-btns .bat-btn:active{transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(47,32,10,.65), 0 1px 0 rgba(255,255,255,.05)}
+.bat-btns .bat-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.bat-btns .bat-btn.wide{font-size:8.5px; letter-spacing:.045em}
+#bat-minus{color:#7d110c}
+#bat-plus{color:#0e4d25}
+#bat-recharge{color:#0c2f66}
 
 /* selector switches (reverser, consist) */
 .seg{display:flex; gap:3px}
@@ -2394,13 +2410,12 @@ const AUDIO_PROFILES = {
       pumpGain: 0.16,
       pumpXfade: 0.20,
       crankOpen: [12.65, 13.95], // starter spin-up + first crank turn, once per no-fuel crank
+      // Loop slices stay well past the starter spin-up and are long (4+ s) so the loop does not
+      // keep jumping back to the beginning or repeating quickly.
       crankSegs: [
-        [13.00, 13.95], [13.60, 14.50], [14.30, 15.25], [15.00, 15.90],
-        [15.80, 16.75], [16.60, 17.55], [17.40, 18.35], [18.20, 19.15],
-        [19.00, 19.95], [19.80, 20.75], [20.60, 21.55], [21.40, 22.35],
-        [22.20, 23.15], [23.00, 23.95], [23.80, 24.75], [24.40, 25.30]
+        [16.80, 20.90], [18.10, 22.45], [19.45, 23.90], [20.85, 25.25]
       ],
-      crankGap: 0.02,
+      crankXfade: 0.06,      // equal-power overlap between slices (no silence gap)
       crankTime: 12.90,      // starter section duration (effective crank seconds)
       crankTargetMax: 40
     }
@@ -2422,11 +2437,11 @@ const AUDIO_PROFILES = {
       startupGain: 0.95,
       idleGain: 0.46,
       crankOpen: [4.50, 5.70],
+      // Later steady cranking region only, longer slices, crossfaded with no pause.
       crankSegs: [
-        [4.92, 5.62], [4.96, 5.46], [5.04, 5.72], [5.16, 5.86],
-        [5.30, 6.02], [5.44, 6.02], [5.00, 5.90], [5.20, 5.66]
+        [5.06, 6.02], [5.10, 6.00], [5.04, 5.96], [5.12, 6.02]
       ],
-      crankGap: 0.02,
+      crankXfade: 0.06,
       crankTime: 1.70,
       crankTargetMax: 3.8
     }
@@ -2435,7 +2450,7 @@ const AUDIO_PROFILES = {
 const SAMPLE = Object.assign({}, AUDIO_PROFILES.sd40.sample);
 if (AUDIO_PROFILES[S.audioProfile]) Object.assign(SAMPLE, AUDIO_PROFILES[S.audioProfile].sample);
 let actx = null, master = null;
-const A = { buffer: null, loopBuf: null, pumpBuf: null, pump: null, decoding: false, failed: false, profiles: {}, enabled: false, startup: null, loop: null, rev: null, loopStartAt: 0, handoffUntil: 0, synth: null, fx: null, noiseBuf: null, prevBrakeActual: 0, prevBrakeCmd: 0, hissEnv: 0, lastClackIdx: undefined, horn: null, hornTimer: null, limiter: null, mixCache: null, lastMasterTarget: null, brownoutCycle: null, crank: { active: false, nodes: [], nextAt: 0, lastIdx: -1, history: [], openPending: false } };
+const A = { buffer: null, loopBuf: null, pumpBuf: null, pump: null, decoding: false, failed: false, profiles: {}, enabled: false, startup: null, loop: null, rev: null, loopStartAt: 0, handoffUntil: 0, synth: null, fx: null, noiseBuf: null, prevBrakeActual: 0, prevBrakeCmd: 0, hissEnv: 0, lastClackIdx: undefined, horn: null, hornTimer: null, limiter: null, mixCache: null, lastMasterTarget: null, brownoutCycle: null, crank: { active: false, nodes: [], nextAt: 0, lastIdx: -1, history: [], openPending: false, bag: [] } };
 
 function audioInit() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
@@ -2646,9 +2661,13 @@ function startupTimeToHead(st, pos) {
   return (lo + hi) * 0.5;
 }
 function scheduleStartupHandoff(st, now) {
-  const dTrim = startupTimeToHead(st, st.trimAbs);
+  let dTrim = startupTimeToHead(st, st.trimAbs);
+  // The gain curve must start strictly after the initial fade-in ramp finishes (catchOnly can
+  // reach trimAbs immediately, which previously overlapped the fade ramp and threw NotSupportedError).
+  const minStart = st.startAt + (st.fadeIn || 0.05) + 0.008;
+  if (now + dTrim < minStart) dTrim = Math.max(0, minStart - now);
   const dLoop = startupTimeToHead(st, st.loopEnterAbs);
-  const dEnd = startupTimeToHead(st, st.loopEndAbs);
+  const dEnd = Math.max(dTrim + 0.02, startupTimeToHead(st, st.loopEndAbs));
   const trimT = now + dTrim, loopT = now + dLoop, endT = now + dEnd;
   const g = st.g.gain, g0 = SAMPLE.startupGain, g1 = SAMPLE.idleGain;
   const N = 256, curve = new Float32Array(N);
@@ -2690,12 +2709,15 @@ function updateStartupSound(now) {
 
 // ---- No-fuel cranking: random-order slices of the starter region, never the catch/roar/idle ----
 function chooseCrankSeg() {
-  const segs = SAMPLE.crankSegs, n = segs.length;
-  let i = Math.floor(Math.random() * n);
-  let guard = 0;
-  while (i === A.crank.lastIdx && guard++ < 12) i = Math.floor(Math.random() * n);
-  if (i === A.crank.lastIdx) i = (i + 1) % n;
-  return i;
+  const segs = SAMPLE.crankSegs, n = segs.length, c = A.crank;
+  if (!n) return 0;
+  if (!c.bag || !c.bag.length) {
+    c.bag = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = c.bag[i]; c.bag[i] = c.bag[j]; c.bag[j] = t; }
+    // Do not repeat the previous slice across a shuffle-bag boundary.
+    if (n > 1 && c.bag[c.bag.length - 1] === c.lastIdx) { const t = c.bag[0]; c.bag[0] = c.bag[c.bag.length - 1]; c.bag[c.bag.length - 1] = t; }
+  }
+  return c.bag.pop();
 }
 function scheduleCrankNode(at, idx, rate0) {
   const seg = idx < 0 ? SAMPLE.crankOpen : SAMPLE.crankSegs[idx];
@@ -2704,15 +2726,16 @@ function scheduleCrankNode(at, idx, rate0) {
   const src = actx.createBufferSource(); src.buffer = A.buffer;
   src.playbackRate.value = r0;
   const g = actx.createGain();
-  const gain = SAMPLE.startupGain, fi = 0.012;
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.linearRampToValueAtTime(gain, at + fi);
-  g.gain.setValueAtTime(gain, at + fi);
+  const gain = SAMPLE.startupGain, xf = SAMPLE.crankXfade != null ? SAMPLE.crankXfade : 0.06;
+  const N = 33, fin = new Float32Array(N);
+  for (let k = 0; k < N; k++) fin[k] = Math.max(0.0001, gain * Math.sin((k / (N - 1)) * Math.PI / 2));
+  g.gain.setValueCurveAtTime(fin, at, xf);
+  g.gain.setValueAtTime(gain, at + xf + 0.001);
   src.connect(g); g.connect(A.busEngine);
   src.start(at, from); // stop/fade scheduled from integrated sample head as the bank sags
   return {
-    src, g, startAt: at, stopAt: at + dur / r0, idx, from, sampleEnd: seg[1], gain,
-    rate: r0, targetRate: r0, head: from, lastNow: at, finishScheduled: false, nextScheduled: false, fadeIn: fi
+    src, g, startAt: at, stopAt: at + dur / r0, idx, from, sampleEnd: seg[1], gain, xfade: xf,
+    rate: r0, targetRate: r0, head: from, lastNow: at, finishScheduled: false, nextScheduled: false, fadeIn: xf
   };
 }
 function pumpCrankLoop(now) {
@@ -2729,12 +2752,14 @@ function pumpCrankLoop(now) {
     if (!node.finishScheduled) {
       const rem = startupTimeToHead(node, node.sampleEnd);
       if (rem <= 0.10) {
-        const dFade = startupTimeToHead(node, node.sampleEnd - 0.022);
         const dEnd = startupTimeToHead(node, node.sampleEnd);
-        const fadeStart = now + Math.max(0, dFade), endT = now + Math.max(0.01, dEnd);
+        const endT = now + Math.max(0.02, dEnd);
+        const fadeDur = Math.min(node.xfade, Math.max(0.02, endT - now - 0.01));
+        const fadeStart = Math.max(now, endT - fadeDur);
         try {
-          node.g.gain.setValueAtTime(node.gain, fadeStart);
-          node.g.gain.linearRampToValueAtTime(0.0001, endT);
+          const NF = 33, fo = new Float32Array(NF);
+          for (let k = 0; k < NF; k++) fo[k] = Math.max(0.0001, node.gain * Math.cos((k / (NF - 1)) * Math.PI / 2));
+          node.g.gain.setValueCurveAtTime(fo, fadeStart, Math.max(0.02, endT - fadeStart));
           node.src.stop(endT + 0.012);
         } catch (e) {}
         node.finishScheduled = true; node.stopAt = endT; node.fadeStart = fadeStart;
@@ -2745,7 +2770,8 @@ function pumpCrankLoop(now) {
       let idx;
       if (c.openPending) { idx = -1; c.openPending = false; }
       else idx = chooseCrankSeg();
-      const nextAt = Math.max(now + 0.012, node.stopAt + SAMPLE.crankGap);
+      // Overlap the outgoing cos fade with the incoming sin fade: no audible gap/pause.
+      const nextAt = Math.max(now + 0.012, node.stopAt - node.xfade);
       c.nodes.push(scheduleCrankNode(nextAt, idx, target));
       if (idx >= 0) c.lastIdx = idx;
       c.history.push(idx);
@@ -2757,12 +2783,12 @@ function pumpCrankLoop(now) {
 }
 function startCrankLoop(now) {
   const c = A.crank;
-  c.active = true; c.nodes = []; c.lastIdx = -1; c.history = []; c.openPending = false;
+  c.active = true; c.nodes = []; c.lastIdx = -1; c.history = []; c.openPending = false; c.bag = [];
   const r0 = clamp(S.crankRate || 1, 0.35, 1.0);
   const first = scheduleCrankNode(now + 0.02, -1, r0); // solenoid insert + first crank turn, once
   c.nodes.push(first);
   c.history.push(-1);
-  c.nextAt = first.stopAt + SAMPLE.crankGap;
+  c.nextAt = first.stopAt - first.xfade;
 }
 function stopCrankLoop(now) {
   const c = A.crank; if (!c || !c.active) return;
@@ -3718,9 +3744,10 @@ function setCabSwitch(name, on, silent) {
     }
   } else if (name === 'fuel') {
     S.fuelPump = on;
-    // Fuel arriving mid-crank no longer fires the engine instantly: it keeps cranking until
-    // crankT reaches crankTarget (RPM/voltage permitting) so ignition gets its full chance.
-    if (on && S.engine === 'cranking') caughtNow = 'crank';
+    // Fuel arriving mid-crank starts a fresh ignition crank attempt: dry-cranking progress does
+    // not count, so the engine must still crank with fuel (slowed by cold oil/voltage as usual)
+    // before it can catch. The matching startup audio restarts from the starter section too.
+    if (on && S.engine === 'cranking') { S.crankT = 0; S.crankEff = 0; caughtNow = 'crank'; }
   } else if (name === 'gen') {
     S.genField = on;
   } else if (name === 'run') {
