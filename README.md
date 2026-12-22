@@ -1,5 +1,9 @@
 # Locomotive-Manuela
 
+> Just a fun little side project — nothing too serious :)
+>
+> I'll keep working on it and adding random stuff until I get bored.
+
 A single-file browser control-room simulator of Indonesia's **CC 206 (GE CM20EMP)** diesel-electric locomotive, operated by PT Kereta Api Indonesia (KAI).
 
 Open [`index.html`](index.html) in a browser — no build step, no server, no dependencies, no network requests. Everything (artwork, physics, gauges, engine audio) lives in that one HTML file.
@@ -57,6 +61,6 @@ LICENSE      MIT
 
 ## Credits
 
-- Engine audio: "Big Cummins Backup Generator starting up" (YouTube `kFDi0UnELzE`), embedded in `index.html`.
+- Engine audio: big thanks to the uploader of ["Big Cummins Backup Generator starting up"](https://www.youtube.com/watch?v=kFDi0UnELzE) — embedded in `index.html`.
 - Locomotive references linked above; livery and scene are stylised illustrations drawn in SVG.
 - Interface design pass follows the unslop checklist by Damir Sokolovsky (CC BY 4.0).
