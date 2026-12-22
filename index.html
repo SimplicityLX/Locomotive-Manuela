@@ -3068,8 +3068,17 @@ function brakePipeTarget(ba) {
 }
 // ---- 64 V / 74 V DC battery bank + cold-ambient cranking physics ----
 function ambientSeverity() { return clamp((20.0 - S.ambientC) / 60.0, 0, 1); } // 0 at >=20 C, 1 at -40 C
-function coldCrankFactor() { return 1.0 - 0.42 * ambientSeverity(); }            // 1.00 warm -> 0.58 at -40 C
-function crankCutoffV() { return 40.0 + 3.0 * ambientSeverity(); }               // cold bank needs more voltage
+// Cold-start drag depends on how cold the engine itself is, not just the air: coolant and oil
+// at operating temperature (>= 40 C) start easily even in a -40 C ambient; only a cold-soaked
+// engine (left to cool to ambient) carries the full cold crank/sag/cutoff penalty.
+function engineChill() {
+  const oilChill = clamp((40.0 - S.oilTemp) / 40.0, 0, 1);
+  const coolChill = clamp((40.0 - S.coolant) / 40.0, 0, 1);
+  return clamp(oilChill * 0.65 + coolChill * 0.35, 0, 1);
+}
+function effectiveCold() { return ambientSeverity() * engineChill(); }
+function coldCrankFactor() { return 1.0 - 0.42 * effectiveCold(); }             // 1.00 warm -> 0.58 cold-soaked at -40 C
+function crankCutoffV() { return 40.0 + 3.0 * effectiveCold(); }                // cold-soaked engine needs more voltage
 function crankRateFromV(v) { return clamp(0.5 + (v - 41.0) * (0.5 / 15.0), 0.45, 1.0); }
 function currentCrankRate() { return clamp(crankRateFromV(S.batV) * coldCrankFactor(), 0.45, 1.0); }
 function currentCrankTarget(rate) { return clamp(1.7 / clamp(rate || currentCrankRate(), 0.45, 1.0), 1.7, 3.8); }
@@ -3084,7 +3093,7 @@ function step(dt) {
   S.time += dt;
   const ambDelta = S.ambientC - 20; // -60..+20 C relative to the 20 C baseline
   // ---- 64 V / 74 V DC auxiliary battery bank (32-cell lead-acid) ----
-  const coldSev = ambientSeverity();
+  const coldSev = effectiveCold();
   const batEngine = S.engine;
   if (batEngine === 'running') {
     // Aux generator float-charges the bus toward 74 V while topping the bank back to 68 V.
@@ -4378,8 +4387,13 @@ $('#bat-minus').addEventListener('click', () => nudgeBattery(-1));
 $('#bat-plus').addEventListener('click', () => nudgeBattery(1));
 $('#bat-recharge').addEventListener('click', rechargeBattery);
 $('#temp-slider').addEventListener('input', e => {
+  const oldAmb = S.ambientC;
   S.ambientC = clamp(Number(e.target.value) || 0, -40, 40);
-  if (S.engine === 'off') {
+  // Only cold-soak snap when the engine was already at the old ambient rest state. A warm engine
+  // stays warm and cools physically toward the new ambient instead of instantly cold-soaking.
+  const oldRest = oldAmb + 8, oldEgt = oldAmb + 20;
+  const wasColdSoaked = Math.abs(S.coolant - oldRest) < 3 && Math.abs(S.oilTemp - oldRest) < 3 && Math.abs(S.egt - oldEgt) < 8;
+  if (S.engine === 'off' && wasColdSoaked) {
     S.coolant = S.ambientC + 8; S.oilTemp = S.ambientC + 8; S.egt = S.ambientC + 20;
     S.boost = 0; S.oilPress = 0; S.thermal = 0; S.derate = false;
   }
