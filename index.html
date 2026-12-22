@@ -350,9 +350,8 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .q-mini .q-ticks{top:24px; height:11px}
 .q-mini .q-ticks i{height:11px}
 
-/* battery bank block — brake column */
-.brake-col{gap:4px}
-.battery{flex:none; display:flex; flex-direction:column; gap:2px; padding:3px 6px 4px; border-radius:3px; border:1px solid var(--line); background:rgba(9,11,12,.38); min-height:0}
+/* battery bank block — drive column (sliding voltage cursor + capacity gauge) */
+.battery{flex:none; margin-top:auto; display:flex; flex-direction:column; gap:2px; padding:3px 6px 3px; border-radius:3px; border:1px solid var(--line); background:rgba(9,11,12,.38); min-height:0}
 .bat-head{display:flex; justify-content:space-between; align-items:baseline; gap:6px; height:13px}
 .bat-title{font:600 8px/13px var(--font-d); letter-spacing:.11em; text-transform:uppercase; color:var(--muted)}
 .bat-read{font:500 9.5px/13px var(--font-m); color:var(--text-2); white-space:nowrap}
@@ -360,19 +359,37 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .bat-read.sag{color:#e0b25a}
 .bat-read.weak{color:#e0a04f}
 .bat-read.dead{color:var(--bad-text)}
-.bat-gauge{display:flex; flex-direction:column; gap:1px; height:17px; flex:none}
-.bat-track{position:relative; height:8px; flex:none; border-radius:2px; background:#07090a; border:1px solid #000; box-shadow:inset 0 1px 3px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.06); overflow:hidden}
-.bat-zones{position:absolute; inset:0; background:linear-gradient(90deg, rgba(184,71,58,.55) 0 21.43%, rgba(187,141,54,.5) 21.43% 47.62%, rgba(103,146,104,.5) 47.62% 80.95%, rgba(179,154,102,.36) 80.95% 100%)}
-.bat-fill{position:absolute; left:0; top:0; bottom:0; width:100%; transform-origin:left center; transform:scaleX(0.76); background:linear-gradient(90deg, rgba(235,228,214,.06), rgba(235,228,214,.28)); box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.bat-gauge{display:flex; flex-direction:column; gap:1px; height:20px; flex:none}
+.bat-track{position:relative; height:11px; flex:none; border-radius:2px; background:#07090a; border:1px solid #000; box-shadow:inset 0 1px 3px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.06); overflow:hidden}
+.bat-zones{position:absolute; inset:0; background:linear-gradient(90deg, rgba(184,71,58,.36) 0 21.43%, rgba(187,141,54,.32) 21.43% 47.62%, rgba(103,146,104,.32) 47.62% 80.95%, rgba(179,154,102,.24) 80.95% 100%)}
+.bat-minor{position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(90deg, transparent 0 calc(5% - 1px), rgba(255,255,255,.09) calc(5% - 1px) 5%, transparent 5% 100%)}
 .bat-tick{position:absolute; top:0; bottom:0; width:1px; pointer-events:none}
 .bat-tick.t40{left:9.52%; background:#ffd2c8; box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .bat-tick.t74{left:90.48%; background:#e6c987}
+.bat-cursor{position:absolute; top:1px; bottom:1px; left:76.19%; width:9px; transform:translateX(-50%); border-radius:1px; pointer-events:none; z-index:2;
+  background:linear-gradient(90deg, rgba(255,255,255,.10) 0%, rgba(246,240,226,.55) 28%, rgba(255,255,255,.92) 50%, rgba(246,240,226,.55) 72%, rgba(255,255,255,.10) 100%);
+  border:1px solid rgba(255,249,235,.72); box-shadow:0 0 6px rgba(255,244,215,.45), inset 0 1px 0 rgba(255,255,255,.65);
+  transition:left .16s linear}
+.bat-cursor::after{content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; margin-left:-.5px; background:rgba(255,255,255,.88); box-shadow:0 0 3px rgba(255,255,255,.7)}
 .bat-scale{position:relative; height:8px; font:600 8px/8px var(--font-m); letter-spacing:.02em; pointer-events:none}
 .bat-scale span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap}
 .bat-scale .s40{left:9.52%; color:#e6b3a8}
 .bat-scale .s74{left:90.48%; color:#d9c08a}
+.cap-gauge{display:flex; flex-direction:column; gap:1px; height:19px; flex:none}
+.cap-head{display:flex; justify-content:space-between; align-items:baseline; gap:6px; height:10px}
+.cap-title{font:600 8px/10px var(--font-d); letter-spacing:.09em; text-transform:uppercase; color:var(--muted)}
+.cap-title.charging{color:#a9c9aa}
+.cap-read{font:500 9px/10px var(--font-m); color:var(--text-2)}
+.cap-read.low{color:var(--bad-text)}
+.cap-read.mid{color:#e0b25a}
+.cap-read.high{color:#a9c9aa}
+.cap-track{position:relative; height:8px; flex:none; border-radius:2px; background:#07090a; border:1px solid #000; box-shadow:inset 0 1px 3px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.06); overflow:hidden}
+.cap-fill{position:absolute; inset:0; transform-origin:left center; transform:scaleX(1); background:#8a9e78; transition:transform .18s linear, background .2s var(--ease)}
+.cap-fill.low{background:#b84b3c}
+.cap-fill.mid{background:#c1964c}
+.cap-fill.high{background:#8a9e78}
+.cap-ticks{position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, transparent 24.5%, rgba(0,0,0,.55) 24.5%, rgba(0,0,0,.55) 25.5%, transparent 25.5%, transparent 49.5%, rgba(0,0,0,.55) 49.5%, rgba(0,0,0,.55) 50.5%, transparent 50.5%, transparent 74.5%, rgba(0,0,0,.55) 74.5%, rgba(0,0,0,.55) 75.5%, transparent 75.5%)}
 .bat-btns{display:grid; grid-template-columns:1fr 1fr 1.55fr; gap:4px; height:20px; flex:none}
-
 
 .thr-row{display:flex; align-items:stretch; gap:5px; min-width:0}
 .thr-row .quad{flex:1; min-width:0}
@@ -786,7 +803,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 @media (prefers-reduced-motion:reduce){
   .cloud,.flow,.bp-dash,.rain-line,#bp-air-line{animation:none !important}
   .rain-line{opacity:.2}
-  #scene,#blueprint,#sceneTint,#tempTint,#rainLayer,#win-glow,#wetSheen,#stars,#moon,.toast,.lamp,.sw-arm,.q-lever,.estop-cap{transition:none !important}
+  #scene,#blueprint,#sceneTint,#tempTint,#rainLayer,#win-glow,#wetSheen,#stars,#moon,.toast,.lamp,.sw-arm,.q-lever,.estop-cap,.bat-cursor,.cap-fill{transition:none !important}
 }
 </style>
 </head>
@@ -1605,22 +1622,26 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
           <button type="button" data-rev="1" class="active" aria-pressed="true">Fwd</button>
         </div>
       </div>
-      <div class="sw-plate" role="group" aria-label="Cab switches">
-        <button type="button" class="switch" id="sw-db" aria-pressed="false" title="Dynamic brake (Space)">
-          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
-          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
-          <span class="sw-label">Dyn brake</span>
-        </button>
-        <button type="button" class="switch" id="sw-sand" aria-pressed="false" title="Sander">
-          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
-          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
-          <span class="sw-label">Sander</span>
-        </button>
-        <button type="button" class="switch" id="sw-wet" aria-pressed="false" title="Wet rail">
-          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
-          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
-          <span class="sw-label">Wet rail</span>
-        </button>
+      <div class="battery" id="battery-block" aria-label="Battery bank">
+        <div class="bat-head"><span class="bat-title">Battery</span><span class="bat-read" id="bat-readout">68.0 V &middot; REST</span></div>
+        <div class="bat-gauge" aria-hidden="true">
+          <div class="bat-track">
+            <div class="bat-zones"></div>
+            <div class="bat-minor"></div>
+            <div class="bat-tick t40"></div><div class="bat-tick t74"></div>
+            <div class="bat-cursor" id="bat-cursor"></div>
+          </div>
+          <div class="bat-scale"><span class="s40">40V</span><span class="s74">74V</span></div>
+        </div>
+        <div class="cap-gauge">
+          <div class="cap-head"><span class="cap-title" id="cap-title">Capacity</span><b class="cap-read" id="bat-soc-out">100%</b></div>
+          <div class="cap-track" aria-hidden="true"><div class="cap-fill" id="bat-soc-fill"></div><div class="cap-ticks"></div></div>
+        </div>
+        <div class="bat-btns">
+          <button type="button" class="rbtn sm bat-btn" id="bat-minus" aria-label="Drain battery 1 volt" title="Drain battery 1 volt">-1V</button>
+          <button type="button" class="rbtn sm bat-btn" id="bat-plus" aria-label="Add battery 1 volt" title="Add battery 1 volt">+1V</button>
+          <button type="button" class="rbtn sm bat-btn wide" id="bat-recharge" title="Recharge battery bank to 68 V">Recharge</button>
+        </div>
       </div>
     </div>
 
@@ -1654,17 +1675,22 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
           <input type="range" id="ind-brake" min="0" max="100" step="1" value="0" aria-label="Independent locomotive brake">
         </div>
       </div>
-      <div class="battery" id="battery-block" aria-label="Battery bank">
-        <div class="bat-head"><span class="bat-title">Battery</span><span class="bat-read" id="bat-readout">68.0 V &middot; REST</span></div>
-        <div class="bat-gauge" aria-hidden="true">
-          <div class="bat-track"><div class="bat-zones"></div><div class="bat-fill" id="bat-fill"></div><div class="bat-tick t40"></div><div class="bat-tick t74"></div></div>
-          <div class="bat-scale"><span class="s40">40V</span><span class="s74">74V</span></div>
-        </div>
-        <div class="bat-btns">
-          <button type="button" class="rbtn sm bat-btn" id="bat-minus" aria-label="Drain battery 1 volt" title="Drain battery 1 volt">-1V</button>
-          <button type="button" class="rbtn sm bat-btn" id="bat-plus" aria-label="Add battery 1 volt" title="Add battery 1 volt">+1V</button>
-          <button type="button" class="rbtn sm bat-btn wide" id="bat-recharge" title="Recharge battery bank to 68 V">Recharge</button>
-        </div>
+      <div class="sw-plate" role="group" aria-label="Cab switches">
+        <button type="button" class="switch" id="sw-db" aria-pressed="false" title="Dynamic brake (Space)">
+          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
+          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
+          <span class="sw-label">Dyn brake</span>
+        </button>
+        <button type="button" class="switch" id="sw-sand" aria-pressed="false" title="Sander">
+          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
+          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
+          <span class="sw-label">Sander</span>
+        </button>
+        <button type="button" class="switch" id="sw-wet" aria-pressed="false" title="Wet rail">
+          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
+          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
+          <span class="sw-label">Wet rail</span>
+        </button>
       </div>
     </div>
 
@@ -1943,7 +1969,7 @@ const S = {
   batt: false, fuelPump: false, genField: false, engRun: false, headlight: 1,
   fuelPress: 0, vdc: 0, busV: 0, transStage: 'S-P', transDipT: 0, brakeHeat: 0,
   dbT: 0, airDir: 0, runCutT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, rpmRampT: 0,
-  batOcV: 68.0, batV: 68.0, batState: 'rest', crankRate: 1.0, crankTarget: 1.7,
+  batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest', crankRate: 1.0, crankTarget: 1.7,
   scn: null, run: null, mu: false, briefing: false
 };
 let toastTimer = null;
@@ -3276,7 +3302,13 @@ function engineChill() {
   return clamp(oilChill * 0.65 + coolChill * 0.35, 0, 1);
 }
 function effectiveCold() { return ambientSeverity() * engineChill(); }
-function coldCrankFactor() { return 1.0 - 0.42 * effectiveCold(); }             // 1.00 warm -> 0.58 cold-soaked at -40 C
+// Reserve capacity available for cold cranking: healthy from 50% up, collapsing below ~35%.
+function batCrankReserve() { return clamp((S.batSoc - 12.0) / 38.0, 0, 1); }
+function coldSocSag(coldSev) { return coldSev * (1.0 - batCrankReserve()) * 15.0; }
+function coldCrankFactor() {
+  const cold = effectiveCold();
+  return 1.0 - cold * (0.42 + 0.22 * (1.0 - batCrankReserve()));               // 1.00 warm -> 0.58 cold-soaked, full charge
+}
 function crankCutoffV() { return 40.0 + 3.0 * effectiveCold(); }                // cold-soaked engine needs more voltage
 function crankRateFromV(v) { return clamp(0.5 + (v - 41.0) * (0.5 / 15.0), 0.45, 1.0); }
 function currentCrankRate() { return clamp(crankRateFromV(S.batV) * coldCrankFactor(), 0.45, 1.0); }
@@ -3285,8 +3317,28 @@ function currentCrankTarget(rate) {
   return clamp(base / clamp(rate || currentCrankRate(), 0.45, 1.0), base, max);
 }
 function canCatchNow() { return S.crankRate >= 0.50 && S.rpm >= 110 && S.batV > crankCutoffV(); }
-// Long-start battery bank: sized so two cold-soaked SD40 starts at -40 C still succeed.
-const BAT_DRAIN_SCALE = 0.03;
+// Lead-acid bank: capacity (SOC) is tracked separately from terminal voltage. The open-circuit
+// curve is deliberately flat through the middle so 20-30% capacity can still show ~60-62 V but
+// fail to deliver enough cold-cranking current.
+const BAT_CURVE = [[0,48],[5,52],[10,56],[20,60.2],[30,62.0],[40,63.3],[50,64.2],[60,65.0],[70,65.8],[80,66.6],[90,67.3],[100,68.0]];
+function ocvFromSoc(soc) {
+  soc = clamp(soc, 0, 100);
+  for (let i = 1; i < BAT_CURVE.length; i++) {
+    const a = BAT_CURVE[i - 1], b = BAT_CURVE[i];
+    if (soc <= b[0]) return a[1] + (b[1] - a[1]) * (soc - a[0]) / (b[0] - a[0]);
+  }
+  return 68.0;
+}
+function socFromOcv(v) {
+  if (v <= BAT_CURVE[0][1]) return 0;
+  for (let i = 1; i < BAT_CURVE.length; i++) {
+    const a = BAT_CURVE[i - 1], b = BAT_CURVE[i];
+    if (v <= b[1]) return a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]);
+  }
+  return 100.0;
+}
+const BAT_CRANK_DRAIN = 0.30;      // %/s warm healthy SD40 cranking
+const BAT_CHARGE_MAX_RATE = 0.50; // %/s at full charge drive (hard rev)
 // Quick, continuous run-up from cranking speed to governor target (with a small diesel flare).
 function governorRpmStep(dt, target) {
   if (S.rpmRampT > 0) {
@@ -3314,20 +3366,30 @@ function step(dt) {
   const coldSev = effectiveCold();
   const batEngine = S.engine;
   if (batEngine === 'running') {
-    // Aux generator float-charges the bus toward 74 V while topping the bank back to 68 V.
-    S.batV += (74.0 - S.batV) * (1 - Math.exp(-dt / 1.8));
-    if (S.batOcV < 68.0) {
-      const recovery = 0.35 + clamp((56.0 - S.batOcV) / 16.0, 0, 1) * 0.95;
-      S.batOcV = Math.min(68.0, S.batOcV + recovery * dt);
+    // Aux generator float bus and battery charge acceptance both scale with how hard the engine
+    // is revved (idle is slow; higher notches charge substantially faster).
+    const revF = clamp((S.rpm - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1);
+    const loadF = clamp(S.load, 0, 1);
+    const chargeDrive = clamp(0.22 + 0.78 * revF + 0.22 * loadF, 0.22, 1.25);
+    const floatTau = 3.1 / chargeDrive; // ~14 s at idle, ~2.5 s at full rev (old was 1.8 s flat)
+    S.batV += (74.0 - S.batV) * (1 - Math.exp(-dt / floatTau));
+    if (S.batSoc < 100) {
+      // Lead-acid absorption taper near full charge.
+      const taper = 1 - 0.45 * clamp((S.batSoc - 85) / 15, 0, 1);
+      S.batSoc = clamp(S.batSoc + BAT_CHARGE_MAX_RATE * chargeDrive * taper * dt, 0, 100);
+      S.batOcV = ocvFromSoc(S.batSoc);
+    } else {
+      S.batOcV += (68.0 - S.batOcV) * (1 - Math.exp(-dt / 45));
     }
     S.crankRate = 1.0;
     S.crankTarget = SAMPLE.crankTime || 1.7;
     S.batState = 'float';
   } else if (batEngine === 'cranking') {
-    // Starter current drains the bank; cold oil and a cold bank deepen the sag and drain.
-    const drainBase = S.batOcV < 52.0 ? 3.2 : 1.8 + clamp((56.0 - S.batOcV) / 4.0, 0, 1) * 1.4;
-    S.batOcV = Math.max(36.0, S.batOcV - drainBase * BAT_DRAIN_SCALE * (S.brownout ? 0.4 : 1) * (1 + coldSev * 0.35) * dt);
-    const sag = Math.max(0, 6.5 + (68.0 - S.batOcV) * 0.18 + coldSev * 4.0);
+    // Starter current drains actual capacity; cold, low-charge and stalled cranking drain harder.
+    const drainRate = BAT_CRANK_DRAIN * (1 + coldSev * 1.15) * (S.brownout ? 0.35 : 1) * (S.batV < 48 ? 1.5 : 1);
+    S.batSoc = clamp(S.batSoc - drainRate * dt, 0, 100);
+    S.batOcV = ocvFromSoc(S.batSoc);
+    const sag = Math.max(0, 6.5 + (68.0 - S.batOcV) * 0.18 + coldSev * 4.0 + coldSocSag(coldSev) + (S.batSoc < 20 ? (20 - S.batSoc) * 0.25 : 0));
     const sagTarget = clamp(S.batOcV - sag, 34.0, Math.min(76.0, S.batOcV));
     S.batV += (sagTarget - S.batV) * (1 - Math.exp(-dt / 0.12));
     S.batV = clamp(S.batV, 34.0, 76.0);
@@ -3344,6 +3406,7 @@ function step(dt) {
   }
   S.batOcV = clamp(S.batOcV, 36.0, 74.0);
   S.batV = clamp(S.batV, 34.0, 76.0);
+  S.batSoc = clamp(S.batSoc, 0, 100);
 
   // ---- engine state machine ----
   if (S.engine === 'cranking') {
@@ -3359,7 +3422,9 @@ function step(dt) {
         S.brownout = true; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.runCutT = 0; S.rpmRampT = 0;
         const cutV = Math.round(crankCutoffV());
         S.batState = deriveBatState(false);
-        flash('Battery voltage too low (\u2264' + cutV + ' V) \u2014 recharge to crank');
+        const coldLowCap = effectiveCold() > 0.12 && S.batOcV > crankCutoffV() + 1.0;
+        flash(coldLowCap ? 'Battery capacity too low for cold cranking — recharge'
+          : 'Battery voltage too low (\u2264' + cutV + ' V) \u2014 recharge to crank');
         clickFx('dead');
       }
       S.brownT += dt;
@@ -3643,7 +3708,9 @@ function step(dt) {
   let alert = '';
   if (S.slipT > 0 && tractionOn) alert = 'Wheel slip — ease off or sand the rail';
   else if (S.starving) alert = 'Fuel starved — switch Fuel Pump on';
-  else if (S.brownout) alert = 'Battery too low — starter chattering, recharge';
+  else if (S.brownout) alert = (effectiveCold() > 0.12 && S.batOcV > crankCutoffV() + 1.0)
+    ? 'Battery capacity low — cannot cold-crank, recharge'
+    : 'Battery too low — starter chattering, recharge';
   else if (S.derate) alert = 'Engine derated — ease off to let it cool';
   else if (running && (S.coolant > 97.5 || S.egt > 598)) alert = S.coolant > 97.5 ? 'Coolant hot — ease off the throttle' : 'Exhaust gas hot — ease off the throttle';
   else if (S.brakeFade > 0.45) alert = 'Brake fade — use the dynamic brake';
@@ -3651,6 +3718,8 @@ function step(dt) {
   else if (liAlert && running && vKmhAlert > liAlert.now + 2.5) alert = 'Overspeed — limit ' + liAlert.now + ' km/h';
   else if (!S.scn && S.engine === 'running' && av > 36.5) alert = 'Overspeed — ease off the throttle';
   else if (S.batt && S.engine !== 'running' && S.batV < 48.0) alert = (S.batV <= 40.0 || S.batOcV <= 40.0) ? 'Battery dead — recharge to crank' : 'Battery low (' + S.batV.toFixed(1) + ' V) — recharge before cranking';
+  else if (S.batt && S.engine !== 'running' && S.batSoc < 50.0 && effectiveCold() > 0.12) alert = 'Battery capacity low (' + Math.round(S.batSoc) + '%) — cold cranking may fail';
+  else if (S.batt && S.engine !== 'running' && S.batSoc < 10.0) alert = 'Battery capacity nearly empty — recharge';
   else if (S.fuel <= 0) alert = 'Out of fuel';
   S.alert = alert;
 
@@ -3798,6 +3867,7 @@ function nudgeBattery(delta) {
   const prev = S.batOcV;
   S.batOcV = clamp(S.batOcV + delta, 36.0, 74.0);
   if (S.batOcV === prev) { flash(S.batOcV <= 36 ? 'Battery bank at minimum (36 V)' : 'Battery bank at maximum (74 V)'); return; }
+  S.batSoc = clamp(socFromOcv(S.batOcV), 0, 100);
   if (S.engine === 'running') {
     S.batState = 'float';
     flash('Aux generator holding 74 V float — resting bank ' + S.batOcV.toFixed(1) + ' V');
@@ -3812,16 +3882,16 @@ function nudgeBattery(delta) {
   clickFx('toggle');
 }
 function rechargeBattery() {
-  S.batOcV = 68.0;
+  S.batOcV = 68.0; S.batSoc = 100.0;
   if (S.engine === 'running') {
     S.batState = 'float';
   } else if (S.engine === 'cranking') {
     S.batState = deriveBatState(false);
   } else {
-    S.batV = 68.0; S.crankRate = 1.0; S.crankTarget = 1.7; S.batState = 'rest';
+    S.batV = 68.0; S.crankRate = 1.0; S.crankTarget = SAMPLE.crankTime || 1.7; S.batState = 'rest';
   }
   clickFx('toggle');
-  flash('Battery bank recharged to 68 V');
+  flash('Battery bank recharged — 68 V, 100%');
 }
 function stopEngine() {
   if (S.engine === 'off' || S.engine === 'stopping') return;
@@ -4019,7 +4089,7 @@ function resetBaseState(consist, wet, grade) {
     batt: false, fuelPump: false, genField: false, engRun: false, headlight: 1,
     fuelPress: 0, vdc: 0, busV: 0, transStage: 'S-P', transDipT: 0, airDir: 0, runCutT: 0,
     starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, rpmRampT: 0,
-    batOcV: 68.0, batV: 68.0, batState: 'rest', crankRate: 1.0, crankTarget: SAMPLE.crankTime || 1.7
+    batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest', crankRate: 1.0, crankTarget: SAMPLE.crankTime || 1.7
   });
   A.lastClackIdx = undefined; A.prevBrakeActual = 0; A.prevBrakeCmd = 0; A.hissEnv = 0;
   hornStop();
@@ -4771,7 +4841,7 @@ const ui = {
   lampSlip: $('#lamp-slip'), lampHot: $('#lamp-hot'), lampDerate: $('#lamp-derate'), lampFade: $('#lamp-fade'), lampAir: $('#lamp-air'), lampDb: $('#lamp-db'),
   quadThr: $('#throttle-quad'), quadBrake: $('#brake-quad'), quadGrade: $('#grade-quad'), quadInd: $('#ind-quad'),
   vdcOut: $('#vdc-out'), gt601Out: $('#gt601-out'), transOut: $('#trans-out'), primeOut: $('#prime-out'), primeRow: $('#prime-row'),
-  batRead: $('#bat-readout'), batFill: $('#bat-fill'), tempOut: $('#temp-out'),
+  batRead: $('#bat-readout'), batCursor: $('#bat-cursor'), batSocOut: $('#bat-soc-out'), batSocFill: $('#bat-soc-fill'), capTitle: $('#cap-title'), tempOut: $('#temp-out'),
   bpGt601: $('#bp-gt601-v'), bpAuxV: $('#bp-aux-v'), bpTrans: $('#bp-trans'), bpBc: $('#bp-bc-psi'), bpMrBp: $('#bp-mr-bp-psi'), bpAirLine: $('#bp-air-line'),
   app: $('#app')
 };
@@ -4869,7 +4939,7 @@ function fitSibling(el) {
 function fitReadouts() {
   document.querySelectorAll('.drum-win').forEach(fitChildren);
   document.querySelectorAll('.mini-foot > b').forEach(fitSibling);
-  document.querySelectorAll('.aux-cell > b, .air-cell > b, .bat-head > .bat-read, .aux-status > b, .lp-head > b').forEach(fitSibling);
+  document.querySelectorAll('.aux-cell > b, .air-cell > b, .bat-head > .bat-read, .cap-head > .cap-read, .aux-status > b, .lp-head > b').forEach(fitSibling);
 }
 
 function render(dt) {
@@ -5100,9 +5170,27 @@ function render(dt) {
       ui.batRead.className = 'bat-read' + (S.batState === 'rest' ? '' : ' ' + S.batState);
     }
   }
-  if (ui.batFill) {
-    const bf = clamp((S.batV - 36) / 42, 0, 1).toFixed(4);
-    if (ui.batFill.dataset.f !== bf) { ui.batFill.dataset.f = bf; ui.batFill.style.transform = 'scaleX(' + bf + ')'; }
+  if (ui.batCursor) {
+    const bp = (clamp((S.batV - 36) / 42, 0.02, 0.98) * 100).toFixed(2) + '%';
+    if (ui.batCursor.dataset.p !== bp) { ui.batCursor.dataset.p = bp; ui.batCursor.style.left = bp; }
+  }
+  if (ui.capTitle) {
+    const charging = S.engine === 'running' && S.batSoc < 99.95;
+    const cTxt = charging ? 'Charging' : 'Capacity';
+    if (ui.capTitle.textContent !== cTxt) ui.capTitle.textContent = cTxt;
+    ui.capTitle.classList.toggle('charging', charging);
+  }
+  if (ui.batSocOut) {
+    const sTxt = Math.round(S.batSoc) + '%';
+    if (ui.batSocOut.textContent !== sTxt) ui.batSocOut.textContent = sTxt;
+    const sCls = 'cap-read' + (S.batSoc < 20 ? ' low' : S.batSoc < 50 ? ' mid' : ' high');
+    if (ui.batSocOut.className !== sCls) ui.batSocOut.className = sCls;
+  }
+  if (ui.batSocFill) {
+    const sf = clamp(S.batSoc / 100, 0, 1).toFixed(4);
+    if (ui.batSocFill.dataset.f !== sf) { ui.batSocFill.dataset.f = sf; ui.batSocFill.style.transform = 'scaleX(' + sf + ')'; }
+    const sfCls = 'cap-fill' + (S.batSoc < 20 ? ' low' : S.batSoc < 50 ? ' mid' : ' high');
+    if (ui.batSocFill.className !== sfCls) ui.batSocFill.className = sfCls;
   }
   if (ui.tempOut) {
     const tC = Math.round(S.ambientC);
