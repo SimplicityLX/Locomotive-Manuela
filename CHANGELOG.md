@@ -11,6 +11,8 @@ All notable changes to Locomotive-Manuela are documented here. The format is bas
 - **Battery reserve for long cranks**: capacity sized for at least two cold-soaked SD40 starts at -40 °C without recharging, with starter chatter and brownout protection still in place.
 - **Vertical red-LED industrial rocker switches** for Batt, Fuel Pump, Gen Field, Eng Run, Dyn Brake, Sander and Wet Rail.
 - **Gold-plated battery buttons** matching the GE builder-plate gold, with coloured inscriptions: `-1V` red, `+1V` green, `RECHARGE` blue.
+- **Capacity gauge and analogue voltage meter**: the battery block now has an AM-radio-style sliding needle over a 36—74 V scale, plus a separate 0—100% capacity bar and percentage readout, since terminal voltage alone does not show remaining charge.
+- **Cold-weather capacity limits**: battery state of charge is tracked separately from voltage; below ~50% capacity a cold-soaked engine sags harder and cranks slower, so 20—30% remaining can fail to start in the cold and drop into starter chatter, while a warm engine or a well-charged bank still starts.
 - **Seamless fuel-pump whine indicator** from the SD40 recording; it ducks sharply from `0.16` to `0.022` once the engine fires, then returns when the engine is off.
 
 ### Changed
@@ -19,6 +21,9 @@ All notable changes to Locomotive-Manuela are documented here. The format is bas
 - **RPM start ramp**: catching the engine now ramps quickly and continuously from cranking speed through a short flare to idle, with the tachometer needle following, overshooting slightly and settling instead of jumping.
 - **Cranking RPM stays bounded** (around 210–310 rpm warm) during long cranks instead of climbing indefinitely.
 - **Continuous +1V additions while cranking** now speed the integrated crank progress smoothly, with a 1.5 V brownout-recovery hysteresis so repeated clicks do not flicker between chatter and cranking.
+- **Rev-scaled battery charging**: engine charging is much slower than before — roughly `0.11%/s` at idle, `0.38%/s` at Notch 4 and `0.60%/s` at Notch 8 — and the capacity header switches to **Charging** while topping up.
+- **Battery block relocated**: the battery section moved to the Drive column under the Reverser, swapping places with the Dyn brake / Sander / Wet rail switches in the Brake column to ease deck crowding.
+- **Clearer battery feedback**: low-capacity cold cranking is distinguished from flat voltage in alerts and toasts, and `Recharge` restores both 68 V and 100% capacity.
 - README expanded with current features, controls, scenario list, audio sample table, credits for both audio uploaders, and changelog link.
 
 ### Fixed
