@@ -2407,7 +2407,8 @@ const AUDIO_PROFILES = {
       idleGain: 0.46,
       // Low-volume fuel-pump whine loop cut from the recording's first part.
       pumpSeg: [0.25, 11.85],
-      pumpGain: 0.16,
+      pumpGain: 0.16,       // pump-active indicator while priming/cranking
+      pumpRunGain: 0.022,   // ducked hard once the engine fires up
       pumpXfade: 0.20,
       crankOpen: [12.65, 13.95], // starter spin-up + first crank turn, once per no-fuel crank
       // Loop slices stay well past the starter spin-up and are long (4+ s) so the loop does not
@@ -2927,7 +2928,11 @@ function updatePumpSound(now) {
   if (!actx || !A.busEngine) return;
   const wanted = !!(S.batt && S.fuelPump && A.pumpBuf);
   if (A.pump && (A.pump.pid !== S.audioProfile || !wanted)) { stopPumpLoop(now); }
-  const target = (AUDIO_PROFILES[S.audioProfile].sample.pumpGain || 0.16);
+  const pumpCfg = AUDIO_PROFILES[S.audioProfile].sample;
+  const engineRunning = S.engine === 'running' || S.engine === 'stopping';
+  const target = engineRunning
+    ? (pumpCfg.pumpRunGain != null ? pumpCfg.pumpRunGain : 0.02)
+    : (pumpCfg.pumpGain || 0.16);
   if (wanted && !A.pump) {
     try {
       const src = actx.createBufferSource(); src.buffer = A.pumpBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.pumpBuf.duration;
@@ -2940,7 +2945,7 @@ function updatePumpSound(now) {
     } catch (e) {}
   } else if (wanted && A.pump && A.pump.target !== target) {
     A.pump.target = target;
-    A.pump.g.gain.setTargetAtTime(target, now, 0.08);
+    A.pump.g.gain.setTargetAtTime(target, now, 0.05);
   }
 }
 function triggerBrownoutPulse(when) {
