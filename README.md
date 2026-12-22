@@ -14,42 +14,68 @@ Open [`index.html`](index.html) in a browser — no build step, no server, no de
 | --- | --- |
 | Model | GE CM20EMP, built for KAI by GE Transportation (bogies by PT Barata Indonesia, motors by PT Pindad) |
 | Prime mover | GE 7FDL-8, 4-stroke V8 turbodiesel, 8 cylinders, 2,250 hp (1,680 kW) @ 1050 rpm |
-| Electric | GE 761 alternator, rectifier/inverter, 6 traction motors |
+| Firing order | 1R-1L-2R-2L-4R-4L-3R-3L |
+| Electric | GE GT601 main generator, rectifier / DC bus, 6× GE 761 DC traction motors |
 | Weight / layout | 90 t, C-C (Co'Co'), 1,067 mm cape gauge |
 | Tractive effort | 248 kN starting, 207 kN continuous |
+| Dynamic brake | 123.6 kN/unit grid-brake capacity (adhesion-limited) |
 | Speed | 120 km/h operational (160 km/h record) |
-| Brakes | Westinghouse 26-L air brake, dynamic braking |
+| Brakes | Westinghouse 26-L air brake, independent loco brake, dynamic braking |
+| Fuel | 4,000 L tank (starts 90% full) |
 
 Sources: [GE CM20EMP, Wikipedia](https://en.wikipedia.org/wiki/GE_CM20EMP) and [Wabtec C20ACi](https://www.wabteccorp.com/locomotive/light-weight-locomotives/c20aci-locomotive) (7FDL-8 rating: 2,250 hp @ 1050 rpm).
 
-Idle speed (450 rpm), fuel burn, tank size (4,000 L), temperatures, boost and braking curves are tuned game approximations, not official KAI specifications.
+Idle speed (450 rpm), fuel burn, temperatures, boost, battery behaviour and braking curves are tuned game approximations, not official KAI specifications.
 
 ## Features
 
-- **Exterior view** — CC 206 in KAI white/blue/orange livery on a scrolling Java landscape (volcanoes, paddies, palms, joglo house, Purwosari station sign).
-- **Engine cutaway** — the hood opens onto a live GE 7FDL-8 V8 bay: eight upright pistons in two offset rows, crankshaft, firing glow, turbo, aftercooler, GE 761 alternator, radiator and flow lines.
-- **Blueprint view** — white-on-blue systems schematic with live outline gauges: engine → alternator → rectifier/inverter → six traction motors, coolant loop, 26-L brake circuit.
-- **Simulation** — start/stop cranking, 8-notch throttle with governor lag, constant-power tractive-effort curve, wheel slip on wet rail, sander, dynamic brake, train brake with brake-pipe pressure, Light / Passenger / Coal consists, grade −1.5 % to +2.5 %, fuel burn and heat model.
-- **Audio** — startup, idle and rev sounds are taken from an embedded recording of a large Cummins standby generator starting up; the idle loop runs at native pitch and a rev layer crossfades in at higher RPM.
-- **RPM gauge needle** with spring/damper physics (lags, overshoots slightly, settles).
-- **Horn and bell** synthesised with Web Audio (horn chord D + A, matching the CC 206's Nathan P2 tuning).
+- **Three views** — **Exterior** (CC 206 in KAI white/blue/orange livery on a scrolling Java landscape with volcanoes, paddies, palms, joglo houses, route signals and station boards), **Engine cutaway** (live GE 7FDL-8 V8 bay with eight pistons, crankshaft, firing glow, turbo, aftercooler, GE GT601 generator, radiator shutters and flow lines), and **Blueprint** (white-on-blue drafting schematic with live outline gauges, MR/BP/BC air values, GT601 bus volts, aux DC volts, transition stage and animated vent/recharge air lines).
+- **Real cab setup** — the engine will not start by itself. Switch on **Batt**, **Fuel Pump**, **Gen Field** and **Eng Run**, then press **Start engine**. Turning Batt off makes the cab dead; Gen Field off gives 0 kN; Eng Run off cuts the engine; Fuel Pump off while running starves it out.
+- **64 V / 74 V DC battery bank** — modelled lead-acid auxiliary bank: ~68 V resting, ~74 V float charge when running, live terminal voltage gauge with sag under cranking, and **-1V / +1V / Recharge** testing controls. Weak batteries or a cold-soaked engine crank slower, sag deeper and need more voltage; low voltage leads to starter chatter instead of a clean start.
+- **Ambient temperature & engine thermodynamics** — a **Temp** slider (-40 °C to +40 °C) sits under the Time / Weather controls, with a subtle blue/amber tint on the illustration. Ambient temperature drives cold-start drag, battery sag and cutoff, plus coolant, oil, EGT, turbo boost, oil pressure, fuel burn, engine power, fuel-rail pressure and thermal derate. A warm engine adapts and starts easily even in extreme cold; leave it stopped and it cools back toward ambient.
+- **Fuel & ignition behaviour** — priming builds rail pressure, running pressure drops with load and ripples with the pump, and pulling the fuel pump while running makes the engine cough, choke down and stop. Fuel arriving mid-crank does not fire instantly; the engine must reach its crank-time/speed target first.
+- **Driving physics** — 8-notch throttle (450–1050 rpm) with governor lag, constant-power tractive-effort curve, wheel-slip adhesion clamp, sander, wet rail, dynamic brake with changeover delay, Westinghouse 26-L brake pipe (90 → 64 psi service, then emergency to 0), reservoir-limited release, independent loco brake, brake fade/heat, and a latched thermal derate above Notch 8.
+- **Consists, MU & world** — Light, Passenger, Coal 20 and Coal 10 consists, grade from -1.5% to +2.5%, 2× CC 206 multiple-unit mode, Dawn/Day/Dusk/Night, Clear/Overcast/Monsoon rain, headlight settings, and free-run world controls.
+- **Scenarios & scoring** — five scored runs: **Purwosari Morning Start**, **Argo Express**, **Southern Coal Haul**, **Monsoon Night Freight** and **Babaranjang Double-Header** (2× CC 206 MU). Each has a pre-run briefing, signals/limits, stop accuracy, schedule, fuel and smoothness scoring, a debrief breakdown, and saved best grades.
+- **Audio** — embedded engine recording with seamless startup-to-idle handoff, rev layer following RPM, no-fuel cranking slices (starter solenoid once, then random cranking slices that slow as crank speed drops), starving choke-down, low-voltage relay chatter, synthesised Nathan P2 horn and bell, mixer sliders, and a fallback synth if the embedded sample cannot decode.
+- **Interface** — responsive 1440×900 zero-scroll desktop layout and clean 800×900 narrow layout, text auto-fit for tight numeric readouts (power drum, fuel, voltage cells, etc.), keyboard shortcuts, keymap overlay, contrast/readability pass and `prefers-reduced-motion` support.
+
+## Scenarios
+
+| Scenario | Setting |
+| --- | --- |
+| Purwosari Morning Start | Crank the 7FDL-8, clear the platform on time and stop at the Purwosari board under a temporary restriction |
+| Argo Express | 450 t passenger express on a tight schedule — pace the grades and brake smoothly into the stop zone |
+| Southern Coal Haul | Ten loaded hoppers over a damp 1.8%–2.2% climb and back down — sand the climb, dynamic brake the descent |
+| Monsoon Night Freight | Twenty wet hoppers in a night downpour — recover from wheel slip, obey signals and stop in the yard |
+| Babaranjang Double-Header | Two coupled CC 206 in MU hauling twenty coal hoppers over the Southern Sumatra climb and descent |
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| `0`–`8`, `↑` / `↓` | Throttle notch |
+| `0`–`8`, `↑` / `↓` | Throttle notch (0 idle – 8 full) |
 | `Space` | Dynamic brake on/off |
-| `H` / `B` | Horn / bell |
-| `P` | Pause |
+| `A` / `D` | Train brake release / apply (10% steps) |
+| `Q` / `W` | Independent brake release / apply |
+| `S` | Sander on/off |
+| `F` / `V` | Reverser forward / reverse |
+| `M` | 2× CC 206 multiple-unit on/off |
+| `H` | Horn (hold for Nathan P2 chord) |
+| `B` | Bell |
+| `P` | Pause/resume |
 | `E` | E-stop (emergency brake + engine cut) |
-| `Shift` + `R` | Reset simulation |
+| `Shift` + `R` | Reset simulation / retry scenario |
+| `F1` or `?` | Keyboard shortcuts |
+| `Esc` | Close keymap, briefing, debrief or audio mix |
 
-On-screen controls: throttle ±, reverser (Fwd / Neutral / Rev), dynamic brake, sander, wet rail, train brake slider with quick Release / Emergency buttons, consist selector, grade slider, Start/Stop engine, Horn, Bell, Sound on/off, Reset.
+On-screen controls: manual **Batt / Fuel Pump / Gen Field / Eng Run** breakers, battery **-1V / +1V / Recharge**, Start/Stop engine, throttle and reverser, train and independent brake levers, dynamic brake, sander, wet rail, consist selector, MU toggle, grade, headlight, horn, bell, sound toggle, audio mixer, reset, plus Time / Weather / Temp controls in Free run.
 
-## Browser support
+## Browser support & storage
 
-Tested in Chromium (Chrome / Edge). The embedded engine sample is Ogg Opus, which decodes in Chrome, Edge and Firefox; if it cannot be decoded the game falls back to a synthesized engine sound. Safari does not decode Ogg Opus in Web Audio.
+Tested in Chromium (Chrome / Edge). The embedded engine sample is Ogg Opus, which decodes in Chrome, Edge and Firefox; if it cannot be decoded (for example Safari's Web Audio), the game falls back to a synthesized engine sound.
+
+Best scores and audio-mix levels are stored locally in `localStorage` (`cc206.best.v1` and `cc206.audio.v1`). Nothing is sent anywhere — the simulation is fully offline.
 
 ## Repository layout
 
