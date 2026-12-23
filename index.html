@@ -2625,7 +2625,7 @@ const AUDIO_PROFILES = {
 const SAMPLE = Object.assign({}, AUDIO_PROFILES.sd40.sample);
 if (AUDIO_PROFILES[S.audioProfile]) Object.assign(SAMPLE, AUDIO_PROFILES[S.audioProfile].sample);
 let actx = null, master = null;
-const A = { buffer: null, loopBuf: null, pumpBuf: null, pump: null, decoding: false, failed: false, profiles: {}, enabled: false, startup: null, loop: null, rev: null, loopStartAt: 0, handoffUntil: 0, synth: null, fx: null, noiseBuf: null, prevBrakeActual: 0, prevBrakeCmd: 0, hissEnv: 0, lastClackIdx: undefined, horn: null, hornTimer: null, limiter: null, mixCache: null, lastMasterTarget: null, brownoutCycle: null, crank: { active: false, nodes: [], nextAt: 0, lastIdx: -1, history: [], openPending: false, bag: [] } };
+const A = { buffer: null, loopBuf: null, pumpBuf: null, decoding: false, failed: false, profiles: {}, voices: {}, fx: null, noiseBuf: null, prevBrakeActual: 0, prevBrakeCmd: 0, hissEnv: 0, lastClackIdx: undefined, horn: null, hornTimer: null, limiter: null, mixCache: null, lastMasterTarget: null };
 
 function audioInit() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
@@ -2652,7 +2652,7 @@ function audioInit() {
 function applyMix(now) {
   if (!actx || !A.busEngine) return;
   const t = now !== undefined ? now : actx.currentTime;
-  const eng = (MIX.engine / 100) * (S.mu ? 1.10 : 1);
+  const eng = (MIX.engine / 100) * (S.mu ? 0.95 : 1);
   const fx = MIX.fx / 100, horn = MIX.horn / 100, shelf = S.mu ? 2.5 : 0;
   const c = A.mixCache || (A.mixCache = { eng: null, fx: null, horn: null, shelf: null });
   if (c.eng !== eng) { c.eng = eng; A.busEngine.gain.setTargetAtTime(eng, t, 0.06); }
@@ -2662,17 +2662,27 @@ function applyMix(now) {
 }
 
 function profileNodeId(pid) { return pid === 'cummins' ? 'engine-sample-cummins' : 'engine-sample'; }
-function muteSynth(now) {
-  if (!A.synth) return;
+function muteSynth(now, V) {
+  const syn = V ? V.synth : null; if (!syn) return;
   try {
-    for (const k of ['g', 'g2', 'g3', 'noiseG']) if (A.synth[k]) A.synth[k].gain.setTargetAtTime(0, now, 0.04);
+    for (const k of ['g', 'g2', 'g3', 'noiseG']) if (syn[k]) syn[k].gain.setTargetAtTime(0, now, 0.04);
   } catch (e) {}
+}
+function muteAllSynths(now) {
+  if (!A.voices) return;
+  for (const k of Object.keys(A.voices)) muteSynth(now, A.voices[k]);
+}
+function disposeSynth(now, V) {
+  const syn = V && V.synth; if (!syn) return;
+  V.synth = null;
+  try { for (const k of ['g', 'g2', 'g3', 'noiseG']) if (syn[k]) syn[k].gain.setTargetAtTime(0, now, 0.03); } catch (e) {}
+  for (const k of ['osc', 'osc2', 'osc3', 'lfo', 'noiseSrc']) { try { if (syn[k]) syn[k].stop(now + 0.22); } catch (e) {} }
 }
 function syncSelectedBuffer() {
   const entry = A.profiles[S.audioProfile];
   if (entry && entry.status === 'ready') {
     A.buffer = entry.buffer; A.loopBuf = entry.loopBuf; A.pumpBuf = entry.pumpBuf || null; A.failed = false; A.decoding = false;
-    if (A.synth && actx) muteSynth(actx.currentTime);
+    if (actx) muteAllSynths(actx.currentTime);
   } else if (entry && entry.status === 'failed') {
     A.buffer = null; A.loopBuf = null; A.pumpBuf = null; A.failed = true; A.decoding = false; initSynth();
   } else {
@@ -2725,13 +2735,10 @@ function setAudioProfile(pid, silent) {
   Object.assign(SAMPLE, AUDIO_PROFILES[pid].sample);
   if (actx) {
     const now = actx.currentTime;
-    if (A.crank.active) stopCrankLoop(now);
-    if (A.enabled || A.startup || A.loop || A.rev) endEngineSound(now);
-    stopPumpLoop(now);
-    stopSecondaryLoop(now);
-    A.voiceUnit = null;
-    A.brownoutCycle = null;
-    muteSynth(now);
+    if (A.voices) for (const key of Object.keys(A.voices)) {
+      const V = A.voices[key];
+      if (V) { stopVoiceSound(V, now); muteSynth(now, V); }
+    }
   }
   A.buffer = null; A.loopBuf = null; A.pumpBuf = null; A.failed = false; A.decoding = false;
   for (const u of unitsAll()) {
@@ -2783,7 +2790,7 @@ function revRate(rpm) {
 // Two looping layers on the same idle loop: the untouched idle layer (rate
 // 1.0) and the rev layer whose pitch follows RPM. Both start together and
 // stay phase-locked while the rev layer is at rate 1.0.
-function scheduleLoops(u, when, fade, handoff, handoffDur) {
+function scheduleLoops(V, u, when, fade, handoff, handoffDur, hotGains) {
   const make = (rate) => {
     const src = actx.createBufferSource();
     src.buffer = A.loopBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.loopBuf.duration;
@@ -2796,22 +2803,34 @@ function scheduleLoops(u, when, fade, handoff, handoffDur) {
   const rev = make(revRate(u.rpmOut));
   const dur = handoff ? (handoffDur || SAMPLE.handoffXfade) : Math.max(0.02, fade || 0.16);
   if (handoff) {
-    // equal-power (sin) rise from silence to idle gain against the startup clip's cos fade
+    // equal-power (sin) rise from silence against the startup clip's cos fade
     const N = 65, curve = new Float32Array(N);
-    for (let k = 0; k < N; k++) curve[k] = SAMPLE.idleGain * Math.sin((k / (N - 1)) * Math.PI / 2);
+    const idleTarget = hotGains ? hotGains.idle : SAMPLE.idleGain;
+    for (let k = 0; k < N; k++) curve[k] = Math.max(0.0001, idleTarget * Math.sin((k / (N - 1)) * Math.PI / 2));
     loop.g.gain.setValueCurveAtTime(curve, when, dur);
-    loop.g.gain.setValueAtTime(SAMPLE.idleGain, when + dur + 0.004);
+    loop.g.gain.setValueAtTime(Math.max(0.0001, idleTarget), when + dur + 0.004);
+    if (hotGains) {
+      // Hot-throttle restart: the rev layer rises directly with the startup clip fade so the
+      // catch roar overlaps straight into hard revving instead of settling into idle first.
+      const rN = 65, rc = new Float32Array(rN);
+      const revTarget = Math.max(0.0001, hotGains.rev);
+      for (let k = 0; k < rN; k++) rc[k] = Math.max(0.0001, revTarget * Math.sin((k / (rN - 1)) * Math.PI / 2));
+      rev.g.gain.setValueCurveAtTime(rc, when, dur);
+      rev.g.gain.setValueAtTime(revTarget, when + dur + 0.004);
+    } else {
+      rev.g.gain.setValueAtTime(0.0001, when);
+    }
   } else {
     loop.g.gain.setValueAtTime(0.0001, when);
     loop.g.gain.linearRampToValueAtTime(SAMPLE.idleGain, when + dur);
+    rev.g.gain.setValueAtTime(0.0001, when);
   }
-  rev.g.gain.setValueAtTime(0.0001, when);
   loop.src.start(when);
   rev.src.start(when);
-  A.loop = loop; A.rev = rev;
-  A.loopStartAt = when;
-  A.handoffUntil = when + dur + 0.02;
-  A.loopCache = null;
+  V.loop = loop; V.rev = rev;
+  V.loopStartAt = when;
+  V.handoffUntil = when + dur + 0.02;
+  V.loopCache = null;
 }
 
 // ---- Startup clip transport: playbackRate follows crankRate, sample offset is integrated ----
@@ -2839,41 +2858,60 @@ function startupTimeToHead(st, pos) {
   }
   return (lo + hi) * 0.5;
 }
-function scheduleStartupHandoff(st, now) {
+function scheduleStartupHandoff(V, st, now) {
+  const hot = !!st.hot;
+  const trimEndAbs = st.trimEndAbs != null ? st.trimEndAbs : st.loopEnterAbs;
+  const loopEnterAbs = hot ? Math.max(st.trimAbs, trimEndAbs - 0.20) : st.loopEnterAbs;
+  const loopEndAbs = loopEnterAbs + SAMPLE.handoffXfade;
   let dTrim = startupTimeToHead(st, st.trimAbs);
   // The gain curve must start strictly after the initial fade-in ramp finishes (catchOnly can
   // reach trimAbs immediately, which previously overlapped the fade ramp and threw NotSupportedError).
   const minStart = st.startAt + (st.fadeIn || 0.05) + 0.008;
   if (now + dTrim < minStart) dTrim = Math.max(0, minStart - now);
-  const dLoop = startupTimeToHead(st, st.loopEnterAbs);
-  const dEnd = Math.max(dTrim + 0.02, startupTimeToHead(st, st.loopEndAbs));
+  const dLoop = startupTimeToHead(st, loopEnterAbs);
+  const dEnd = Math.max(dTrim + 0.02, startupTimeToHead(st, loopEndAbs));
   const trimT = now + dTrim, loopT = now + dLoop, endT = now + dEnd;
   const g = st.g.gain, g0 = SAMPLE.startupGain, g1 = SAMPLE.idleGain;
   const N = 256, curve = new Float32Array(N);
   const span = Math.max(0.02, dEnd - dTrim);
-  const trimEnd = st.trimEndAbs != null ? st.trimEndAbs : st.loopEnterAbs;
-  const trimSpan = Math.max(0.001, trimEnd - st.trimAbs);
-  for (let k = 0; k < N; k++) {
-    const hp = startupHeadIn(st, dTrim + (k / (N - 1)) * span);
-    if (hp <= trimEnd) {
-      const u = clamp((hp - st.trimAbs) / trimSpan, 0, 1);
-      curve[k] = g1 + (g0 - g1) * 0.5 * (1 + Math.cos(Math.PI * u));
-    } else if (hp <= st.loopEnterAbs) {
-      curve[k] = g1;
-    } else {
-      const u = clamp((hp - st.loopEnterAbs) / SAMPLE.handoffXfade, 0, 1);
-      curve[k] = g1 * Math.cos(u * Math.PI / 2);
+  let hotGains = null;
+  if (hot) {
+    const notch = Math.max(1, S.throttle || 1);
+    const notchLoad = clamp((NOTCH_RPM[notch] - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1);
+    const blendHot = clamp(notchLoad / SAMPLE.revBlendLoad, 0, 1);
+    hotGains = { idle: SAMPLE.idleGain * (1 - blendHot), rev: (0.44 + 0.24 * notchLoad) * blendHot };
+    for (let k = 0; k < N; k++) {
+      const hp = startupHeadIn(st, dTrim + (k / (N - 1)) * span);
+      if (hp <= loopEnterAbs) curve[k] = g0;
+      else {
+        const uu = clamp((hp - loopEnterAbs) / SAMPLE.handoffXfade, 0, 1);
+        curve[k] = g0 * Math.cos(uu * Math.PI / 2);
+      }
+    }
+  } else {
+    const trimSpan = Math.max(0.001, trimEndAbs - st.trimAbs);
+    for (let k = 0; k < N; k++) {
+      const hp = startupHeadIn(st, dTrim + (k / (N - 1)) * span);
+      if (hp <= trimEndAbs) {
+        const uu = clamp((hp - st.trimAbs) / trimSpan, 0, 1);
+        curve[k] = g1 + (g0 - g1) * 0.5 * (1 + Math.cos(Math.PI * uu));
+      } else if (hp <= st.loopEnterAbs) {
+        curve[k] = g1;
+      } else {
+        const uu = clamp((hp - st.loopEnterAbs) / SAMPLE.handoffXfade, 0, 1);
+        curve[k] = g1 * Math.cos(uu * Math.PI / 2);
+      }
     }
   }
   g.setValueCurveAtTime(curve, trimT, span);
   g.setValueAtTime(0, endT + 0.004);
   const xfWall = Math.max(0.05, endT - loopT);
-  scheduleLoops(st.unit, loopT, xfWall, true, xfWall);
+  scheduleLoops(V, st.unit, loopT, xfWall, true, xfWall, hotGains);
   try { st.src.stop(endT + 0.06); } catch (e) {}
-  st.handoffScheduled = true; st.trimT = trimT; st.loopT = loopT; st.endT = endT; st.xfWall = xfWall;
+  st.handoffScheduled = true; st.trimT = trimT; st.loopT = loopT; st.endT = endT; st.xfWall = xfWall; st.hot = hot;
 }
-function updateStartupSound(u, now) {
-  const st = A.startup;
+function updateStartupSound(V, u, now) {
+  const st = V.startup;
   if (!st) return;
   if (now > st.lastNow) advanceStartupHead(st, now);
   const target = (u.engine === 'cranking' && !st.catchOnly) ? clamp(u.crankRate || 1.0, 0.45, 1.0) : 1.0;
@@ -2882,23 +2920,27 @@ function updateStartupSound(u, now) {
     st.targetRate = target;
   }
   if (!st.handoffScheduled && now >= st.startAt && u.engine !== 'cranking') {
-    if (startupTimeToHead(st, st.trimAbs) <= 0.45) scheduleStartupHandoff(st, now);
+    if (startupTimeToHead(st, st.trimAbs) <= 0.45) {
+      // If the throttle is still open at catch, skip the idle settling tail: roar then overlap
+      // directly into the rev layer.
+      st.hot = (u.engine === 'running' && S.throttle > 0 && !S.db && !u.starving);
+      scheduleStartupHandoff(V, st, now);
+    }
   }
 }
 
-// ---- No-fuel cranking: random-order slices of the starter region, never the catch/roar/idle ----
-function chooseCrankSeg() {
-  const segs = SAMPLE.crankSegs, n = segs.length, c = A.crank;
+// ---- No-fuel cranking (per voice): random-order slices of the starter region, never catch/idle ----
+function chooseCrankSeg(V) {
+  const segs = SAMPLE.crankSegs, n = segs.length, c = V.crank;
   if (!n) return 0;
   if (!c.bag || !c.bag.length) {
     c.bag = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = c.bag[i]; c.bag[i] = c.bag[j]; c.bag[j] = t; }
-    // Do not repeat the previous slice across a shuffle-bag boundary.
     if (n > 1 && c.bag[c.bag.length - 1] === c.lastIdx) { const t = c.bag[0]; c.bag[0] = c.bag[c.bag.length - 1]; c.bag[c.bag.length - 1] = t; }
   }
   return c.bag.pop();
 }
-function scheduleCrankNode(u, at, idx, rate0) {
+function scheduleCrankNode(V, u, at, idx, rate0) {
   const seg = idx < 0 ? SAMPLE.crankOpen : SAMPLE.crankSegs[idx];
   const from = seg[0], dur = seg[1] - seg[0];
   const r0 = clamp(rate0 || u.crankRate || 1, 0.35, 1.0);
@@ -2911,14 +2953,14 @@ function scheduleCrankNode(u, at, idx, rate0) {
   g.gain.setValueCurveAtTime(fin, at, xf);
   g.gain.setValueAtTime(gain, at + xf + 0.001);
   src.connect(g); g.connect(A.busEngine);
-  src.start(at, from); // stop/fade scheduled from integrated sample head as the bank sags
+  src.start(at, from);
   return {
     src, g, startAt: at, stopAt: at + dur / r0, idx, from, sampleEnd: seg[1], gain, xfade: xf,
     rate: r0, targetRate: r0, head: from, lastNow: at, finishScheduled: false, nextScheduled: false, fadeIn: xf
   };
 }
-function pumpCrankLoop(u, now) {
-  const c = A.crank;
+function pumpCrankLoop(V, u, now) {
+  const c = V.crank;
   if (!c || !c.active || !A.buffer) return;
   const target = clamp(u.crankRate || 1, 0.35, 1.0);
   for (const node of c.nodes) {
@@ -2948,10 +2990,9 @@ function pumpCrankLoop(u, now) {
       node.nextScheduled = true;
       let idx;
       if (c.openPending) { idx = -1; c.openPending = false; }
-      else idx = chooseCrankSeg();
-      // Overlap the outgoing cos fade with the incoming sin fade: no audible gap/pause.
+      else idx = chooseCrankSeg(V);
       const nextAt = Math.max(now + 0.012, node.stopAt - node.xfade);
-      c.nodes.push(scheduleCrankNode(u, nextAt, idx, target));
+      c.nodes.push(scheduleCrankNode(V, u, nextAt, idx, target));
       if (idx >= 0) c.lastIdx = idx;
       c.history.push(idx);
       if (c.history.length > 48) c.history.shift();
@@ -2960,24 +3001,23 @@ function pumpCrankLoop(u, now) {
   }
   c.nodes = c.nodes.filter(n => !(n.finishScheduled && n.stopAt <= now - 0.08));
 }
-function startCrankLoop(u, now) {
-  const c = A.crank;
+function startCrankLoop(V, u, now) {
+  const c = V.crank;
   c.active = true; c.nodes = []; c.lastIdx = -1; c.history = []; c.openPending = false; c.bag = [];
   const r0 = clamp(u.crankRate || 1, 0.35, 1.0);
-  const first = scheduleCrankNode(u, now + 0.02, -1, r0); // solenoid insert + first crank turn, once
+  const first = scheduleCrankNode(V, u, now + 0.02, -1, r0);
   c.nodes.push(first);
   c.history.push(-1);
   c.nextAt = first.stopAt - first.xfade;
 }
-function stopCrankLoop(now) {
-  const c = A.crank; if (!c || !c.active) return;
+function stopCrankLoop(V, now) {
+  const c = V.crank; if (!c || !c.active) return;
   c.active = false;
   for (const node of c.nodes) {
     if (!node) continue;
     const g = node.g.gain;
     try {
       if (node.startAt > now) {
-        // scheduled in the future: pin silent and stop 1 ms after its start (no zombie slices)
         g.cancelScheduledValues(now);
         g.setValueAtTime(0, now);
         node.src.stop(node.startAt + 0.001);
@@ -2992,16 +3032,12 @@ function stopCrankLoop(now) {
   c.nodes = [];
 }
 
-function beginEngineSound(u, now, opts) {
-  if (A.crank.active) stopCrankLoop(now);
-  A.enabled = true;
+function beginEngineSound(V, u, now, opts) {
+  if (V.crank.active) stopCrankLoop(V, now);
+  V.enabled = true;
   opts = opts || {};
   const catchOnly = !!opts.catchOnly && u.engine === 'running';
   if (u.engine === 'cranking' || catchOnly) {
-    // Normal start: full recording from startOffset (starter clack + crank + roar).
-    // catchOnly: fuel arrived while cranking — jump straight to the catch/roar tail, then idle handoff.
-    // playbackRate follows S.crankRate while cranking; gain trim and idle handoff are scheduled
-    // from the integrated sample head, never a fixed wall-clock offset.
     const off0 = catchOnly ? SAMPLE.catchOffset : SAMPLE.startOffset;
     const t0 = now + 0.02;
     const rate0 = catchOnly ? 1.0 : clamp(u.crankRate || 1.0, 0.45, 1.0);
@@ -3010,8 +3046,6 @@ function beginEngineSound(u, now, opts) {
     const g = actx.createGain();
     const g0 = SAMPLE.startupGain;
     const fadeIn = catchOnly ? 0.06 : 0.05;
-    // 1) fast fade-in; 2) trim/handoff curve is scheduled by updateStartupSound once the
-    //    integrated head approaches trimStart; 3) equal-power cos fade-out across the loop.
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(g0, t0 + fadeIn);
     g.gain.setValueAtTime(g0, t0 + fadeIn);
@@ -3020,28 +3054,27 @@ function beginEngineSound(u, now, opts) {
     const trimAbs = SAMPLE.startOffset + SAMPLE.trimStart;
     const loopEnterAbs = SAMPLE.loopFrom + SAMPLE.handoffLead;
     const trimEndAbs = SAMPLE.trimEnd != null ? SAMPLE.startOffset + SAMPLE.trimEnd : loopEnterAbs;
-    A.startup = {
+    V.startup = {
       unit: u, src, g, startAt: t0, catchOnly, off0, fadeIn,
       rate: rate0, targetRate: rate0, head: off0, lastNow: t0,
       trimAbs, trimEndAbs, loopEnterAbs, loopEndAbs: loopEnterAbs + SAMPLE.handoffXfade,
-      handoffScheduled: false, trimT: 0, loopT: 0, endT: 0
+      handoffScheduled: false, trimT: 0, loopT: 0, endT: 0, hot: false
     };
   } else {
-    scheduleLoops(u, now + 0.03, 0.16, false);
+    scheduleLoops(V, u, now + 0.03, 0.16, false);
   }
 }
 
-function endEngineSound(now) {
-  if (A.crank.active) stopCrankLoop(now);
-  A.enabled = false;
-  A.handoffUntil = 0;
+function endEngineSound(V, now) {
+  if (!V) return;
+  if (V.crank.active) stopCrankLoop(V, now);
+  V.enabled = false;
+  V.handoffUntil = 0;
   const kill = (node) => {
     if (!node) return;
     const g = node.g.gain;
     try {
       if (node.startAt !== undefined && node.startAt > now) {
-        // Scheduled in the future (idle loops during crank): pin silence now and stop 1 ms
-        // after its scheduled start so it can never wake up as a zombie loop.
         g.cancelScheduledValues(now);
         g.setValueAtTime(0, now);
         node.src.stop(node.startAt + 0.001);
@@ -3053,14 +3086,32 @@ function endEngineSound(now) {
       node.src.stop(now + 0.48);
     } catch (e) {}
   };
-  kill(A.loop); kill(A.rev); kill(A.startup);
-  A.loop = null; A.rev = null; A.startup = null;
-  A.loopCache = null;
+  kill(V.loop); kill(V.rev); kill(V.startup);
+  V.loop = null; V.rev = null; V.startup = null;
+  V.loopCache = null;
+}
+function stopVoiceSound(V, now) {
+  if (!V) return;
+  if (V.crank && V.crank.active) stopCrankLoop(V, now);
+  if (V.enabled || V.startup || V.loop || V.rev) endEngineSound(V, now);
+  V.enabled = false;
+  V.brownoutCycle = null;
+  if (V.pump) stopPumpLoop(V, now);
 }
 
 // Fallback synth — only used if the embedded recording cannot be decoded.
-function initSynth() {
-  if (!actx || A.synth) return;
+function initSynth(V) {
+  if (!actx) return;
+  if (V === undefined) {
+    if (!A.voices) A.voices = {};
+    for (const u of unitsAll()) {
+      const key = unitKey(u);
+      if (!A.voices[key] || A.voices[key].unit !== u) A.voices[key] = makeVoice(u);
+      initSynth(A.voices[key]);
+    }
+    return;
+  }
+  if (V.synth) return;
   try {
     const osc = actx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 30;
     const filt = actx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 180; filt.Q.value = 0.8;
@@ -3069,13 +3120,11 @@ function initSynth() {
     const g2 = actx.createGain(); g2.gain.value = 0.22; osc2.connect(g2);
     const osc3 = actx.createOscillator(); osc3.type = 'triangle'; osc3.frequency.value = 90;
     const g3 = actx.createGain(); g3.gain.value = 0.14; osc3.connect(g3);
-    // rhythmic cylinder-pulse LFO modulating the mixed harmonics
     const pulse = actx.createGain(); pulse.gain.value = 0.66;
     const lfo = actx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 15;
     const lfoDepth = actx.createGain(); lfoDepth.gain.value = 0.34;
     lfo.connect(lfoDepth); lfoDepth.connect(pulse.gain);
     oscG.connect(pulse); g2.connect(pulse); g3.connect(pulse);
-    // filtered chug noise bed
     let noiseSrc = null, noiseFilt = null, noiseG = null;
     if (A.noiseBuf) {
       noiseSrc = actx.createBufferSource(); noiseSrc.buffer = A.noiseBuf; noiseSrc.loop = true;
@@ -3087,13 +3136,13 @@ function initSynth() {
     const g = actx.createGain(); g.gain.value = 0;
     pulse.connect(g); g.connect(A.busEngine);
     osc.start(); osc2.start(); osc3.start(); lfo.start();
-    A.synth = { osc, filt, osc2, osc3, g, g2, g3, noiseSrc, noiseFilt, noiseG, pulse, lfo, lfoDepth };
-  } catch (e) { A.synth = null; }
+    V.synth = { osc, filt, osc2, osc3, g, g2, g3, noiseSrc, noiseFilt, noiseG, pulse, lfo, lfoDepth };
+  } catch (e) { V.synth = null; }
 }
 
-function stopPumpLoop(now) {
-  const p = A.pump; if (!p) return;
-  A.pump = null;
+function stopPumpLoop(V, now) {
+  const p = V && V.pump; if (!p) return;
+  V.pump = null;
   try {
     const g = p.g.gain;
     if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now);
@@ -3102,17 +3151,16 @@ function stopPumpLoop(now) {
     p.src.stop(now + 0.22);
   } catch (e) {}
 }
-function updatePumpSound(now, u) {
-  if (!actx || !A.busEngine) return;
-  u = u || activeUnit();
+function updatePumpSound(now, u, V) {
+  if (!actx || !A.busEngine || !V) return;
   const wanted = !!(u.batt && u.fuelPump && A.pumpBuf);
-  if (A.pump && (A.pump.pid !== S.audioProfile || A.pump.unit !== u || !wanted)) { stopPumpLoop(now); }
+  if (V.pump && (V.pump.pid !== S.audioProfile || V.pump.unit !== u || !wanted)) { stopPumpLoop(V, now); }
   const pumpCfg = AUDIO_PROFILES[S.audioProfile].sample;
   const engineRunning = u.engine === 'running' || u.engine === 'stopping';
   const target = engineRunning
     ? (pumpCfg.pumpRunGain != null ? pumpCfg.pumpRunGain : 0.02)
     : (pumpCfg.pumpGain || 0.16);
-  if (wanted && !A.pump) {
+  if (wanted && !V.pump) {
     try {
       const src = actx.createBufferSource(); src.buffer = A.pumpBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.pumpBuf.duration;
       const g = actx.createGain();
@@ -3120,11 +3168,11 @@ function updatePumpSound(now, u) {
       g.gain.linearRampToValueAtTime(target, now + 0.14);
       src.connect(g); g.connect(A.busEngine);
       src.start(now + 0.02);
-      A.pump = { src, g, pid: S.audioProfile, unit: u, startAt: now + 0.02, target };
+      V.pump = { src, g, pid: S.audioProfile, unit: u, startAt: now + 0.02, target };
     } catch (e) {}
-  } else if (wanted && A.pump && A.pump.target !== target) {
-    A.pump.target = target;
-    A.pump.g.gain.setTargetAtTime(target, now, 0.05);
+  } else if (wanted && V.pump && V.pump.target !== target) {
+    V.pump.target = target;
+    V.pump.g.gain.setTargetAtTime(target, now, 0.05);
   }
 }
 function triggerBrownoutPulse(when) {
@@ -3145,81 +3193,131 @@ function triggerBrownoutPulse(when) {
   try { src.stop(t + dur + 0.02); } catch (e) {}
   if (A.noiseBuf) fxBurst(t + dur, 0.022, 'bandpass', 1100, 2.3, 0.035);
 }
-function audioUnitActive(u) { return !!u && (u.engine === 'running' || u.engine === 'cranking'); }
-function audioPrimaryUnit() {
-  const aCrank = S.engine === 'cranking';
-  const bCrank = !!(S.mu && S.uB && S.uB.engine === 'cranking');
-  // The starter that is currently cranking gets the primary voice, even if the other unit is already running.
-  if (bCrank && !aCrank) return S.uB;
-  if (audioUnitActive(S)) return S;
-  if (S.mu && S.uB && audioUnitActive(S.uB)) return S.uB;
-  return S;
-}
-function stopSecondaryLoop(now) {
-  const s = A.sec; if (!s) return;
-  A.sec = null;
-  const kill = (node) => {
-    if (!node) return;
-    try {
-      const g = node.g.gain;
-      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now);
-      else { g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now); }
-      g.linearRampToValueAtTime(0.0001, now + 0.35);
-      node.src.stop(now + 0.42);
-    } catch (e) {}
+function makeVoice(u) {
+  return {
+    unit: u, enabled: false, startup: null, loop: null, rev: null,
+    crank: { active: false, nodes: [], nextAt: 0, lastIdx: -1, history: [], openPending: false, bag: [] },
+    pump: null, brownoutCycle: null, loopCache: null, loopStartAt: 0, handoffUntil: 0, synth: null
   };
-  kill(s.loop); kill(s.rev);
 }
-function scheduleSecondaryLoop(u, now) {
-  if (!actx || !A.loopBuf) return null;
-  const DET = 1.006, OFF = 0.19;
-  const make = (rate) => {
-    const src = actx.createBufferSource();
-    src.buffer = A.loopBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.loopBuf.duration;
-    src.playbackRate.value = rate;
-    const g = actx.createGain(); g.gain.value = 0.0001;
-    src.connect(g); g.connect(A.busEngine);
-    src.start(now, OFF);
-    return { src, g };
-  };
-  const r0 = revRate(u.rpmOut) * DET;
-  return { unit: u, loop: make(r0), rev: make(r0), cache: { rate: null, loopRate: null, loopGain: null, revGain: null } };
-}
-function updateSecondaryLoop(u, sec, now) {
-  if (!sec) return;
-  const DET = 1.006, SEC_GAIN = 0.52;
-  const load = clamp(u.load, 0, 1);
-  const starving = u.engine === 'running' && !!u.starving;
-  const blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1);
-  const lc = sec.cache;
-  const rr = revRate(u.rpmOut) * DET;
-  if (lc.rate === null || Math.abs(rr - lc.rate) > 0.001) { lc.rate = rr; sec.rev.src.playbackRate.setTargetAtTime(rr, now, 0.09); }
-  const idleRate = revRate(u.rpmOut) * DET;
-  const loopRate = starving ? clamp(0.42 + 0.58 * clamp(u.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0) * DET
-    : (idleRate * (1 - blend) + DET * blend);
-  if (lc.loopRate === null || Math.abs(loopRate - lc.loopRate) > 0.0015) {
-    lc.loopRate = loopRate;
-    sec.loop.src.playbackRate.setTargetAtTime(loopRate, now, starving ? 0.12 : 0.18);
+function unitKey(u) { return u === S ? 'A' : 'B'; }
+function getVoice(u, now) {
+  if (!A.voices) A.voices = {};
+  const key = unitKey(u);
+  let V = A.voices[key];
+  if (!V) { V = A.voices[key] = makeVoice(u); return V; }
+  if (V.unit !== u) {
+    const t = now !== undefined ? now : (actx ? actx.currentTime : 0);
+    stopVoiceSound(V, t); disposeSynth(t, V);
+    V = A.voices[key] = makeVoice(u);
   }
-  let lg = SAMPLE.idleGain * (1 - blend) * SEC_GAIN, rg = (0.44 + 0.24 * load) * blend * SEC_GAIN;
-  if (starving) {
-    const st = u.starveT || 0;
-    const cough = 0.5 + 0.5 * Math.sin(st * 37.0 + Math.sin(st * 13.0) * 1.4);
-    lg *= 0.36 + 0.58 * cough;
-  } else {
-    const flut = 1 + 0.030 * idleRoughSignal(S.time + 1.9) * clamp(1 - blend, 0, 1);
-    lg *= flut; rg *= flut;
-  }
-  const gainTau = starving ? 0.03 : (blend < 0.05 ? 0.16 : 0.32);
-  if (lc.loopGain === null || Math.abs(lg - lc.loopGain) > 0.0006) { lc.loopGain = lg; sec.loop.g.gain.setTargetAtTime(lg, now, gainTau); }
-  if (lc.revGain === null || Math.abs(rg - lc.revGain) > 0.0006) { lc.revGain = rg; sec.rev.g.gain.setTargetAtTime(rg, now, 0.32); }
+  return V;
 }
-function syncSecondaryLayer(P, now) {
-  const Q = (S.mu && S.uB) ? (P === S.uB ? S : S.uB) : null;
-  const qOn = !!Q && Q.engine === 'running' && !A.failed && !!A.loopBuf;
-  if (!qOn) { if (A.sec) stopSecondaryLoop(now); return; }
-  if (!A.sec || A.sec.unit !== Q) { if (A.sec) stopSecondaryLoop(now); A.sec = scheduleSecondaryLoop(Q, now); }
-  updateSecondaryLoop(Q, A.sec, now);
+function dropVoiceByKey(key, now) {
+  if (!A.voices || !A.voices[key]) return;
+  const V = A.voices[key];
+  stopVoiceSound(V, now); disposeSynth(now, V);
+  delete A.voices[key];
+}
+function resetAudioVoices(now) {
+  if (!A.voices) return;
+  for (const key of Object.keys(A.voices)) dropVoiceByKey(key, now);
+  A.voices = {};
+}
+function audioEngineVoice(u, V, dt, now) {
+  updatePumpSound(now, u, V);
+  if (A.failed) {
+    if (!V.synth) initSynth(V);
+    const syn = V.synth; if (!syn) return;
+    const on = S.sound && !S.paused && (u.engine === 'running' || u.engine === 'cranking');
+    const fire = Math.max(8, u.rpmOut / 60 * 4);
+    syn.osc.frequency.setTargetAtTime(fire, now, 0.08);
+    syn.osc2.frequency.setTargetAtTime(Math.max(16, fire * 2.01), now, 0.08);
+    syn.osc3.frequency.setTargetAtTime(Math.max(24, fire * 3.01), now, 0.08);
+    syn.lfo.frequency.setTargetAtTime(Math.max(3, fire * 0.5), now, 0.08);
+    syn.filt.frequency.setTargetAtTime(120 + u.load * 520 + u.rpmOut * 0.12, now, 0.1);
+    if (syn.noiseFilt) syn.noiseFilt.frequency.setTargetAtTime(170 + u.load * 380, now, 0.1);
+    syn.g.gain.setTargetAtTime(on ? 0.07 + 0.10 * u.load : 0, now, 0.12);
+    syn.g2.gain.setTargetAtTime(on ? 0.016 + 0.022 * u.load : 0, now, 0.12);
+    syn.g3.gain.setTargetAtTime(on ? 0.01 + 0.016 * u.load : 0, now, 0.12);
+    if (syn.noiseG) syn.noiseG.gain.setTargetAtTime(on ? 0.035 + 0.06 * u.load : 0, now, 0.12);
+    return;
+  }
+  if (!A.buffer || !A.loopBuf) return; // still decoding
+  const cranking = u.engine === 'cranking';
+  const running = u.engine === 'running';
+  const active = cranking || running;
+  if (cranking && u.brownout) {
+    // Brownout: kill this unit's normal crank/startup sound, then relay chatter once per 0.92 s cycle.
+    if (V.crank.active) stopCrankLoop(V, now);
+    if (V.enabled) endEngineSound(V, now);
+    V.enabled = false;
+    if (V.brownoutCycle === null || V.brownoutCycle === undefined) V.brownoutCycle = -1;
+    const cyc = Math.floor(u.brownT / 0.92);
+    if (cyc !== V.brownoutCycle) { V.brownoutCycle = cyc; triggerBrownoutPulse(now + 0.012); }
+    return;
+  }
+  if (V.brownoutCycle !== null && V.brownoutCycle !== undefined) V.brownoutCycle = null;
+  if (cranking && V.crank.active) {
+    // Mid-crank fuel arrival keeps the slowing starter slices going until this unit catches.
+    pumpCrankLoop(V, u, now);
+    return;
+  }
+  if (cranking && !u.fuelPump) {
+    if (V.enabled) endEngineSound(V, now); // drop normal clip/loops before starter cycling
+    V.enabled = true;
+    startCrankLoop(V, u, now);
+    return;
+  }
+  if (V.crank.active) {
+    // This unit left cranking (caught, stopped or cutoff): drop slices, then jump to catch/roar on catch.
+    stopCrankLoop(V, now);
+    V.enabled = false;
+    if (running) beginEngineSound(V, u, now + 0.002, { catchOnly: true });
+  }
+  if (active && !V.enabled) beginEngineSound(V, u, now);
+  else if (!active && V.enabled) endEngineSound(V, now);
+  if (V.enabled && u.engine === 'running' && u.starving && V.startup &&
+      (!V.loop || !V.startup.handoffScheduled || now < V.startup.endT + 0.1)) {
+    // Fuel starved while the startup clip / handoff is still sounding: crossfade to the idle loop
+    // so the choke-down is audible immediately rather than finishing the startup roar.
+    endEngineSound(V, now);
+    V.enabled = true;
+    scheduleLoops(V, u, now + 0.03, 0.20, false);
+  }
+  if (active && V.startup) updateStartupSound(V, u, now);
+  if (V.enabled && V.loop && V.rev) {
+    const load = clamp(u.load, 0, 1);
+    const starving = u.engine === 'running' && !!u.starving;
+    // How far we've moved from idle to revving: idle layer slowly mutes as the rev layer fades in.
+    const blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1);
+    const lc = V.loopCache || (V.loopCache = { rate: null, loopRate: null, loopGain: null, revGain: null });
+    const rr = revRate(u.rpmOut);
+    if (lc.rate === null || Math.abs(rr - lc.rate) > 0.001) { lc.rate = rr; V.rev.src.playbackRate.setTargetAtTime(rr, now, 0.07); }
+    // Idle layer tracks actual idle rpm (cold fast idle + hunt) when near idle, then returns
+    // to its native rate as the rev layer takes over. Starving still droops with falling rpm.
+    const idleRate = revRate(u.rpmOut);
+    const loopRate = starving ? clamp(0.42 + 0.58 * clamp(u.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0)
+      : (idleRate * (1 - blend) + blend);
+    if (lc.loopRate === null || Math.abs(loopRate - lc.loopRate) > 0.0015) {
+      lc.loopRate = loopRate;
+      V.loop.src.playbackRate.setTargetAtTime(loopRate, now, starving ? 0.10 : 0.16);
+    }
+    if (now >= (V.handoffUntil || 0)) {
+      let lg = SAMPLE.idleGain * (1 - blend), rg = (0.44 + 0.24 * load) * blend;
+      if (starving) {
+        const st = u.starveT || 0;
+        const cough = 0.5 + 0.5 * Math.sin(st * 37.0 + Math.sin(st * 13.0) * 1.4);
+        lg *= 0.36 + 0.58 * cough;
+      } else {
+        const flut = 1 + 0.030 * idleRoughSignal(S.time) * clamp(1 - blend, 0, 1);
+        lg *= flut; rg *= flut;
+      }
+      const gainTau = starving ? 0.025 : (blend < 0.05 ? 0.12 : 0.30);
+      if (lc.loopGain === null || Math.abs(lg - lc.loopGain) > (starving ? 0.014 : 0.0008)) { lc.loopGain = lg; V.loop.g.gain.setTargetAtTime(lg, now, gainTau); }
+      if (lc.revGain === null || Math.abs(rg - lc.revGain) > 0.0008) { lc.revGain = rg; V.rev.g.gain.setTargetAtTime(rg, now, 0.30); }
+    }
+  }
 }
 function audioEngine(dt) {
   if (!actx || !master) return;
@@ -3228,116 +3326,19 @@ function audioEngine(dt) {
   if (A.lastMasterTarget !== mTarget) { A.lastMasterTarget = mTarget; master.gain.setTargetAtTime(mTarget, now, 0.06); }
   applyMix(now);
   audioFx(now, dt || 0.016);
-  updatePumpSound(now, activeUnit());
-  if (A.failed) {
-    if (A.sec) stopSecondaryLoop(now);
-    const syn = A.synth; if (!syn) return;
-    const P = audioPrimaryUnit();
-    const on = S.sound && !S.paused && (P.engine === 'running' || P.engine === 'cranking');
-    const fire = Math.max(8, P.rpmOut / 60 * 4);
-    syn.osc.frequency.setTargetAtTime(fire, now, 0.08);
-    syn.osc2.frequency.setTargetAtTime(Math.max(16, fire * 2.01), now, 0.08);
-    syn.osc3.frequency.setTargetAtTime(Math.max(24, fire * 3.01), now, 0.08);
-    syn.lfo.frequency.setTargetAtTime(Math.max(3, fire * 0.5), now, 0.08);
-    syn.filt.frequency.setTargetAtTime(120 + P.load * 520 + P.rpmOut * 0.12, now, 0.1);
-    if (syn.noiseFilt) syn.noiseFilt.frequency.setTargetAtTime(170 + P.load * 380, now, 0.1);
-    syn.g.gain.setTargetAtTime(on ? 0.07 + 0.10 * P.load : 0, now, 0.12);
-    syn.g2.gain.setTargetAtTime(on ? 0.016 + 0.022 * P.load : 0, now, 0.12);
-    syn.g3.gain.setTargetAtTime(on ? 0.01 + 0.016 * P.load : 0, now, 0.12);
-    if (syn.noiseG) syn.noiseG.gain.setTargetAtTime(on ? 0.035 + 0.06 * P.load : 0, now, 0.12);
-    return;
+  const list = unitsAll();
+  if (!A.voices) A.voices = {};
+  const byKey = {};
+  for (const u of list) byKey[unitKey(u)] = u;
+  for (const key of Object.keys(A.voices)) {
+    const V = A.voices[key];
+    if (!V) { delete A.voices[key]; continue; }
+    if (!byKey[key] || V.unit !== byKey[key]) dropVoiceByKey(key, now);
   }
-  if (!A.buffer || !A.loopBuf) return; // still decoding
-  const P = audioPrimaryUnit();
-  if (A.voiceUnit && A.voiceUnit !== P) {
-    // Primary engine voice switched between cab units: clean out the old voice before starting the new one.
-    if (A.crank.active) stopCrankLoop(now);
-    if (A.enabled || A.startup || A.loop || A.rev) endEngineSound(now);
-    A.enabled = false; A.brownoutCycle = null;
+  for (const u of list) {
+    const V = getVoice(u, now);
+    audioEngineVoice(u, V, dt || 0.016, now);
   }
-  A.voiceUnit = P;
-  const cranking = P.engine === 'cranking';
-  const running = P.engine === 'running';
-  const active = cranking || running;
-  if (cranking && P.brownout) {
-    // Brownout: kill normal crank/startup sound, then a tiny lurch + relay chatter once per 0.92 s cycle.
-    if (A.crank.active) stopCrankLoop(now);
-    if (A.enabled) endEngineSound(now);
-    A.enabled = false;
-    if (A.brownoutCycle === null || A.brownoutCycle === undefined) A.brownoutCycle = -1;
-    const cyc = Math.floor(P.brownT / 0.92);
-    if (cyc !== A.brownoutCycle) { A.brownoutCycle = cyc; triggerBrownoutPulse(now + 0.012); }
-    syncSecondaryLayer(P, now);
-    return;
-  }
-  if (A.brownoutCycle !== null && A.brownoutCycle !== undefined) A.brownoutCycle = null;
-  if (cranking && A.crank.active) {
-    // Mid-crank fuel arrival keeps the slowing starter slices going until the engine catches.
-    pumpCrankLoop(P, now);
-    syncSecondaryLayer(P, now);
-    return;
-  }
-  if (cranking && !P.fuelPump) {
-    if (A.enabled) endEngineSound(now); // drop any normal clip/loops before starter cycling
-    A.enabled = true;
-    startCrankLoop(P, now);
-    syncSecondaryLayer(P, now);
-    return;
-  }
-  if (A.crank.active) {
-    // Engine left cranking (caught, stopped or cutoff): drop slices, then jump to catch/roar on catch.
-    stopCrankLoop(now);
-    A.enabled = false;
-    if (running) beginEngineSound(P, now + 0.002, { catchOnly: true });
-  }
-  if (active && !A.enabled) beginEngineSound(P, now);
-  else if (!active && A.enabled) endEngineSound(now);
-  if (A.enabled && P.engine === 'running' && P.starving && A.startup &&
-      (!A.loop || !A.startup.handoffScheduled || now < A.startup.endT + 0.1)) {
-    // Fuel starved while the startup clip / handoff is still sounding: crossfade to the idle loop
-    // so the choke-down is audible immediately rather than finishing the startup roar.
-    endEngineSound(now);
-    A.enabled = true;
-    scheduleLoops(P, now + 0.03, 0.20, false);
-  }
-  if (active && A.startup) updateStartupSound(P, now);
-  if (A.enabled && A.loop && A.rev) {
-    const load = clamp(P.load, 0, 1);
-    const starving = P.engine === 'running' && !!P.starving;
-    // How far we've moved from idle to revving: idle layer slowly mutes as
-    // the rev layer fades in over it, so there is never a hard cutoff.
-    const blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1);
-    const lc = A.loopCache || (A.loopCache = { rate: null, loopRate: null, loopGain: null, revGain: null });
-    const rr = revRate(P.rpmOut);
-    if (lc.rate === null || Math.abs(rr - lc.rate) > 0.001) { lc.rate = rr; A.rev.src.playbackRate.setTargetAtTime(rr, now, 0.07); }
-    // Idle layer tracks actual idle rpm (cold fast idle + hunt) when near idle, then returns
-    // to its native rate as the rev layer takes over. Starving still droops with falling rpm.
-    const idleRate = revRate(P.rpmOut);
-    const loopRate = starving ? clamp(0.42 + 0.58 * clamp(P.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0)
-      : (idleRate * (1 - blend) + blend);
-    if (lc.loopRate === null || Math.abs(loopRate - lc.loopRate) > 0.0015) {
-      lc.loopRate = loopRate;
-      A.loop.src.playbackRate.setTargetAtTime(loopRate, now, starving ? 0.10 : 0.16);
-    }
-    if (now >= (A.handoffUntil || 0)) {
-      // No early gain gate: loop and rev track from the seamless crossfade anchor.
-      let lg = SAMPLE.idleGain * (1 - blend), rg = (0.44 + 0.24 * load) * blend;
-      if (starving) {
-        // Irregular cough pulses: the idle audibly sputters and chokes as rpm falls.
-        const st = P.starveT || 0;
-        const cough = 0.5 + 0.5 * Math.sin(st * 37.0 + Math.sin(st * 13.0) * 1.4);
-        lg *= 0.36 + 0.58 * cough;
-      } else {
-        // Gentle gain flutter matching the idle hunt, only while the idle layer is dominant.
-        const flut = 1 + 0.030 * idleRoughSignal(S.time) * clamp(1 - blend, 0, 1);
-        lg *= flut; rg *= flut;
-      }
-      const gainTau = starving ? 0.025 : (blend < 0.05 ? 0.12 : 0.30);
-      if (lc.loopGain === null || Math.abs(lg - lc.loopGain) > (starving ? 0.014 : 0.0008)) { lc.loopGain = lg; A.loop.g.gain.setTargetAtTime(lg, now, gainTau); }
-      if (lc.revGain === null || Math.abs(rg - lc.revGain) > 0.0008) { lc.revGain = rg; A.rev.g.gain.setTargetAtTime(rg, now, 0.30); }
-    }
-  }
-  syncSecondaryLayer(P, now);
 }
 function hornStart() {
   if (!unitsAll().some(x => x.batt)) { flash('Cab power off — switch on Battery'); return; }
@@ -3493,7 +3494,7 @@ function audioFx(now, dt) {
   const on = S.sound && !S.paused;
   const ulist = unitsAll();
   const runningNow = ulist.some(x => x.engine === 'running' || x.engine === 'cranking');
-  const fxU = audioPrimaryUnit();
+  const fxU = ulist.find(x => x.engine === 'running' || x.engine === 'cranking') || activeUnit();
   // turbo spool whistle
   fxTarget('turboF', fx.turboOsc.frequency, 360 + fxU.boost * 520 + fxU.rpmOut * 0.16, now, 0.12, 0.4);
   fxTarget('turboG', fx.turboG.gain, on && runningNow ? clamp(fxU.boost / 1.9, 0, 1) * 0.022 + 0.002 : 0, now, 0.15, 0.00015);
@@ -4403,11 +4404,12 @@ function setMu(on, silent) {
   if (S.scn && !silent) return;
   S.mu = on;
   S.selUnit = 'A';
+  const nowAudio = actx ? actx.currentTime : 0;
+  dropVoiceByKey('B', nowAudio);
   if (on) {
     // Fresh trailing unit: cold and dark, 68 V / 100% battery, full 3,600 L tank. Start it on the B cab tab.
     S.uB = makeUnitState();
   } else {
-    if (A.sec) stopSecondaryLoop(actx ? actx.currentTime : 0);
     S.uB = null;
   }
   syncMuUI(); syncConsistUI(); applyMULayout(); syncAuxUI();
@@ -4494,6 +4496,7 @@ function resetBaseState(consist, wet, grade) {
   $('#sw-wet').setAttribute('aria-pressed', wet ? 'true' : 'false');
   syncConsistUI();
   syncAuxUI();
+  if (actx) resetAudioVoices(actx.currentTime);
 }
 function applyScenarioControls() {
   const locked = !!S.scn;

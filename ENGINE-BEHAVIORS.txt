@@ -426,82 +426,107 @@ Profile table (SAMPLE fields):
            Cummins - Ryan Hansen "Big Cummins Backup Generator starting up"
            https://www.youtube.com/watch?v=kFDi0UnELzE
 
-Audio state A: buffer/loopBuf/pumpBuf (selected), profiles[pid] = {buffer, loopBuf, pumpBuf, status},
-  enabled, startup, loop, rev, pump, crank {active, nodes, nextAt, lastIdx, history, openPending, bag},
-  brownoutCycle, loopCache, handoffUntil, loopStartAt, failed, synth. Context created by audioInit()
-  on first user gesture (master gain 0.55; muted if sound off or paused). Mixer lives in MIX.
+Audio state:
+  Shared A: buffer/loopBuf/pumpBuf (selected profile), profiles[pid] = {buffer, loopBuf, pumpBuf, status},
+    voices {A: voiceA, B: voiceB}, failed, decoding, fx, noiseBuf, limiter, busEngine/busFx/busHorn,
+    muShelf, mixCache. Context created by audioInit() on first gesture (master 0.55; muted if sound off
+    or paused). Mixer lives in MIX. applyMix MU engine gain = 0.95 (two voices sum naturally).
+  Per-unit voice V (makeVoice(u), stored in A.voices.A for S / A.voices.B for S.uB; created lazily by
+    getVoice(u, now); recreated if V.unit !== current unit object):
+      V.unit, V.enabled, V.startup, V.loop, V.rev,
+      V.crank {active, nodes, nextAt, lastIdx, history, openPending, bag},
+      V.pump, V.brownoutCycle, V.loopCache, V.loopStartAt, V.handoffUntil, V.synth.
+    There is NO primary/secondary voice anymore: audioEngine(dt) loops unitsAll() and calls
+    audioEngineVoice(u, V, dt, now) for each unit independently. A unit cranking (dry loop or startup
+    clip) never steals, tears down or gates the other unit's idle/rev loops. dropVoiceByKey('B', now)
+    stops+disposes B when uncoupled; resetAudioVoices(now) stops all voices (called in resetBaseState).
 
-Sound startup / transitions (audioEngine(now)):
-  - Active = engine running or cranking (brownout treated separately).
+Sound startup / transitions (audioEngineVoice(u, V, dt, now), per unit):
+  - Active = this unit's engine running or cranking (brownout treated separately).
   - Cranking with no fuel or mid-crank fuel change from dry loop:
-      * startCrankLoop uses shuffled bag of SAMPLE.crankSegs; crankOpen plays once per dry-crank
-        session before slices; equal-power overlap crankXfade (0.06 s); playbackRate follows
-        S.crankRate (can slow down as battery sags -> slices also slow).
-      * A.crank.active stays true when fuel is switched on mid-crank; pumpCrankLoop continues slices
-        until the engine catches.
-      * Catch after crank loop: stopCrankLoop, A.enabled=false, then beginEngineSound(now+0.002,
-        {catchOnly:true}) -> starts at catchOffset (25.55 / 6.05) and plays catch roar + handoff.
-        This is why late fuel ignition sounds like roar, not a fresh starter clip.
-  - Cranking with fuel pump on from start: normal beginEngineSound plays from startOffset; clip
-    playbackRate follows clamp(crankRate, .45, 1) with tau 0.08 while cranking, then target 1.0
-    once not cranking. Sample-head transport is integrated; catch/handoff is scheduled from sample
-    head, not fixed wall clock.
-  - scheduleStartupHandoff(st, now): computes dTrim to trimAbs, dLoop to loopEnterAbs, dEnd to
-    loopEndAbs; clamps trim start to >= startAt + fadeIn + 0.008 s (this prevents NotSupportedError
-    when catchOnly starts already at trimAbs / after long no-fuel cranking + Fuel Pump on).
-    Gain curve: cosine from startupGain -> idleGain over trimAbs..trimEndAbs, hold idleGain, then
-    cos fade to 0 over loopEnterAbs..loopEndAbs; loop layers start at loopT = now+dLoop with
-    equal-power sin rise over xfWall (crossfade). Startup source stops at endT+0.06.
-    Do not remove the minStart clamp; it fixed a real crash.
-  - Engine running with no startup (e.g., audio started late): scheduleLoops(now+0.03, 0.16, false).
-  - Engine leaving running/cranking (stopping/off): endEngineSound: cancels/holds gains, ramps to
-    0 over 0.42 s, stops at +0.48 s; clears A.loop/A.rev/A.startup; handles future-scheduled nodes.
-  - setAudioProfile while cranking resets crankT/crankEff/brownout (see above).
+      * startCrankLoop(V,u,now) uses shuffled bag per voice; crankOpen plays once per dry-crank
+        session; equal-power overlap crankXfade 0.06 s; playbackRate follows u.crankRate.
+      * V.crank.active stays true when fuel is switched on mid-crank; pumpCrankLoop(V,u,now) keeps
+        that unit's slices going until it catches.
+      * Catch after crank loop: stopCrankLoop(V,now); V.enabled=false; beginEngineSound(V,u,
+        now+0.002,{catchOnly:true}) starts at catchOffset (25.55 SD40 / 6.05 Cummins) and plays its
+        own catch roar + handoff.
+  - Cranking with fuel pump on from start: beginEngineSound(V,u,now) plays from startOffset; clip
+    playbackRate follows clamp(u.crankRate,.45,1) tau 0.08 while cranking, then 1.0 once not
+    cranking. Sample-head transport is integrated; handoff is scheduled from sample head.
+  - scheduleStartupHandoff(V, st, now): dTrim to trimAbs, dLoop to effective loopEnterAbs, dEnd to
+    loopEndAbs; clamps trim start >= startAt + fadeIn + 0.008 s (NotSupportedError guard). Startup
+    source stops at endT+0.06.
+      * NORMAL catch (st.hot=false): cosine startupGain -> idleGain over trimAbs..trimEndAbs, hold
+        idleGain to loopEnterAbs, cos fade to 0 over loopEnterAbs..loopEndAbs; loops start at
+        loopT=now+dLoop with sin rise to idleGain; rev layer stays 0.0001.
+      * HOT-THROTTLE restart (updateStartupSound sets st.hot = u.engine==='running' && S.throttle>0
+        && !S.db && !u.starving when scheduling): skip the idle settling tail. loopEnterAbs =
+        max(trimAbs, trimEndAbs - 0.20), loopEndAbs = loopEnterAbs + handoffXfade. Startup gain stays
+        at startupGain through the catch roar up to loopEnterAbs, then cos-fades to 0 over
+        handoffXfade. scheduleLoops(V,u,...,hotGains) rises BOTH layers equal-power over the same
+        window directly to target notch load values: notchLoad = (NOTCH_RPM[throttle]-450)/600,
+        blendHot = clamp(notchLoad/revBlendLoad,0,1), idleTarget = idleGain*(1-blendHot),
+        revTarget = (0.44+0.24*notchLoad)*blendHot. At throttle 8 SD40 that gives: roar until
+        ~1.65 s after catch, loop starts ~1.45 s after catch, startup gone by ~1.7 s, rev layer
+        rises directly to 0.68 at revRate 1.62 (measured live: revGain 0.68, idle layer 0, rpm 1050).
+        Without this, the SD40 clip played roar -> recorded idle tail -> handoff -> rev 4+ s later.
+        Normal idle catches still use st.hot=false and keep the original settle-to-idle handoff.
+  - Engine running with no startup (e.g., audio started late): scheduleLoops(V,u,now+0.03,0.16,false).
+  - Engine leaving running/cranking (stopping/off): endEngineSound(V,now): cancel/hold gains, ramp
+    to 0 over 0.42 s, stop at +0.48 s; clear V.loop/V.rev/V.startup; handles future nodes.
+  - Fuel starvation while V.startup still sounding: endEngineSound(V,now) + scheduleLoops(V,u,
+    now+0.03,0.20,false) crossfades to idle loop with cough modulation immediately.
+  - setAudioProfile stops every voice (stopVoiceSound + muteSynth), clears buffers/re-decodes, and
+    resets crankT/crankEff/brownout/brownT for ALL cranking units (profile switch restarts crank).
 
-Loop layers + pitch (this is how idle roughness / cold fast idle reach audio):
-  - scheduleLoops creates two looping sources on the same loop buffer:
+Loop layers + pitch (per voice; this is how idle roughness / cold fast idle reach audio):
+  - scheduleLoops(V,u,...) creates two looping sources on the shared loop buffer:
       idle layer: initial rate 1.0
-      rev layer : initial rate revRate(S.rpmOut)
+      rev layer : initial rate revRate(u.rpmOut)
   - revRate(rpm) = 1 + clamp((rpm - 450)/600, 0, 1.2) * 0.62
       (1.0 at 450, 1.62 at 1050; compressed non-linear pitch; at 650 -> ~1.207)
-  - In audioEngine:
-      load = clamp(S.load, 0, 1)        (spool load, NOT idle extras)
+  - In audioEngineVoice for each unit u independently:
+      load = clamp(u.load, 0, 1)          (unit spool load, NOT idle extras)
       blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1)
-      rev.playbackRate = revRate(S.rpmOut)          (tau 0.07)
-      idleRate = revRate(S.rpmOut)
-      loopRate = starving ? clamp(0.42 + 0.58*clamp(S.rpmOut/450,0,1), 0.42, 1.0)
+      V.rev.playbackRate = revRate(u.rpmOut)       (tau 0.07)
+      idleRate = revRate(u.rpmOut)
+      loopRate = starving ? clamp(0.42 + 0.58*clamp(u.rpmOut/450,0,1), 0.42, 1.0)
                           : idleRate*(1 - blend) + 1.0*blend   (tau 0.16 / 0.10 starving)
-      after handoffUntil:
+      after V.handoffUntil:
         lg = idleGain * (1 - blend) * flutter        (flutter = 1 + 0.030*idleRoughSignal(S.time)
                                                       * clamp(1-blend,0,1))
         rg = (0.44 + 0.24*load) * blend * flutter
-        starving instead modulates lg by cough = 0.36 + 0.58*(0.5+0.5*sin(starveT*37 + ...))
+        starving instead modulates lg by cough = 0.36 + 0.58*(0.5+0.5*sin(u.starveT*37 + ...))
         gain smoothing tau: starving 0.025, idle/dominant blend<0.05 -> 0.12, otherwise 0.30
-  - Result: at warm idle (load=0, blend=0) idle loop is the ONLY layer and its playbackRate
-    follows revRate(S.rpmOut) => rough idle is audible as small pitch/gain flutter, and cold fast
-    idle raises pitch (e.g. 650 rpm -> loop rate ~1.20). Once load rises, rev layer crossfades in
-    and idle layer returns toward native 1.0. Measured live: cold loop rates ~1.199-1.208 wobbling
-    with tach 640-652; warm returns to ~1.000. Load staying 0 at idle is required for this design.
-  - Starving: blend forced 0, loopRate droops with S.rpmOut, gain cough sputters.
-  - Fuel starved while startup clip still playing: endEngineSound + scheduleLoops(now+0.03, 0.20)
-    so choke-down is audible immediately.
+  - Each unit has its own V.loop/V.rev/V.loopCache/V.handoffUntil, so A and B can idle at different
+    rpm, one can rev while the other idles, one can be cranking while the other loops. Measured live:
+    both running -> VA/VB loops both exist with idle gains ~0.454 and rates following their own
+    rpm/roughness; B dry-cranking keeps V_B.crank.active while V_A.loop/rev stay untouched.
+  - At warm idle (load=0, blend=0) the idle layer is the ONLY layer and playbackRate follows
+    revRate(u.rpmOut) -> rough idle audible as pitch/gain flutter; cold fast idle raises pitch.
+    Load staying 0 at idle is required for this design.
 
-Fuel pump whine indicator (SD40 only):
-  - A.pump buffer = makeLoopSegment(SD40 sample, 0.25..11.85 s, 0.20 crossfade); created/updated by
-    updatePumpSound(now) when S.batt && S.fuelPump && A.pumpBuf.
-  - Gain target: if engine running OR stopping => pumpRunGain 0.022; else pumpGain 0.16.
-    Creation fades in 0.14 s; changes use setTargetAtTime(target, now, 0.05) (~17 dB duck at catch).
-  - Cummins profile has no pumpSeg => no pump loop. Synth primeG hum in fx also runs while pump on.
+Fuel pump whine indicator (SD40 only, per voice):
+  - Shared A.pumpBuf = makeLoopSegment(SD40 sample, 0.25..11.85 s, 0.20 crossfade); created by
+    updatePumpSound(now, u, V) when u.batt && u.fuelPump && A.pumpBuf; stored per voice in V.pump
+    {src, g, pid, unit, startAt, target}. Both units can have independent pump whine loops.
+  - Gain target: if that unit's engine is running OR stopping => pumpRunGain 0.022; else pumpGain
+    0.16. Creation fades in 0.14 s; changes use setTargetAtTime(target, now, 0.05) (~17 dB duck).
+  - Cummins profile has no pumpSeg => no pump loop. Synth prime hum in fx runs while selected cab's
+    pump is on.
 
 Brownout chatter audio:
-  - If cranking && S.brownout: stop crank loop/startup, endEngineSound, per 0.92 s cycle trigger
-    brownout pulse: noise burst + crankSegs[2] slice at rate 0.36, gain ~0.72*startupGain, 0.13 s
-    envelope + second noise burst. A.brownoutCycle tracks cycle index (null when clear).
+  - Per voice: if u.engine==='cranking' && u.brownout, stop V.crank, endEngineSound(V), V.enabled=false,
+    V.brownoutCycle tracks floor(u.brownT/0.92); once per cycle triggerBrownoutPulse: noise burst +
+    SAMPLE.crankSegs[2] slice at rate 0.36, gain ~0.72*startupGain, 0.13 s envelope + second noise
+    burst. Other unit's voice is unaffected (can keep running/cranking normally).
 
 Fallback synth:
-  - If embedded decode fails (A.failed), initSynth uses S.rpmOut for firing frequency (rpm/60*4),
-    harmonics x2/x3, LFO, filters and gains from S.load. Ogg Opus decodes in Chromium/Firefox;
-    Safari may fall back. Don't rely on Ogg in unsupported browsers.
+  - If embedded decode fails (A.failed), each voice gets its own synth via initSynth(V) connected to
+    A.busEngine; audioEngineVoice drives its oscillators/filters from that unit's u.rpmOut/u.load.
+    disposeSynth(now,V) fades out and stops oscillators (used when voices are dropped/reset).
+    Ogg Opus decodes in Chromium/Firefox; Safari may fall back. Don't rely on Ogg in unsupported browsers.
 
 Other audio layers (engine-adjacent, may be affected by rpm):
   - fx.turboOsc frequency uses S.boost and S.rpmOut*0.16.
@@ -591,7 +616,7 @@ are two fully independent locomotive units, A (lead) and B (trail):
     DB/horn when no unit has battery left.
   - setMu(true) creates a FRESH trailing unit B (cold/dark, batt/fuelPump/gen/run off, 68 V/100%,
     3600 L tank, temps ambient+8) - it does NOT auto-start or clone A's run state. setMu(false)
-    switches selUnit to A, stops secondary audio, sets uB = null (A keeps its own fuel/state).
+    switches selUnit to A, drops B's audio voice with dropVoiceByKey('B', now), sets uB = null (A keeps its own fuel/state).
     Free-run fuel is NOT rescaled any more; each unit simply has 3600 L. resetBaseState resets A
     fields and sets S.uB = makeUnitState() if S.mu (scenario 5) else null. Scenario 5
     (babaranjang) starts 2x cold MU: player must start both units via the A/B tabs; run.startFuel
@@ -654,30 +679,30 @@ BLUEPRINT (two locos + live A/B plates):
     is updated via updateBpLocoRefs(unit, refs); in MU both plates update via updateBpPlate('a'|'b', unit).
     Cloned wheel spokes are pushed into bpWheels with local coords so both MU locos roll.
 
-LAYERED B ENGINE AUDIO (primary + secondary):
-  - Primary voice: audioPrimaryUnit() picks whichever unit is CRANKING (if both/only A cranking A
-    wins), else A if running/cranking, else B if running/cranking, else S. This means starting B
-    while A idles makes B's starter primary (A's idle continues as secondary), and starting A
-    while B idles does the symmetric thing. A.voiceUnit tracks primary; on a primary change,
-    audioEngine tears down old crank/startup/loops (fade) and begins the new unit's voice.
-  - All existing startup/clip/crank-loop/pump/brownout state machine functions now take a unit
-    parameter: scheduleLoops(u,...), beginEngineSound(u,now,opts), updateStartupSound(u,now),
-    scheduleCrankNode(u,...), pumpCrankLoop(u,now), startCrankLoop(u,now), updatePumpSound(now,u).
-    Startup st.unit is saved so scheduleStartupHandoff() calls scheduleLoops(st.unit,...).
-    catchOnly/starve/loop pitch logic uses P.load/rpmOut/starveT; everything else unchanged.
-  - Secondary voice A.sec for the OTHER unit when S.mu && both exist and the other unit is
-    running: scheduleSecondaryLoop(other, now) starts idle+rev loopers on the same loopBuf at
-    offset 0.19 s and detune 1.006, through A.busEngine with gain x0.52. updateSecondaryLoop()
-    mirrors primary loop logic (blend, revRate/loopRate, idle/gain flutter, starving cough) with
-    its own cache. syncSecondaryLayer(P, now) creates/updates/kills it; stopSecondaryLoop(now)
-    fades and stops both sources. Called before early returns in audioEngine so B engine sound
-    stays audible while A cranks/browns out, and called in setAudioProfile/setMu(false).
-  - updatePumpSound uses the selected cab unit (activeUnit()) for pump whine/batt/fuelPump; A.pump
-    now stores unit. applyMix MU engine gain is 1.10 (was 1.19); limiter still on master.
-    Fallback synth uses primary unit P. setAudioProfile resets crank progress for ALL units.
-    Audio state A.sec / A.voiceUnit are dynamic fields (not in initial A literal).
+PER-UNIT AUDIO VOICES (completely separate tracks):
+  - Each unit has its own full voice V = A.voices.A / A.voices.B (makeVoice(u), getVoice(u, now)):
+    startup clip transport, no-fuel crank loop, idle/rev loops, pump whine, brownout cycle, fallback
+    synth. audioEngine(dt) iterates unitsAll() and runs audioEngineVoice(u, V, dt, now) for each.
+    There is NO audioPrimaryUnit / secondary layer / voice stealing: starting/cranking/stopping one
+    unit cannot alter or replace the other unit's sound. Drop B voice with dropVoiceByKey('B', now)
+    in setMu(false); resetBaseState calls resetAudioVoices(now) to stop/dispose all voices.
+  - Function signatures all take V (and u where needed): scheduleLoops(V,u,when,fade,handoff,
+    handoffDur,hotGains), scheduleStartupHandoff(V,st,now), updateStartupSound(V,u,now),
+    chooseCrankSeg(V), scheduleCrankNode(V,u,at,idx,rate0), pumpCrankLoop(V,u,now),
+    startCrankLoop(V,u,now), stopCrankLoop(V,now), beginEngineSound(V,u,now,opts),
+    endEngineSound(V,now), stopVoiceSound(V,now), updatePumpSound(now,u,V), stopPumpLoop(V,now),
+    muteSynth(now,V), initSynth(V), disposeSynth(now,V).
+  - Audio FX (audioFx) is shared on A.busFx; its turbo/fx reference unit is the first running/cranking
+    unit (fallback activeUnit); prime hum follows activeUnit. Horn/bell use any unit battery.
+    applyMix: engine bus gain = MIX.engine/100 * (S.mu ? 0.95 : 1). Individual unit nodes still use
+    the same idle/rev/startup/pump gain values.
+  - Hot throttle startup handoff lives in updateStartupSound + scheduleStartupHandoff + scheduleLoops
+    (st.hot + hotGains) as described in section 7. Tested live: throttle left at 8 through stop,
+    crank, catch -> hot=true, loop starts 1.14 s after catch, startup ends 1.69 s after catch, then
+    revGain 0.68 @ rate 1.62, idle layer 0, rpm 1050. Normal idle catch -> hot=false.
 
 =====================================================================
+10. UI / LAYOUT / DEBUG INVARIANTS=====================================================================
 10. UI / LAYOUT / DEBUG INVARIANTS TO PRESERVE
 =====================================================================
   - Do not introduce external requests, fonts, images, audio, build step, or new assets.
@@ -731,7 +756,7 @@ KNOWN TRAPS / GOTCHAS FOR FUTURE AGENTS
      rechargeBattery guard non-unit event objects): DOM listeners pass arrow functions. A direct
      addEventListener('click', rechargeBattery) broke B because MouseEvent became u.
  15. setMu(true) creates fresh cold B; do not expect B to mirror A's breakers/engine. setMu(false)
-     clears S.uB, forces selUnit A and stops A.sec. Scenario 5 reset builds both cold units.
+     clears S.uB, forces selUnit A and drops A.voices.B. Scenario 5 reset builds both cold units.
  16. Keep #unit-bar as a .stage overlay. Moving it into .deck or growing .deck beyond 284px makes
      .main/row overflow because right instruments min-content is 526px; app becomes >900px and
      clips the deck / hides the bar.
@@ -743,10 +768,15 @@ KNOWN TRAPS / GOTCHAS FOR FUTURE AGENTS
      #bp-mu-schematic live plates rely on bp-a-plate-*/bp-b-plate-* ids. Rebuild TE/fuel dials via
      rebuildBpScaleDials(on); do not multiply label text. Plate text must use NBSP or SVG collapses
      spaces; static parts are strings while dynamic parts are {id,t} objects.
- 19. Audio primary voice can switch between units (cranking unit wins). Always check A.voiceUnit
-     transitions and teardown old startup/crank/loops. Secondary loop A.sec is only for the OTHER
-     running unit; stop it in setAudioProfile / setMu(false) / when other stops. Primary temp
-     reassignments use P, not global S.
+ 19. Audio is per-unit voices in A.voices.A / A.voices.B. Never reintroduce a shared/primary voice
+     or global A.enabled/startup/loop/rev/crank fields: that caused one cranking unit to hijack a
+     running unit's audio. Every voice function must take V. Stop/dispose B voice via
+     dropVoiceByKey('B', now) on uncouple and call resetAudioVoices(now) on reset. Keep the
+     applyMix MU gain (0.95) sensible since two full voices now sum through busEngine.
+ 21. Hot-throttle startup: if S.throttle > 0 at catch, st.hot must skip the startup clip's idle tail.
+     loopEnterAbs = trimEndAbs - 0.20 and scheduleLoops hotGains must rise the rev layer directly
+     (idle layer target = idleGain*(1-blendHot), rev target = (0.44+0.24*notchLoad)*blendHot).
+     Otherwise SD40 roars -> idles -> revs seconds later. Normal idle catch keeps hot=false.
  20. DB/traction: dynamic brake counts dbN = running units with batt, traction sums online units;
      brake reservoir replenishes if ANY unit runs. Don't revert to S.engine lookups or one-unit
      traction totals. MU engine HP verified 2249.9 each / 4499.99 total at notch 8.
@@ -763,8 +793,11 @@ QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
   - mid-crank Eng Run off: g.setCabSwitch('run', false); expect S.engine still 'cranking'; then
     catch has S.runCutT ~1.2 and stops after ~1.2 s.
   - audio: requires real gesture/click for AudioContext; DOM click() usually initializes in
-    Chromium tests. Check A.enabled/A.startup/A.loop/A.rev, console errors 0, and A.loop.src
-    playbackRate wobble at idle; samples must remain unchanged hashes.
+    Chromium tests. Cases are now per voice: A.voices.A and A.voices.B each have their own
+    enabled/startup/loop/rev/crank/pump. Check both keep independent loop/crank state (B dry
+    cranking + A running), console errors 0, loop playbackRate wobble at idle, and samples unchanged.
+    Hot throttle: keep S.throttle=8 through stop + restart; after catch inspect V.startup.hot === true,
+    loopT ~1.4s ahead (not ~6.4s), then V.rev.g.gain ~0.68 / V.loop.g.gain ~0 at 1050 rpm.
   - after tests delete temporary wrappers; never leave _t*.html/_tests.js in loco-sim.
   - MU tests: g.setMu(true, true); B = S.uB; g.setSelectedUnit('B'); set cab switches via
     g.setCabSwitch('batt', true, true) (targets B), g.startEngine() starts B; verify A stays off,
@@ -772,6 +805,7 @@ QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
     g.render(0): #bat-readout follows B, #ut-a-rpm/#ut-b-v etc. show both. In cutaway view
     #mu-trail .bay-rod count = 8; in blueprint view #bp-schematic hidden, #bp-mu-schematic shown
     with 2 .bp-loco and 2 .bp-plate, #bp-a-plate-rpm updates from A. Audio: real clicks, both
-    running -> A.sec exists with A.sec.unit = other unit; B stopping -> A.sec null; no errors.
+    running -> A.voices.A.loop and A.voices.B.loop both exist independently; B dry cranking ->
+    A.voices.B.crank.active while A.voices.A.loop stays alive; no errors.
 
 END OF HANDOFF
