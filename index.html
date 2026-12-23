@@ -92,6 +92,8 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .pill:active{transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(0,0,0,.65)}
 .pill kbd{font:500 10px/1 var(--font-m); color:var(--text-2); background:var(--well); border:1px solid var(--line); border-radius:2px; padding:2px 4px; letter-spacing:0}
 .pill.danger{color:var(--bad-text)}
+.pill:disabled{opacity:.42; cursor:not-allowed}
+.pill:disabled:hover{background:var(--plate); border-color:var(--line)}
 .pill.active{background:var(--accent); border-color:#6f4517; color:var(--accent-ink); box-shadow:inset 0 1px 0 rgba(255,240,210,.3)}
 .pill-icon{width:30px; padding:0; justify-content:center; font-family:var(--font-m); font-size:12px; letter-spacing:0}
 .estop{padding:0 9px 0 5px; gap:6px; color:var(--text); border-color:rgba(218,210,192,.18)}
@@ -120,7 +122,7 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .view-blueprint .stage{background:#1f5697}
 .view-blueprint #scene{opacity:0; visibility:hidden}
 .view-blueprint #blueprint{opacity:1; visibility:visible; transition:opacity .18s var(--ease)}
-.view-blueprint .load-pill, .view-blueprint .route-strip, .view-blueprint .world-ctl{display:none}
+.view-blueprint .load-pill, .view-blueprint .route-strip, .view-blueprint .world-ctl, .view-blueprint .auto-score{display:none}
 .view-exterior #cutaway-layer, .view-exterior .cutaway-layer{display:none}
 #hood-exterior{display:none}
 .view-exterior #hood-exterior{display:block}
@@ -173,22 +175,23 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .pill-status.warn::before{background:#d6a13c}
 .pill-status.bad::before{background:#d95b47}
 
-/* incandescent annunciator lamps */
+/* incandescent annunciator lamps (10 symbols, 5 x 2 grid) */
 .lamp-strip{
-  display:grid; grid-template-columns:repeat(6,1fr); gap:4px; padding:4px; height:32px; flex:none;
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:2px 3px; padding:3px; height:32px; flex:none;
   background:var(--well); border:1px solid var(--edge); border-radius:3px;
   box-shadow:inset 0 1px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.04);
 }
 .lamp{
-  display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0;
+  display:flex; flex-direction:row; align-items:center; justify-content:center; gap:2px; min-width:0; padding:0 1px;
   border-radius:2px; border:1px solid #090b0c; overflow:hidden;
   background:linear-gradient(180deg,#24282a 0%,#171a1b 100%);
   box-shadow:inset 0 1px 2px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.05);
-  font:600 8px/9px var(--font-d); letter-spacing:.08em; text-transform:uppercase; color:#a39c8c;
+  font:700 6.2px/1 var(--font-d); letter-spacing:0; text-transform:uppercase; color:#8d8779; white-space:nowrap;
   transition:color .12s var(--ease), background .12s var(--ease), box-shadow .12s var(--ease);
 }
-.lamp i, .lamp b{font-style:normal; font-weight:600; line-height:9px; white-space:nowrap}
-.lamp b{font-size:8px}
+.lamp::before{content:""; width:5px; height:5px; border-radius:50%; flex:none; background:#1c1916; box-shadow:inset 0 1px 1px #000, 0 0 0 1px rgba(255,255,255,.06)}
+.lamp.lit{color:#241605}
+.lamp.lit::before{background:#2a1604; box-shadow:0 0 4px rgba(255,244,210,.85), inset 0 1px 1px rgba(0,0,0,.35)}
 .lamp.lit.amber{background:radial-gradient(ellipse at 50% 38%, #ffdb90 0%, #e6a03e 52%, #9e5a12 100%); color:#2b1703; box-shadow:inset 0 0 0 1px #efbd6c, inset 0 0 7px rgba(255,238,190,.45)}
 .lamp.lit.red{background:radial-gradient(ellipse at 50% 38%, #ffa086 0%, #d55840 52%, #842416 100%); color:#2a0905; box-shadow:inset 0 0 0 1px #e07a62, inset 0 0 7px rgba(255,220,200,.4)}
 .lamp.lit.green{background:radial-gradient(ellipse at 50% 38%, #a9d5a4 0%, #5f9867 52%, #2e5636 100%); color:#0b1c0e; box-shadow:inset 0 0 0 1px #94bd91, inset 0 0 7px rgba(220,255,220,.35)}
@@ -394,6 +397,25 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .thr-row{display:flex; align-items:stretch; gap:5px; min-width:0}
 .thr-row .quad{flex:1; min-width:0}
 .thr-step{display:flex; flex-direction:column; justify-content:center; gap:5px; flex:none}
+.os-row{display:flex; align-items:stretch; gap:5px; height:82px; min-width:0}
+.os-display{
+  flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border-radius:3px;
+  background:linear-gradient(180deg,#8a3a2f 0%,#7f352b 55%,#64271f 100%); border:1px solid #3c1712; color:#f7e3d8;
+  box-shadow:inset 0 1px 0 rgba(255,200,190,.25), inset 0 -2px 0 rgba(0,0,0,.3), 0 1px 0 rgba(0,0,0,.45);
+  font:700 11px/1 var(--font-d); letter-spacing:.12em; text-transform:uppercase; text-align:center; user-select:none;
+}
+.os-display b{font:700 11px/1 var(--font-d); letter-spacing:.09em}
+.os-display span{font:600 7.5px/1 var(--font-m); letter-spacing:.04em; color:rgba(255,225,215,.72)}
+.os-back{
+  width:64px; flex:none; padding:0 4px; border-radius:3px; border:1px solid #4b3d22;
+  background:linear-gradient(180deg,#f2e2b3 0%,#dcc287 46%,#c2a469 100%); color:#231b0f;
+  font:700 8.5px/1.15 var(--font-d); letter-spacing:.055em; text-transform:uppercase; text-align:center;
+  text-shadow:0 1px 0 rgba(255,246,214,.55);
+  box-shadow:inset 0 1px 0 rgba(255,248,220,.8), inset 0 -1px 0 rgba(74,53,19,.38), 0 1px 1px rgba(0,0,0,.55);
+  transition:filter .12s var(--ease), transform .1s var(--ease), box-shadow .12s var(--ease);
+}
+.os-back:hover{filter:brightness(1.06) saturate(1.08); border-color:#5c4927}
+.os-back:active{transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(47,32,10,.65), 0 1px 0 rgba(255,255,255,.05)}
 
 .rbtn{
   width:24px; height:24px; flex:none; border-radius:3px; border:1px solid var(--line); background:var(--plate);
@@ -446,6 +468,18 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 }
 .seg.rev-quad button.active{box-shadow:inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(221,133,41,.45)}
 .seg.small button{height:26px; font-size:9px; letter-spacing:.05em}
+.rev-led{display:inline-flex; align-items:center; gap:2px; height:16px; padding:0 2px; border-radius:2px; background:var(--well); border:1px solid var(--edge); box-shadow:inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.05)}
+.rev-led .rl{position:relative; display:inline-flex; align-items:center; gap:3px; padding:0 3px; height:11px; border-radius:1px; border:1px solid transparent; font:700 6.7px/1 var(--font-d); letter-spacing:.035em; color:var(--muted); opacity:.48; white-space:nowrap}
+.rev-led .rl::before{content:""; width:4px; height:4px; border-radius:50%; background:#1a1d1e; box-shadow:inset 0 1px 1px #000, 0 0 0 1px rgba(255,255,255,.05)}
+.rev-led .rl.rev{color:#c27a45}
+.rev-led .rl.neu{color:#7aa882}
+.rev-led .rl.fwd{color:#e2dccb}
+.rev-led .rl.rev.active{color:#ffb26a; opacity:1; border-color:rgba(255,138,36,.4); background:rgba(255,138,36,.12)}
+.rev-led .rl.rev.active::before{background:#ff9a2c; box-shadow:0 0 5px #ff9a2c}
+.rev-led .rl.neu.active{color:#a9e2ad; opacity:1; border-color:rgba(95,152,103,.5); background:rgba(95,152,103,.14)}
+.rev-led .rl.neu.active::before{background:#6fd07a; box-shadow:0 0 5px #6fd07a}
+.rev-led .rl.fwd.active{color:#f3f0e4; opacity:1; border-color:rgba(240,234,216,.38); background:rgba(240,234,216,.1)}
+.rev-led .rl.fwd.active::before{background:#fff7e6; box-shadow:0 0 5px #fff7e6}
 
 /* industrial vertical red-LED rocker switch plate */
 .sw-plate{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-top:auto; flex:none}
@@ -485,6 +519,18 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 }
 .switch[aria-pressed="true"] .sw-arm::before, .switch[aria-pressed="true"] .sw-arm::after{color:rgba(255,245,238,.94)}
 .sw-legend{display:none}
+.switch.auto .sw-arm{
+  background-color:#173a20;
+  background-image:repeating-linear-gradient(45deg, rgba(0,0,0,.16) 0 1px, transparent 1px 4px), linear-gradient(180deg,#2f6a3d 0%,#1e482a 48%,#0e2314 100%);
+  border-color:#061208; box-shadow:inset 0 1px 0 rgba(200,255,210,.26), inset 0 -3px 5px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.7);
+}
+.switch.auto .sw-arm::before, .switch.auto .sw-arm::after{color:rgba(214,255,222,.5)}
+.switch.auto[aria-pressed="true"] .sw-arm{
+  background-color:#54a566;
+  background-image:repeating-linear-gradient(45deg, rgba(0,0,0,.11) 0 1px, transparent 1px 4px), linear-gradient(180deg,#b9e8ba 0%,#63aa70 45%,#2f623c 100%);
+  box-shadow:inset 0 1px 0 rgba(232,255,232,.65), inset 0 -3px 5px rgba(0,45,15,.4), 0 0 10px rgba(95,190,110,.7);
+}
+.switch.auto[aria-pressed="true"] .sw-arm::before, .switch.auto[aria-pressed="true"] .sw-arm::after{color:rgba(240,255,240,.95)}
 
 /* train column */
 .adh-plate{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:auto; height:26px; padding:0 8px; border-radius:2px; border:1px solid var(--line); background:rgba(9,11,12,.4)}
@@ -663,8 +709,17 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 .wc-temp-out.cold{color:#9dbdd4}
 .wc-temp-out.hot{color:#e0b25a}
 
+.auto-score{
+  position:absolute; top:12px; right:12px; z-index:4; display:flex; align-items:center; gap:7px; height:32px; padding:0 10px; border-radius:3px;
+  background:rgba(16,19,20,.94); border:1px solid rgba(95,152,103,.55); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.45); color:var(--text);
+}
+.auto-score[hidden]{display:none !important}
+.auto-score .as-dot{width:7px; height:7px; border-radius:50%; flex:none; background:#6fd07a; box-shadow:0 0 5px rgba(111,208,122,.8), 0 0 0 1px rgba(0,0,0,.5)}
+.auto-score .as-lbl{font:600 8px/1 var(--font-d); letter-spacing:.13em; text-transform:uppercase; color:var(--muted); white-space:nowrap}
+.auto-score b{font:600 15px/1 var(--font-m); color:#a9e2ad; min-width:1ch; text-align:right}
+.auto-score i{font:500 8.5px/1 var(--font-m); color:var(--text-2); font-style:normal}
 .route-strip{
-  position:absolute; top:12px; right:12px; display:flex; align-items:stretch; padding:4px 6px; border-radius:3px;
+  position:absolute; top:52px; right:12px; display:flex; align-items:stretch; padding:4px 6px; border-radius:3px;
   background:rgba(16,19,20,.92); border:1px solid var(--line-2); box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.4); color:var(--text); z-index:3;
 }
 .rs-cell{display:flex; flex-direction:column; justify-content:center; gap:1px; padding:2px 9px; border-left:1px solid var(--line); line-height:1.25; min-width:0}
@@ -709,6 +764,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 .db-grade small{font:400 10px/15px var(--font-m); color:var(--muted)}
 .db-reason{margin:0; font:600 11px/16px var(--font-d); color:#f0b0a0; background:rgba(217,91,71,.13); border:1px solid rgba(217,91,71,.4); border-radius:2px; padding:7px 10px}
 .db-note{margin:0; font:600 11px/16px var(--font-d); color:var(--accent); background:rgba(221,133,41,.09); border:1px solid rgba(221,133,41,.36); border-radius:2px; padding:7px 10px}
+.db-note.auto{color:#a9e2ad; background:rgba(95,152,103,.1); border-color:rgba(95,152,103,.4)}
 .db-rows{display:flex; flex-direction:column; gap:8px}
 .db-row{display:grid; grid-template-columns:1fr auto; row-gap:4px; column-gap:12px; align-items:baseline}
 .db-row span{font:500 10px/15px var(--font-d); letter-spacing:.06em; text-transform:uppercase; color:var(--text-2)}
@@ -832,7 +888,8 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
   .act-grid .act{height:40px}
   .load-pill{width:190px; padding:6px 8px 7px}
   .world-ctl{top:10px; right:10px; flex-wrap:wrap; max-width:calc(100% - 24px)}
-  .route-strip{top:76px; left:12px; right:12px; flex-wrap:wrap; justify-content:flex-start}
+  .auto-score{top:10px; right:10px}
+  .route-strip{top:74px; left:12px; right:12px; flex-wrap:wrap; justify-content:flex-start}
   .rs-cell{padding:2px 7px}
   .toast{top:158px}
   .mixer{right:0; width:220px}
@@ -1444,6 +1501,13 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
           </div>
         </div>
 
+        <!-- scenario autopilot total score (top-right, replaces world controls) -->
+        <div class="auto-score" id="auto-score" hidden aria-label="Autopilot total score">
+          <span class="as-dot" aria-hidden="true"></span>
+          <span class="as-lbl">Autopilot total</span>
+          <b id="auto-score-val">0</b><i>pts</i>
+        </div>
+
         <!-- scenario route strip -->
         <div class="route-strip" id="route-strip" hidden>
           <div class="rs-cell"><span class="rs-lbl">Next stop</span><b id="rs-stop-dist">&mdash;</b><i id="rs-stop-name"></i></div>
@@ -1516,6 +1580,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             </div>
             <div class="km-grid">
               <div class="kc"><kbd>0</kbd>&ndash;<kbd>8</kbd></div><span>Throttle notch (0 idle, 8 full)</span>
+              <div class="kc"><kbd>9</kbd></div><span>Overspeed notch 9 (running engine, DB off)</span>
               <div class="kc"><kbd>&uarr;</kbd><kbd>&darr;</kbd></div><span>Notch up / down</span>
               <div class="kc"><kbd>Space</kbd></div><span>Dynamic brake on / off</span>
               <div class="kc"><kbd>A</kbd><kbd>D</kbd></div><span>Train brake release / apply</span>
@@ -1548,6 +1613,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
               </div>
             </div>
             <p class="db-note" id="db-cap" hidden></p>
+            <p class="db-note auto" id="db-auto" hidden></p>
             <p class="db-reason" id="db-reason" hidden></p>
             <div class="db-rows">
               <div class="db-row"><span>Stopping accuracy</span><b id="db-stop">&mdash;</b><div class="bar"><div class="bar-fill" id="db-stop-bar"></div></div></div>
@@ -1577,12 +1643,16 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
       </div>
 
       <div class="lamp-strip" aria-label="Annunciator lamps">
-        <span class="lamp amber" id="lamp-slip"><i>Wheel</i><b>Slip</b></span>
-        <span class="lamp red" id="lamp-hot"><i>Hot</i><b>Engine</b></span>
-        <span class="lamp amber" id="lamp-derate"><i>Engine</i><b>Derate</b></span>
-        <span class="lamp red" id="lamp-fade"><i>Brake</i><b>Fade</b></span>
-        <span class="lamp red" id="lamp-air"><i>Low</i><b>Air</b></span>
-        <span class="lamp green" id="lamp-db"><i>Dyn</i><b>Brake</b></span>
+        <span class="lamp amber" id="lamp-slip">Wheel slip</span>
+        <span class="lamp red" id="lamp-hot">Hot engine</span>
+        <span class="lamp amber" id="lamp-derate">Derate</span>
+        <span class="lamp red" id="lamp-fade">Brake fade</span>
+        <span class="lamp red" id="lamp-air">Low air</span>
+        <span class="lamp green" id="lamp-db">Dyn brake</span>
+        <span class="lamp amber" id="lamp-highspeed">High speed</span>
+        <span class="lamp red" id="lamp-overspeed">Overspeed</span>
+        <span class="lamp amber" id="lamp-fuel">Fuel</span>
+        <span class="lamp red" id="lamp-undervolt">Undervoltage</span>
       </div>
 
       <div class="load-meter" aria-label="Engine load ammeter">
@@ -1661,9 +1731,9 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
   <footer class="deck" id="deck">
     <!-- DRIVE -->
     <div class="deck-col drive-col">
-      <div class="col-title"><span>Drive</span><span class="col-note" id="notch-out">Notch 0 &middot; idle</span></div>
-      <div class="ctl">
-        <div class="thr-row">
+      <div class="col-title"><span>Throttle</span><span class="col-note" id="notch-out">Notch 0 &middot; idle</span></div>
+      <div class="ctl" id="throttle-ctl">
+        <div class="thr-row" id="throttle-normal">
           <div class="quad q-throttle" id="throttle-quad">
             <div class="quad-slot"></div>
             <div class="q-ticks" aria-hidden="true"><i class="major" style="left:0%"></i><i style="left:12.5%"></i><i style="left:25%"></i><i style="left:37.5%"></i><i style="left:50%"></i><i style="left:62.5%"></i><i style="left:75%"></i><i style="left:87.5%"></i><i class="major" style="left:100%"></i></div>
@@ -1676,13 +1746,17 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             <button type="button" class="rbtn" id="thr-minus" aria-label="Throttle down">&minus;</button>
           </div>
         </div>
+        <div class="os-row" id="throttle-overspeed" hidden>
+          <div class="os-display" role="status" aria-live="polite"><b>OVERSPEED</b><span>NOTCH 9 &middot; 115%</span></div>
+          <button type="button" class="os-back" id="throttle-notch8" title="Return to Notch 8 (or press 0-8)">NOTCH 8</button>
+        </div>
       </div>
       <div class="ctl">
-        <div class="ctl-head"><span class="ctl-label">Reverser</span><span class="ctl-value" id="rev-out">Fwd</span></div>
+        <div class="ctl-head"><span class="ctl-label">Reverser</span><div class="rev-led" id="rev-led" role="img" aria-label="Reverser: Forward"><span class="rl rev" data-rev="-1">REVERSE</span><span class="rl neu" data-rev="0">NEUTRAL</span><span class="rl fwd active" data-rev="1">FORWARD</span></div></div>
         <div class="seg rev-quad" id="reverser" role="group" aria-label="Reverser">
-          <button type="button" data-rev="-1" aria-pressed="false">Rev</button>
+          <button type="button" data-rev="-1" aria-pressed="false" title="Reverse">R</button>
           <button type="button" data-rev="0" aria-pressed="false" title="Neutral">N</button>
-          <button type="button" data-rev="1" class="active" aria-pressed="true">Fwd</button>
+          <button type="button" data-rev="1" class="active" aria-pressed="true" title="Forward">D</button>
         </div>
       </div>
       <div class="battery" id="battery-block" aria-label="Battery bank">
@@ -1753,6 +1827,11 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
           <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
           <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
           <span class="sw-label">Wet rail</span>
+        </button>
+        <button type="button" class="switch auto" id="sw-auto" aria-pressed="false" title="Autopilot &mdash; scenario driving assist" hidden>
+          <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
+          <span class="sw-bat" aria-hidden="true"><span class="sw-arm"></span><span class="sw-nut"></span></span>
+          <span class="sw-label">Autopilot</span>
         </button>
       </div>
     </div>
@@ -1895,8 +1974,11 @@ const mk = (tag, attrs, parent) => {
    ===================================================================== */
 const IDLE_RPM = 450, RATED_RPM = 1050;
 const RATED_HP = 2250, RATED_KW = 1680;
-const NOTCH_RPM = [450, 520, 600, 690, 780, 870, 940, 1000, 1050];
-const NOTCH_NAMES = ['Idle', 'Notch 1', 'Notch 2', 'Notch 3', 'Notch 4', 'Notch 5', 'Notch 6', 'Notch 7', 'Notch 8'];
+const NOTCH_RPM = [450, 520, 600, 690, 780, 870, 940, 1000, 1050, 1207.5];
+const NOTCH_NAMES = ['Idle', 'Notch 1', 'Notch 2', 'Notch 3', 'Notch 4', 'Notch 5', 'Notch 6', 'Notch 7', 'Notch 8', 'Overspeed'];
+const OS_MUL = 1.15; // hidden notch 9: 115% rpm / hp / rail kW / TE per running unit
+const DERATE = { coolOn: 95, coolFull: 112, coolOff: 93, oilOn: 110, oilFull: 130, oilOff: 108, rpmFloor: 600, powerFloor: 0.5, holdSev: 0.06, egtOn: 615, egtOff: 580, egtPower: 0.72 };
+const LOW_FUEL_L = 540; // 15% of a 3,600 L tank: cab low-fuel lamp
 const TE_START = 248000;        // N
 const LOCO_MASS = 90000;        // kg
 const TRACTION_EFF = 0.85;      // engine -> rail
@@ -2033,7 +2115,7 @@ const S = {
   fuelPress: 0, vdc: 0, busV: 0, transStage: 'S-P', transDipT: 0, brakeHeat: 0,
   dbT: 0, airDir: 0, runCutT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, flareT: -1, spoolRampT: 0, rpmOut: 0,
   batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest', crankRate: 1.0, crankTarget: 1.7,
-  scn: null, run: null, mu: false, briefing: false
+  scn: null, run: null, mu: false, briefing: false, autopilot: false
 };
 let toastTimer = null;
 let hintTimer = null;
@@ -3657,14 +3739,26 @@ function makeUnitState() {
     engine: 'off', crankT: 0, crankEff: 0, rpm: 0, rpmOut: 0, targetRpm: IDLE_RPM, crankRate: 1.0, crankTarget: SAMPLE.crankTime || 1.7,
     flareT: -1, spoolRampT: 0, needleRpm: 0, needleVel: 0,
     load: 0, engHP: 0, fuel: 3600, fuelRate: 0, boost: 0, coolant: S.ambientC + 8, oilTemp: S.ambientC + 8,
-    egt: S.ambientC + 20, oilPress: 0, thermal: 0, derate: false, engineHours: 0, crankDeg: 0, visTurbo: 0, visFan: 0, visAlt: 0,
+    egt: S.ambientC + 20, oilPress: 0, thermal: 0, derate: false, tempDerate: 0, tempLatch: false, egtDerate: false, pFactor: 1, notchMul: 1, engineHours: 0, crankDeg: 0, visTurbo: 0, visFan: 0, visAlt: 0,
     batt: false, fuelPump: false, genField: false, engRun: false,
     fuelPress: 0, vdc: 0, busV: 0, batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest',
     brownout: false, brownT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, runCutT: 0, alert: ''
   };
 }
+function tempDerateRaw(u) {
+  const cool = clamp((u.coolant - DERATE.coolOn) / (DERATE.coolFull - DERATE.coolOn), 0, 1);
+  const oil = clamp((u.oilTemp - DERATE.oilOn) / (DERATE.oilFull - DERATE.oilOn), 0, 1);
+  return Math.max(cool, oil);
+}
+function derateTargetRpm(u, base) {
+  const sev = clamp(u.tempDerate || 0, 0, 1);
+  const floor = DERATE.rpmFloor;
+  if (base <= floor) return base;
+  return base + (floor - base) * sev;
+}
 function stepUnit(u, dt, ambDelta) {
   const coldSev = effectiveCold(u);
+  u.notchMul = S.throttle === 9 ? OS_MUL : 1;
   const batEngine = u.engine;
   // ---- 64 V / 74 V DC auxiliary battery bank (per unit) ----
   if (batEngine === 'running') {
@@ -3767,7 +3861,7 @@ function stepUnit(u, dt, ambDelta) {
     } else if (!u.engRun) {
       if (u.runCutT > 0) {
         u.runCutT = Math.max(0, u.runCutT - dt);
-        u.targetRpm = NOTCH_RPM[S.throttle];
+        u.targetRpm = derateTargetRpm(u, NOTCH_RPM[S.throttle]);
         governorRpmStep(u, dt, u.targetRpm);
         if (u.runCutT === 0) { u.engine = 'stopping'; u.starving = false; u.starveT = 0; flashUnit(u, 'Engine run switch off \u2014 engine cut'); }
       } else { u.engine = 'stopping'; u.starving = false; u.starveT = 0; }
@@ -3789,7 +3883,7 @@ function stepUnit(u, dt, ambDelta) {
     } else {
       u.starving = false; u.starveT = 0;
       u.runCutT = 0;
-      u.targetRpm = S.db ? IDLE_RPM : NOTCH_RPM[S.throttle];
+      u.targetRpm = S.db ? IDLE_RPM : derateTargetRpm(u, NOTCH_RPM[S.throttle]);
       governorRpmStep(u, dt, u.targetRpm);
     }
   }
@@ -3838,7 +3932,7 @@ function stepUnit(u, dt, ambDelta) {
   // ---- fuel (per unit tank) ----
   if (running) {
     const fuelAmbMul = 1 + Math.abs(ambDelta) * 0.0015;
-    u.fuelRate = (30 + 375 * Math.pow(u.load, 1.3)) * fuelAmbMul;
+    u.fuelRate = (30 + 375 * Math.pow(u.load * u.notchMul, 1.3)) * fuelAmbMul;
     u.fuel = Math.max(0, u.fuel - u.fuelRate * dt / 3600);
     u.engineHours += dt / 3600;
     if (u.fuel <= 0) { u.fuel = 0; u.engine = 'stopping'; flashUnit(u, 'Out of fuel'); }
@@ -3852,43 +3946,62 @@ function stepUnit(u, dt, ambDelta) {
   const boostTau = 0.9 * clamp(1 - ambDelta * 0.002, 0.85, 1.12);
   const boostTarget = Math.min(1.98, (0.04 + 1.86 * u.load) * boostFactor);
   u.boost = running ? lag(u.boost, boostTarget, boostTau) : lag(u.boost, 0, 0.5 * clamp(1 + ambDelta * 0.003, 0.8, 1.2));
-  const hotLoad = u.load * (u.derate ? 0.78 : 1);
+  const osHeat = (u.notchMul - 1) / (OS_MUL - 1); // 0 at notches 0-8, 1 at notch 9
+  const hotLoad = u.load * u.notchMul * (0.35 + 0.65 * (u.pFactor || 1));
   if (running) {
-    u.thermal = clamp(u.thermal + (hotLoad >= 0.97 ? dt / 150 * heatFactor : -dt / 45 / heatFactor), 0, 1.25);
-    if (u.derate && S.throttle >= 8) u.thermal = Math.max(u.thermal, 0.64);
+    const heatRate = (dt / 150) * heatFactor * (1 + 0.75 * osHeat);
+    u.thermal = clamp(u.thermal + (hotLoad >= 0.97 ? heatRate : -dt / 45 / heatFactor), 0, 1.25);
   } else u.thermal = Math.max(0, u.thermal - dt / 40 / heatFactor);
   const rainCool = S.weather === 'rain' ? -4 : 0;
   const coolRunTau = 24 * clamp(1 - ambDelta * 0.0035, 0.82, 1.25);
   const coolRestTau = 80 * clamp(1 + ambDelta * 0.006, 0.65, 1.35);
   u.coolant = cooling ? lag(u.coolant, S.ambientC + 8, coolRestTau)
-    : lag(u.coolant, 74 + ambDelta * 0.6 + 18 * u.load + 16 * u.thermal + rainCool, coolRunTau);
+    : lag(u.coolant, 74 + ambDelta * 0.6 + 18 * u.load * u.notchMul + 16 * u.thermal + rainCool + 8 * osHeat, coolRunTau);
   const oilRunTau = 30 * clamp(1 - ambDelta * 0.0035, 0.82, 1.25);
   const oilRestTau = 90 * clamp(1 + ambDelta * 0.006, 0.65, 1.35);
   u.oilTemp = cooling ? lag(u.oilTemp, S.ambientC + 8, oilRestTau)
-    : lag(u.oilTemp, 70 + ambDelta * 0.55 + 20 * u.load, oilRunTau);
+    : lag(u.oilTemp, 70 + ambDelta * 0.55 + 20 * u.load * u.notchMul + 10 * u.thermal + 10 * osHeat, oilRunTau);
   const egtFactor = clamp(1 + ambDelta * 0.0014, 0.9, 1.06);
   const egtRunTau = 2.6 * clamp(1 - ambDelta * 0.002, 0.9, 1.12);
   const egtRestTau = 6 * clamp(1 + ambDelta * 0.004, 0.75, 1.25);
-  u.egt = running ? lag(u.egt, 180 + ambDelta * 0.55 + 380 * u.load * egtFactor + 65 * u.thermal, egtRunTau)
+  u.egt = running ? lag(u.egt, 180 + ambDelta * 0.55 + 380 * u.load * u.notchMul * egtFactor + 65 * u.thermal + 45 * osHeat, egtRunTau)
     : lag(u.egt, S.ambientC + 20, egtRestTau);
   const oilVisc = clamp(1 + (70 - u.oilTemp) * 0.0045, 0.84, 1.38);
-  if (running) u.oilPress = lag(u.oilPress, Math.min(760, (170 + 430 * u.load + (u.rpmOut / RATED_RPM) * 60) * oilVisc), 0.35);
+  if (running) u.oilPress = lag(u.oilPress, Math.min(760, (170 + 430 * Math.min(1, u.load * u.notchMul) + (u.rpmOut / RATED_RPM) * 60) * oilVisc), 0.35);
   else if (u.engine === 'cranking') u.oilPress = lag(u.oilPress, Math.min(300, (0.45 + 0.55 * clamp(u.rpm / RATED_RPM, 0, 1)) * 250 * oilVisc), 0.45);
   else u.oilPress = lag(u.oilPress, 0, 0.4);
+
+  // ---- smooth per-unit derate: coolant 95-112 C / oil 110-130 C, hard EGT protection at 615 C ----
   if (running) {
-    if (!u.derate && (u.coolant >= 99.5 || u.egt >= 615)) { u.derate = true; flashUnit(u, 'Engine derated \u2014 temperatures too high, ease off to cool'); }
-    else if (u.derate && S.throttle < 8 && u.coolant < 95 && u.egt < 580 && u.thermal < 0.62) { u.derate = false; flashUnit(u, 'Engine cooled \u2014 power restored'); }
-  } else if (u.derate) u.derate = false;
+    const sevRaw = tempDerateRaw(u);
+    if (sevRaw > 0.0001) u.tempLatch = true;
+    else if (u.tempLatch && u.coolant < DERATE.coolOff && u.oilTemp < DERATE.oilOff) u.tempLatch = false;
+    // Hysteresis: once latched, hold a small derate floor until cooled below the off thresholds.
+    const sevTarget = (u.tempLatch && sevRaw < DERATE.holdSev) ? DERATE.holdSev : sevRaw;
+    const tauSev = sevTarget > u.tempDerate ? 0.8 : 6.0;
+    u.tempDerate += (sevTarget - u.tempDerate) * (1 - Math.exp(-dt / tauSev));
+    if (!u.tempLatch && sevTarget <= 0 && u.tempDerate < 0.0005) u.tempDerate = 0;
+    if (!u.egtDerate && u.egt >= DERATE.egtOn) { u.egtDerate = true; flashUnit(u, 'Engine derated \u2014 exhaust temperature high, ease off'); }
+    else if (u.egtDerate && u.egt < DERATE.egtOff) { u.egtDerate = false; }
+  } else {
+    u.tempLatch = false; u.egtDerate = false;
+    u.tempDerate = Math.max(0, u.tempDerate - dt / 4);
+    if (u.tempDerate < 0.0005) u.tempDerate = 0;
+  }
+  const prevDerate = !!u.derate;
+  u.derate = !!(running && (u.tempLatch || u.egtDerate));
+  if (running && prevDerate && !u.derate) flashUnit(u, 'Engine cooled \u2014 power restored');
 
   // ---- per-unit engine HP + electrical aux/main generator + fuel rail pressure ----
   const airPowerFactor = clamp(1 + (20 - S.ambientC) * 0.0012, 0.94, 1.06);
-  const pScaleU = (u.derate ? 0.72 : 1) * airPowerFactor;
-  u.engHP = running ? RATED_HP * u.load * pScaleU : 0;
+  u.pFactor = Math.min(1 - (1 - DERATE.powerFloor) * clamp(u.tempDerate, 0, 1), u.egtDerate ? DERATE.egtPower : 1);
+  const pScaleU = u.pFactor * airPowerFactor;
+  u.engHP = running ? RATED_HP * u.load * u.notchMul * pScaleU : 0;
   const vdcTarget = !u.batt ? 0 : running ? 74 : u.engine === 'cranking' ? 54 : 64;
   u.vdc += (vdcTarget - u.vdc) * (1 - Math.exp(-dt / (running ? 1.6 : 0.16)));
   const avU = Math.abs(S.v);
   const rpmF = clamp(u.rpmOut / RATED_RPM, 0, 1), spdF = clamp(avU / 27.8, 0, 1);
-  const busTarget = (running && u.batt && u.genField) ? clamp((0.42 * rpmF + 0.58 * Math.sqrt(rpmF * spdF)) * 1200 * (u.derate ? 0.9 : 1), 0, 1200) : 0;
+  const busTarget = (running && u.batt && u.genField) ? clamp((0.42 * rpmF + 0.58 * Math.sqrt(rpmF * spdF)) * 1200 * (0.55 + 0.45 * u.pFactor), 0, 1200) : 0;
   u.busV += (busTarget - u.busV) * (1 - Math.exp(-dt / 0.28));
   const fpOn = u.batt && u.fuelPump;
   const fpTemp = (S.ambientC - 20) * (running ? 0.12 : 0.08);
@@ -3914,8 +4027,290 @@ function unitCoreLateAlert(u) {
   return '';
 }
 
+/* =====================================================================
+   SCENARIO AUTOPILOT (switchable driver assist, never uses notch 9)
+   ===================================================================== */
+const AUTO_PLAN_DECEL = 0.55;  // m/s^2 comfortable planning deceleration
+const AUTO_LIMIT_MARGIN = 0.7; // km/h below every speed limit
+const AUTO_YELLOW_MPS = 42.0 / 3.6; // pass yellow signals well under the 45 km/h threshold
+const autoCtl = { etaT: -10, cap: 30, notchT: -10, perf: new Map(), heatMode: 0 };
+
+function resetAutoCtl() {
+  autoCtl.etaT = -10; autoCtl.cap = 30; autoCtl.notchT = -10; autoCtl.perf = new Map(); autoCtl.heatMode = 0;
+}
+function autoOnlineUnits() {
+  return unitsAll().filter(u => u.engine === 'running' && u.batt && u.genField && !u.starving);
+}
+function autoFleetReady() {
+  const list = unitsAll();
+  return list.length > 0 && list.every(u => u.engine === 'running' && u.batt && u.genField && !u.starving);
+}
+function syncAutoControls() {
+  const on = !!S.autopilot;
+  const dis = (sel, v) => { const el = $(sel); if (el) el.disabled = v; };
+  dis('#throttle', on); dis('#thr-plus', on); dis('#thr-minus', on);
+  $$('#reverser button').forEach(b => { b.disabled = on; });
+  dis('#brake', on); dis('#brake-rel', on); dis('#brake-max', on); dis('#ind-brake', on);
+  dis('#sw-db', on); dis('#sw-sand', on);
+  ['#preset-idle', '#preset-cruise', '#preset-full'].forEach(sel => dis(sel, on));
+  const app = document.getElementById('app'); if (app) app.classList.toggle('auto-on', on);
+  const sw = $('#sw-auto'); if (sw) sw.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function setAutopilot(on, silent) {
+  on = !!on;
+  if (on && (!S.scn || !S.run || S.run.done || !S.run.started)) return false;
+  if (!!S.autopilot === on) { syncAutoControls(); return false; }
+  if (on && S.throttle === 9) setNotch(0, true); // autopilot never drives notch 9
+  S.autopilot = on;
+  if (on && S.run) S.run.autoUsed = true;
+  if (on) {
+    resetAutoCtl();
+    if (S.indBrake !== 0) setIndBrake(0, true);
+  }
+  syncAutoControls();
+  if (!silent) {
+    clickFx('toggle');
+    if (on) flash(autoFleetReady() ? 'Autopilot engaged \u2014 she has the train' : 'Autopilot armed \u2014 start all engines and set breakers');
+    else flash('Autopilot off \u2014 manual control restored');
+  }
+  return true;
+}
+function autoAllowedSpeed(d, cap, plan) {
+  const sc = S.scn, run = S.run;
+  if (!sc || !run) return 0;
+  const A = AUTO_PLAN_DECEL;
+  const reach = (vAt, dist) => Math.sqrt(Math.max(0, vAt * vAt + 2 * A * Math.max(0, dist)));
+  const li = limitInfo(d);
+  let v = Math.min(cap, Math.max(0, (li.now - AUTO_LIMIT_MARGIN) / 3.6));
+  for (const l of sc.limits) {
+    if (l[0] > d + 0.5) {
+      const vAt = Math.max(0, (l[2] - AUTO_LIMIT_MARGIN) / 3.6);
+      v = Math.min(v, reach(vAt, l[0] - d));
+    }
+  }
+  for (const sg of run.signals) {
+    if (sg.at <= d) continue;
+    if (sg.aspect === 'yellow') {
+      v = Math.min(v, reach(AUTO_YELLOW_MPS, sg.at - d));
+    } else if (sg.aspect === 'red') {
+      const clearKmh = sg.clearKmh || 25;
+      const vClear = Math.max(0, (clearKmh - 1.0) / 3.6);
+      const zoneStart = sg.at - 140;
+      if (d < zoneStart - 0.5) {
+        v = Math.min(v, reach(vClear, zoneStart - d));
+      } else if (!plan && d < sg.at - 1.0) {
+        // still red inside the clearing zone: hold clear speed, ready to stop short of the signal
+        v = Math.min(v, vClear);
+        v = Math.min(v, reach(0, sg.at - 3.0 - d));
+      }
+    }
+  }
+  v = Math.min(v, reach(0, sc.stopAt - d));
+  return Math.max(0, v);
+}
+function autoPerfMaxSpeed(gradePct) {
+  const online = autoOnlineUnits();
+  if (!online.length) return 0;
+  const airPF = clamp(1 + (20 - S.ambientC) * 0.0012, 0.94, 1.06);
+  let pSum = 0;
+  for (const u of online) pSum += (u.pFactor != null ? u.pFactor : 1);
+  const key = gradePct.toFixed(2) + '|' + online.length + '|' + pSum.toFixed(2) + '|' + (S.sand ? 1 : 0) + '|' + (S.wet ? 1 : 0);
+  if (autoCtl.perf && autoCtl.perf.has(key)) return autoCtl.perf.get(key);
+  let teCap = 0, railW = 0;
+  for (const u of online) {
+    const pS = (u.pFactor != null ? u.pFactor : 1) * airPF;
+    teCap += Math.min(TE_START * pS, TE_START);
+    railW += RATED_KW * pS * 1000 * TRACTION_EFF;
+  }
+  teCap = Math.min(teCap, maxAdhesion());
+  const mass = consistMass(), mt = mass / 1000, weight = mass * G;
+  const Fg = weight * gradePct / 100;
+  let lo = 0, hi = 75;
+  for (let k = 0; k < 18; k++) {
+    const v = (lo + hi) / 2;
+    const fav = Math.min(teCap, railW / Math.max(v, 1.4));
+    const freq = Fg + 15 * mt + 0.55 * mt * v + 0.08 * mt * v * v;
+    if (fav >= freq) lo = v; else hi = v;
+  }
+  if (autoCtl.perf) autoCtl.perf.set(key, lo);
+  return lo;
+}
+function autoProjectEta(capMps) {
+  const sc = S.scn; if (!sc) return 0;
+  const stopAt = sc.stopAt;
+  let d = S.dist, v = Math.max(0.2, Math.abs(S.v)), t = 0, guard = 0;
+  while (d < stopAt - 0.25 && guard++ < 4000) {
+    const seg = Math.min(10, stopAt - d);
+    const mid = d + seg / 2;
+    const vPerf = autoPerfMaxSpeed(gradeAt(mid));
+    const vAllow = Math.min(autoAllowedSpeed(mid, capMps, true), vPerf);
+    let v2;
+    if (vAllow > v) v2 = Math.min(vAllow, Math.sqrt(v * v + 2 * 0.3 * seg));
+    else v2 = Math.max(vAllow, Math.sqrt(Math.max(0, v * v - 2 * 0.55 * seg)));
+    const avg = Math.max(0.15, (v + v2) / 2);
+    t += seg / avg; d += seg; v = v2;
+  }
+  return t;
+}
+function autoSolvePaceCap() {
+  const sc = S.scn, run = S.run; if (!sc || !run) return 30;
+  const tNeed = sc.parTime - run.t;
+  if (tNeed <= 1.5) return 30;
+  const target = tNeed - 1.0;
+  const hiCap = 30;
+  if (autoProjectEta(hiCap) >= target) return hiCap;
+  const loCap = 1.5;
+  if (autoProjectEta(loCap) <= target) return loCap;
+  let lo = loCap, hi = hiCap;
+  for (let k = 0; k < 13; k++) {
+    const mid = (lo + hi) / 2;
+    if (autoProjectEta(mid) > target) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+function autoTractiveMax(notch, v) {
+  const online = autoOnlineUnits();
+  const airPF = clamp(1 + (20 - S.ambientC) * 0.0012, 0.94, 1.06);
+  const loadN = clamp((NOTCH_RPM[notch] - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1);
+  let sum = 0;
+  for (const u of online) {
+    const pS = (u.pFactor != null ? u.pFactor : 1) * airPF;
+    const cap = Math.min(TE_START * (0.45 + 0.55 * loadN) * pS, TE_START);
+    const railW = RATED_KW * loadN * pS * 1000 * TRACTION_EFF;
+    sum += Math.min(cap, railW / Math.max(v, 1.4));
+  }
+  return sum;
+}
+function autoBrakePctForForce(F, weight) {
+  if (F <= 0) return 0;
+  const w = weight * (1 - 0.45 * S.brakeFade);
+  const f80 = 0.11 * w * 0.8;
+  if (F <= f80) return (F / (0.11 * w)) * 100;
+  const f100 = 0.145 * w;
+  if (F >= f100) return 100;
+  return (0.8 + (F - f80) / (f100 - f80) * 0.2) * 100;
+}
+function autoApplyBrake(targetPct, dt) {
+  targetPct = clamp(Math.round(targetPct), 0, 100);
+  const prev = S.brake;
+  if (targetPct === prev) return;
+  if (targetPct > prev && Math.abs(S.v) < 0.2) { setBrake(targetPct, true); return; }
+  const maxD = (targetPct > prev ? 90 : 70) * dt;
+  let next = prev + clamp(targetPct - prev, -maxD, maxD);
+  next = clamp(Math.round(next), 0, 100);
+  if (next !== prev) setBrake(next, true);
+}
+function autopilotStep(dt) {
+  const sc = S.scn, run = S.run;
+  if (!sc || !run || run.done || !S.autopilot) return;
+  const vAct = Math.abs(S.v);
+
+  // Sander: wet rail always; dry rail only when the wheels have actually slipped
+  const wantSand = !!S.wet || S.slipT > 0;
+  if (wantSand !== !!S.sand) setSand(wantSand, true);
+
+  // Wait (brakes applied) until the player has started every engine and closed Gen Field
+  if (!autoFleetReady()) {
+    if (S.throttle !== 0) setNotch(0, true);
+    if (S.db) setDb(false, true);
+    autoApplyBrake(100, dt);
+    return;
+  }
+
+  // Reverser forward; only move the handle while stopped
+  if (S.reverser !== 1) {
+    if (vAct < 0.5) setReverser(1, true);
+    else {
+      if (S.throttle !== 0) setNotch(0, true);
+      autoApplyBrake(60, dt);
+      return;
+    }
+  }
+
+  // Thermal guard: keep coolant/oil/EGT under the derate onset by stepping back from notch 8
+  let hotMax = 0, coolMax = -99, egtMax = -99, oilMax = -99;
+  for (const u of unitsAll()) {
+    if (u.engine !== 'running') continue;
+    hotMax = Math.max(hotMax, u.thermal || 0);
+    coolMax = Math.max(coolMax, u.coolant);
+    egtMax = Math.max(egtMax, u.egt);
+    oilMax = Math.max(oilMax, u.oilTemp);
+  }
+  if (autoCtl.heatMode === 0) {
+    if (hotMax > 0.25 || coolMax > 92.8 || egtMax > 590 || oilMax > 105) autoCtl.heatMode = 1;
+  } else if (autoCtl.heatMode === 1) {
+    if (hotMax > 0.75 || coolMax > 94.2 || egtMax > 596 || oilMax > 108) autoCtl.heatMode = 2;
+    else if (hotMax < 0.05 && coolMax < 92.0 && egtMax < 584 && oilMax < 101) autoCtl.heatMode = 0;
+  } else {
+    if (hotMax < 0.25 && coolMax < 93.2 && egtMax < 590 && oilMax < 104) autoCtl.heatMode = 1;
+  }
+  const maxNotch = autoCtl.heatMode === 2 ? 6 : autoCtl.heatMode === 1 ? 7 : 8;
+
+  // Pace cap: solve cruise speed so the run arrives on par time
+  if (autoCtl.etaT < 0 || S.time - autoCtl.etaT > 0.6) {
+    autoCtl.etaT = S.time;
+    autoCtl.cap = autoSolvePaceCap();
+  }
+  const vTarget = autoAllowedSpeed(S.dist, autoCtl.cap, false);
+  const vLook = autoAllowedSpeed(S.dist + 1.5, autoCtl.cap, false);
+  const err = vTarget - vAct;
+  const mass = consistMass(), weight = mass * G, mt = mass / 1000;
+  const Fgrade = weight * (S.gradeNow / 100);
+  const Fdrag = 15 * mt + 0.55 * mt * vAct + 0.08 * mt * vAct * vAct;
+  const aFF = clamp(((vLook - vTarget) / 1.5) * vAct, -0.9, 0.5);
+  const aCmd = clamp(aFF + err * 0.6, -0.9, 0.5);
+  const FteReq = mass * aCmd + Fgrade + Fdrag;
+
+  if (vAct < 0.05 && vTarget < 0.08) {
+    // Standing at the board (or held at a red): hold with grade-aware brake
+    if (S.throttle !== 0) setNotch(0, true);
+    if (S.db) setDb(false, true);
+    const holdPct = clamp(autoBrakePctForForce(Math.max(0, Fgrade) * 1.25 + 2500, weight) + 12, 20, 100);
+    autoApplyBrake(holdPct, dt);
+    return;
+  }
+
+  const li = limitInfo(S.dist);
+  const urgencyBrake = vAct * 3.6 > li.now + 1.0;
+  if (FteReq > 0 && !urgencyBrake) {
+    // Traction: release brakes / DB and pick the lowest sufficient notch (never 9)
+    if (S.db) setDb(false, true);
+    autoApplyBrake(0, dt);
+    const cur = S.throttle === 9 ? 0 : S.throttle;
+    if (cur > maxNotch) { setNotch(maxNotch, true); autoCtl.notchT = S.time; }
+    else if (S.time - autoCtl.notchT > 0.3) {
+      let want = 0;
+      for (let n = 1; n <= maxNotch; n++) {
+        if (autoTractiveMax(n, vAct) >= FteReq * 1.12) { want = n; break; }
+        if (n === maxNotch) want = maxNotch;
+      }
+      if (want !== cur) {
+        if (want > cur) { setNotch(want, true); autoCtl.notchT = S.time; }
+        else if (want === 0) { setNotch(0, true); autoCtl.notchT = S.time; }
+        else if (autoTractiveMax(want, vAct) >= FteReq * 1.18) { setNotch(want, true); autoCtl.notchT = S.time; }
+      }
+    }
+  } else {
+    // Braking: throttle off, dynamic brake first above walking pace, train brake for the balance
+    if (S.throttle !== 0) setNotch(0, true);
+    const FbrNeed = Math.max(0, -FteReq);
+    const dbN = unitsAll().filter(u => u.engine === 'running' && u.batt).length;
+    const canDb = vAct > 1.6 && dbN > 0;
+    const wantDb = canDb && (FbrNeed > 5000 || S.db);
+    if (wantDb && !S.db) setDb(true, true);
+    if (!wantDb && S.db) setDb(false, true);
+    let Fdb = 0;
+    if (S.db && dbN > 0) {
+      const ramp = clamp((S.dbT - 0.8) / 0.25, 0, 1);
+      Fdb = Math.min(123600 * dbN, 1050000 * dbN / Math.max(vAct, 1.2), maxAdhesion()) * clamp((vAct - 0.5) / 1.8, 0, 1) * ramp;
+    }
+    autoApplyBrake(autoBrakePctForForce(Math.max(0, FbrNeed - Fdb), weight), dt);
+  }
+}
+
 function step(dt) {
   S.time += dt;
+  if (S.scn && S.run && S.run.started && !S.run.done && S.autopilot) autopilotStep(dt);
   const ambDelta = S.ambientC - 20;
   const list = unitsAll();
   let anyRunning = false, totalHP = 0;
@@ -3937,9 +4332,10 @@ function step(dt) {
   const online = list.filter(u => u.engine === 'running' && !u.starving && u.batt && u.genField);
   let powerKW = 0, teCap = 0;
   for (const u of online) {
-    const pS = (u.derate ? 0.72 : 1) * airPowerFactor;
-    powerKW += RATED_KW * u.load * pS;
-    teCap += Math.min(TE_START * (0.45 + 0.55 * u.load) * pS, TE_START);
+    const nM = u.notchMul || 1;
+    const pS = (u.pFactor != null ? u.pFactor : 1) * airPowerFactor;
+    powerKW += RATED_KW * u.load * nM * pS;
+    teCap += Math.min(TE_START * (0.45 + 0.55 * u.load) * nM * pS, TE_START * nM);
   }
   const tractionOn = online.length > 0 && !S.db && S.reverser !== 0 && S.throttle > 0;
   if (tractionOn) {
@@ -4018,7 +4414,11 @@ function step(dt) {
   }
   if (v !== 0 && Math.sign(nv) !== Math.sign(v) && Math.abs(nv) < 0.25) nv = 0;
   if (Math.abs(nv) > 0.02 && S.reverser === 0 && av < 0.4 && (S.brakeActual > 0.05 || S.indBrakeActual > 0.05)) nv = 0;
-  nv = clamp(nv, -44.5, 44.5);
+  const SPD_CAP = 44.5; // 160 km/h; removed completely in notch 9, never snaps a train already above it
+  if (S.throttle !== 9) {
+    if (Math.abs(v) <= SPD_CAP) nv = clamp(nv, -SPD_CAP, SPD_CAP);
+    else if (Math.abs(nv) > Math.abs(v)) nv = Math.sign(nv) * Math.abs(v); // above the cap: no further acceleration, let drag/brakes slow it
+  }
   S.v = nv;
   S.dist += nv * dt;
   S.powerKW = te * v / 1000 > 0 ? te * v / 1000 : 0;
@@ -4046,11 +4446,11 @@ function step(dt) {
   const liAlert = S.scn ? limitInfo(S.dist) : null;
   let alert = '';
   if (S.slipT > 0 && tractionOn) alert = 'Wheel slip \u2014 ease off or sand the rail';
+  else if (!S.scn && anyRunning && av > 36.5) alert = 'Overspeed \u2014 ease off the throttle';
   else if (early) alert = early;
   else if (S.brakeFade > 0.45) alert = 'Brake fade \u2014 use the dynamic brake';
   else if (anyRunning && S.reservoir < 12) alert = 'Main reservoir low \u2014 recharge';
   else if (liAlert && anyRunning && vKmhAlert > liAlert.now + 2.5) alert = 'Overspeed \u2014 limit ' + liAlert.now + ' km/h';
-  else if (!S.scn && anyRunning && av > 36.5) alert = 'Overspeed \u2014 ease off the throttle';
   else if (late) alert = late;
   else if (other) {
     const oa = unitCoreEarlyAlert(other, other.engine === 'running') || unitCoreLateAlert(other);
@@ -4071,34 +4471,52 @@ function flash(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
+function syncThrottleUI() {
+  const n = S.throttle;
+  const slider = $('#throttle'); if (slider) slider.value = String(Math.min(n, 8));
+  const no = $('#notch-out');
+  if (no) no.textContent = n === 0 ? 'Notch 0 \u00b7 idle' : n === 9 ? 'Overspeed \u00b7 115%' : n === 8 ? 'Notch 8 \u00b7 full' : 'Notch ' + n;
+  const normal = $('#throttle-normal'), os = $('#throttle-overspeed');
+  if (normal) normal.hidden = n === 9;
+  if (os) os.hidden = n !== 9;
+  const app = document.getElementById('app'); if (app) app.classList.toggle('overspeed-on', n === 9);
+}
 function setNotch(n, silent) {
-  n = clamp(Math.round(n), 0, 8);
+  n = clamp(Math.round(n), 0, 9);
   const prev = S.throttle;
+  if (S.autopilot && n !== 9 && !silent) { flash('Autopilot active \u2014 switch it off to take control'); return; }
   if (n > 0 && S.db) {
-    if (!silent) flash('Dynamic brake active — throttle interlocked');
+    if (!silent) flash('Dynamic brake active \u2014 throttle interlocked');
     n = 0;
   }
   if (n > 0 && !anyEngineRunning()) {
     const anyCrank = unitsAll().some(u => u.engine === 'cranking');
-    if (!silent) flash(anyCrank ? 'Engine cranking — wait for it to catch' : 'Engine stopped — start engine first');
+    if (!silent) flash(anyCrank ? 'Engine cranking \u2014 wait for it to catch' : (n === 9 ? 'Overspeed needs a running engine' : 'Engine stopped \u2014 start engine first'));
     n = 0;
   }
+  if (n === 9 && S.autopilot) {
+    S.autopilot = false;
+    if (S.run && !S.run.done) S.run.autoUsed = true;
+    syncAutoControls();
+    if (!silent) flash('Notch 9 overspeed \u2014 autopilot disengaged');
+  }
   S.throttle = n;
-  $('#throttle').value = String(n);
-  $('#notch-out').textContent = n === 0 ? 'Notch 0 \u00b7 idle' : n === 8 ? 'Notch 8 \u00b7 full' : 'Notch ' + n;
+  syncThrottleUI();
   if (!silent && n !== prev) clickFx('notch');
 }
 function setBrake(v, silent) {
+  if (S.autopilot && !silent) { flash('Autopilot active \u2014 switch it off to take control'); return; }
   const prev = S.brake;
   const nv = clamp(Math.round(v), 0, 100);
   S.brake = nv;
   $('#brake').value = String(nv);
   // a sudden heavy brake application while moving is a jolt (costs smoothness in scenarios)
   if (!silent && S.run && !S.run.done && nv - prev >= 55 && Math.abs(S.v) > 3 && S.time - S.run.lastJoltT > 1.6) {
-    S.run.jolts++; S.run.lastJoltT = S.time; flash('Hard brake application — jolt');
+    S.run.jolts++; S.run.lastJoltT = S.time; flash('Hard brake application \u2014 jolt');
   }
 }
 function setIndBrake(v, silent) {
+  if (S.autopilot && !silent) { flash('Autopilot active \u2014 switch it off to take control'); return; }
   const prev = S.indBrake;
   const nv = clamp(Math.round(v), 0, 100);
   S.indBrake = nv;
@@ -4106,18 +4524,45 @@ function setIndBrake(v, silent) {
   const out = $('#ind-out'); if (out) out.textContent = nv <= 0 ? 'Release' : nv >= 100 ? 'Full' : nv + '%';
   if (!silent && nv !== prev) clickFx('toggle');
 }
+function setDb(on, silent) {
+  on = !!on;
+  if (S.autopilot && !silent) { flash('Autopilot active \u2014 switch it off to take control'); return false; }
+  if (on && (!unitsAll().some(x => x.engine === 'running') || !unitsAll().some(x => x.batt))) {
+    if (!silent) flash('Dynamic brake needs a running engine');
+    return false;
+  }
+  if (!!S.db === on) return false;
+  S.db = on; S.dbT = 0;
+  const b = $('#sw-db'); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) { if (S.throttle > 0) setNotch(0, true); playClunk(0.8); }
+  else playClunk(0.04);
+  return true;
+}
+function setSand(on, silent) {
+  on = !!on;
+  if (S.autopilot && !silent) { flash('Autopilot active \u2014 switch it off to take control'); return false; }
+  if (!!S.sand === on) return false;
+  S.sand = on;
+  const b = $('#sw-sand'); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  return true;
+}
 function setGrade(g) {
   if (S.scn) return;
   S.grade = clamp(Math.round(g * 10) / 10, -1.5, 2.5);
   S.gradeNow = S.grade;
   $('#grade').value = String(S.grade);
 }
+function syncReverserUI(r) {
+  $$('#reverser button').forEach(b => { const on = Number(b.dataset.rev) === r; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  $$('#rev-led .rl').forEach(el => el.classList.toggle('active', Number(el.dataset.rev) === r));
+  const led = $('#rev-led'); if (led) led.setAttribute('aria-label', 'Reverser: ' + (r > 0 ? 'Forward' : r < 0 ? 'Reverse' : 'Neutral'));
+}
 function setReverser(r, silent) {
+  if (S.autopilot && !silent) { flash('Autopilot active — switch it off to take control'); return; }
   const prev = S.reverser;
   if (!silent && r !== 0 && prev !== 0 && r !== prev && Math.abs(S.v) * 3.6 > 2) { flash('Stop before reversing'); return; }
   S.reverser = r;
-  $$('#reverser button').forEach(b => { const on = Number(b.dataset.rev) === r; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  $('#rev-out').textContent = r > 0 ? 'Fwd' : r < 0 ? 'Rev' : 'Neutral';
+  syncReverserUI(r);
   if (!silent && r !== prev) clickFx('notch');
 }
 function setConsist(k, silent) {
@@ -4443,6 +4888,21 @@ function saveBest(id, score, grade) {
   }
   return false;
 }
+function autoTotal() {
+  const v = Number(bestScores().autopilotTotal);
+  return isFinite(v) && v > 0 ? Math.round(v) : 0;
+}
+function addAutoScore(pts) {
+  const b = bestScores();
+  b.autopilotTotal = autoTotal() + Math.max(0, Math.round(pts));
+  try { localStorage.setItem(LS_KEY, JSON.stringify(b)); } catch (e) {}
+  updateAutoScoreUI();
+  return b.autopilotTotal;
+}
+function updateAutoScoreUI() {
+  const el = $('#auto-score-val'); if (el) el.textContent = fmt(autoTotal());
+  const box = $('#auto-score'); if (box) box.setAttribute('aria-label', 'Autopilot total score: ' + autoTotal() + ' points');
+}
 function baseGrade(score) { return score >= 95 ? 'S' : score >= 85 ? 'A' : score >= 72 ? 'B' : score >= 58 ? 'C' : 'D'; }
 function scnGrade(score) { return baseGrade(score); }
 function scnStars(score, grade) { if (grade === 'S') return 3; return score >= 72 ? 2 : 1; }
@@ -4474,9 +4934,9 @@ function syncConsistUI() {
 }
 function resetBaseState(consist, wet, grade) {
   Object.assign(S, {
-    engine: 'off', crankT: 0, rpm: 0, targetRpm: IDLE_RPM, throttle: 0, reverser: 1, selUnit: 'A',
+    engine: 'off', crankT: 0, rpm: 0, targetRpm: IDLE_RPM, throttle: 0, reverser: 1, selUnit: 'A', autopilot: false,
     db: false, dbT: 0, sand: false, wet: wet, brake: 0, brakeActual: 0, brakePipe: 90, indBrake: 0, indBrakeActual: 0, reservoir: 100,
-    brakeFade: 0, brakeHeat: 0, thermal: 0, derate: false, consist: consist, grade: grade, gradeNow: grade,
+    brakeFade: 0, brakeHeat: 0, thermal: 0, derate: false, tempDerate: 0, tempLatch: false, egtDerate: false, pFactor: 1, notchMul: 1, consist: consist, grade: grade, gradeNow: grade,
     v: 0, dist: 0, fuel: 3600, boost: 0, coolant: S.ambientC + 8, oilTemp: S.ambientC + 8, egt: S.ambientC + 20, oilPress: 0,
     fuelRate: 0, load: 0, teDemand: 0, te: 0, powerKW: 0, railKW: 0, engHP: 0, totalEngHP: 0, slipT: 0, alert: '',
     crankDeg: 0, time: 0, engineHours: 0, visTurbo: 0, visFan: 0, visAlt: 0, needleRpm: 0, needleVel: 0,
@@ -4496,16 +4956,23 @@ function resetBaseState(consist, wet, grade) {
   $('#sw-wet').setAttribute('aria-pressed', wet ? 'true' : 'false');
   syncConsistUI();
   syncAuxUI();
+  syncAutoControls();
+  resetAutoCtl();
   if (actx) resetAudioVoices(actx.currentTime);
 }
 function applyScenarioControls() {
   const locked = !!S.scn;
   $$('#consist button').forEach(b => { b.disabled = locked; });
   $('#grade').disabled = locked; $('#grade-flat').disabled = locked;
-  $('#sw-wet').disabled = locked;
+  const wetSw = $('#sw-wet'), autoSw = $('#sw-auto');
+  if (wetSw) { wetSw.disabled = locked; wetSw.hidden = locked; }
+  if (autoSw) { autoSw.hidden = !locked; autoSw.disabled = false; }
   const muBtn = $('#mu-toggle'); if (muBtn) muBtn.disabled = locked;
   $('#world-ctl').hidden = locked;
   $('#route-strip').hidden = !locked;
+  const scEl = $('#auto-score'); if (scEl) scEl.hidden = !locked;
+  updateAutoScoreUI();
+  syncAutoControls();
 }
 function hideDebrief() { $('#debrief').hidden = true; }
 function safetyBreakdown(run) {
@@ -4574,6 +5041,18 @@ function showDebrief(ok, reason) {
     const lead = document.createElement('b'); lead.textContent = 'Run failed';
     leakEl.textContent = ''; leakEl.appendChild(lead);
     leakEl.appendChild(document.createTextNode(' \u2014 fix the cause above, then retry the run.'));
+  }
+  const autoEl = $('#db-auto');
+  if (autoEl) {
+    const ar = run.autoResult;
+    if (!ar) autoEl.hidden = true;
+    else {
+      autoEl.hidden = false;
+      autoEl.className = 'db-note' + (ar.earned > 0 ? ' auto' : '');
+      autoEl.textContent = ar.earned > 0
+        ? 'Autopilot ride complete \u2014 +' + ar.earned + ' points \u00b7 Total ' + autoTotal()
+        : (ok ? 'Autopilot disengaged before the stop \u2014 +0 points' : 'Autopilot ride failed \u2014 +0 points');
+    }
   }
   const best = bestScores()[sc.id];
   $('#db-best').textContent = best ? ('Scenario best: ' + best.grade + ' \u00b7 ' + best.score) : 'No previous best';
@@ -4655,6 +5134,7 @@ function startScenario(id, opts) {
     t: 0, startFuel: totalFuel(), slipT: 0, overT: 0, overStreak: 0, jolts: 0, yellowPass: 0,
     hotT: 0, fadeT: 0, derateT: 0, derated: false, fadeAlert: false, stoppedT: 0,
     done: false, failed: false, reason: '', lastJoltT: -10, started: false,
+    autoUsed: false, autoResult: null,
     signals: sc.signals.map(s => ({ at: s.at, base: s.aspect, aspect: s.aspect, clearKmh: s.clearKmh || 0 })),
     hints: [{ at: sc.stopAt - 350, msg: sc.stopName + ' ahead \u2014 stop zone \u00b1' + sc.zone + ' m' }, { at: sc.stopAt - 85, msg: 'Stop zone \u00b1' + sc.zone + ' m' }],
     hintIdx: 0, result: null
@@ -4675,6 +5155,8 @@ function startScenario(id, opts) {
 function failScenario(reason) {
   const run = S.run; if (!run || run.done) return;
   run.done = true; run.failed = true; run.reason = reason;
+  if (S.autopilot || run.autoUsed) run.autoResult = { earned: 0, failed: true, total: autoTotal() };
+  if (S.autopilot) { S.autopilot = false; syncAutoControls(); }
   clickFx('toggle');
   showDebrief(false, reason);
 }
@@ -4701,6 +5183,10 @@ function completeScenario() {
   const grade = capped ? 'A' : base;
   saveBest(sc.id, total, grade);
   run.result = { err, stopScore, schedScore, fuelScore, safetyScore, total, grade, base, capped, caps, burned, dt };
+  let earned = 0;
+  if (S.autopilot) { earned = 10; addAutoScore(earned); }
+  if (earned > 0 || run.autoUsed) run.autoResult = { earned, failed: false, total: autoTotal() };
+  if (S.autopilot) { S.autopilot = false; syncAutoControls(); }
   clickFx('toggle');
   showDebrief(true);
 }
@@ -5067,6 +5553,7 @@ $('#btn-pause').addEventListener('click', () => setPaused(!S.paused));
 $('#throttle').addEventListener('input', e => setNotch(Number(e.target.value)));
 $('#thr-minus').addEventListener('click', () => setNotch(S.throttle - 1));
 $('#thr-plus').addEventListener('click', () => setNotch(S.throttle + 1));
+$('#throttle-notch8').addEventListener('click', () => setNotch(8));
 $$('#reverser button').forEach(b => b.addEventListener('click', () => setReverser(Number(b.dataset.rev))));
 $$('#consist button').forEach(b => b.addEventListener('click', () => setConsist(b.dataset.consist)));
 $('#brake').addEventListener('input', e => setBrake(Number(e.target.value)));
@@ -5095,16 +5582,9 @@ $('#temp-slider').addEventListener('input', e => {
   if (out) { out.textContent = tC + ' \u00b0C'; out.className = 'wc-temp-out' + (tC <= 0 ? ' cold' : tC >= 30 ? ' hot' : ''); }
   applyTemperatureTint();
 });
-$('#sw-db').addEventListener('click', () => {
-  if ($('#sw-db').getAttribute('aria-pressed') !== 'true' && (!unitsAll().some(x => x.engine === 'running') || !unitsAll().some(x => x.batt))) { flash('Dynamic brake needs a running engine'); return; }
-  setToggle('#sw-db', on => {
-    S.db = on; S.dbT = 0;
-    if (on) { if (S.throttle > 0) setNotch(0, true); playClunk(0.8); }
-    else playClunk(0.04);
-  });
-  clickFx('toggle');
-});
-$('#sw-sand').addEventListener('click', () => { setToggle('#sw-sand', on => { S.sand = on; }); clickFx('toggle'); });
+$('#sw-db').addEventListener('click', () => { if (setDb($('#sw-db').getAttribute('aria-pressed') !== 'true')) clickFx('toggle'); });
+$('#sw-sand').addEventListener('click', () => { if (setSand($('#sw-sand').getAttribute('aria-pressed') !== 'true')) clickFx('toggle'); });
+$('#sw-auto').addEventListener('click', () => { setAutopilot(!S.autopilot); });
 $('#sw-wet').addEventListener('click', () => { if (S.scn) return; setToggle('#sw-wet', on => { S.wet = on; }); clickFx('toggle'); });
 $('#sw-batt').addEventListener('click', () => setCabSwitch('batt', !activeUnit().batt));
 $('#sw-fuel').addEventListener('click', () => setCabSwitch('fuel', !activeUnit().fuelPump));
@@ -5202,6 +5682,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.repeat) return;
   if (k >= '0' && k <= '8') { e.preventDefault(); setNotch(Number(k)); }
+  else if (k === '9') { e.preventDefault(); setNotch(9); }
   else if (k === 'ArrowUp') { e.preventDefault(); setNotch(S.throttle + 1); }
   else if (k === 'ArrowDown') { e.preventDefault(); setNotch(S.throttle - 1); }
   else if (k === ' ') { e.preventDefault(); $('#sw-db').click(); }
@@ -5244,6 +5725,7 @@ const ui = {
   bpVrpm: $('#bp-v-rpm'), bpVte: $('#bp-v-te'), bpVbp: $('#bp-v-bp'), bpVfuel: $('#bp-v-fuel'), bpVtank: $('#bp-v-tank'),
   sleepers: $('#sleepersRect'),
   lampSlip: $('#lamp-slip'), lampHot: $('#lamp-hot'), lampDerate: $('#lamp-derate'), lampFade: $('#lamp-fade'), lampAir: $('#lamp-air'), lampDb: $('#lamp-db'),
+  lampHigh: $('#lamp-highspeed'), lampOver: $('#lamp-overspeed'), lampFuel: $('#lamp-fuel'), lampUnder: $('#lamp-undervolt'), revLed: $('#rev-led'),
   quadThr: $('#throttle-quad'), quadBrake: $('#brake-quad'), quadGrade: $('#grade-quad'), quadInd: $('#ind-quad'),
   vdcOut: $('#vdc-out'), gt601Out: $('#gt601-out'), transOut: $('#trans-out'), primeOut: $('#prime-out'), primeRow: $('#prime-row'),
   batRead: $('#bat-readout'), batCursor: $('#bat-cursor'), batSocOut: $('#bat-soc-out'), batSocFill: $('#bat-soc-fill'), capTitle: $('#cap-title'), batTitle: $('#bat-title'), tempOut: $('#temp-out'),
@@ -5587,13 +6069,20 @@ function render(dt) {
   ui.miniEgt.classList.toggle('warm', U.egt > 550 && U.egt <= 598);
 
   // incandescent annunciator lamps (unit-specific engine lamps from selected unit; shared brake/air/slip lamps global)
+  const lampLi = S.scn ? limitInfo(S.dist) : null;
+  const overLimitLamp = !!(lampLi && anyRunning && kmh > lampLi.now + 2.5);
+  const freeOverLamp = !S.scn && anyRunning && av > 36.5;
   const lampOn = {
     slip: U.batt && S.slipT > 0 && anyRunning && S.throttle > 0 && !S.db,
     hot: U.batt && running && (U.coolant > 97.5 || U.egt > 598),
     derate: U.batt && !!U.derate,
     fade: anyBatt && S.brakeFade > 0.45,
     air: anyBatt && S.reservoir < (anyRunning ? 15 : 5),
-    db: anyBatt && !!S.db
+    db: anyBatt && !!S.db,
+    highspeed: anyBatt && kmh > 120,
+    overspeed: anyBatt && (S.throttle === 9 || overLimitLamp || freeOverLamp),
+    fuel: U.batt && U.fuel <= LOW_FUEL_L,
+    undervolt: U.batt && (U.batV < 48.0 || U.batOcV < 48.0)
   };
   ui.lampSlip.classList.toggle('lit', lampOn.slip);
   ui.lampHot.classList.toggle('lit', lampOn.hot);
@@ -5601,6 +6090,10 @@ function render(dt) {
   ui.lampFade.classList.toggle('lit', lampOn.fade);
   ui.lampAir.classList.toggle('lit', lampOn.air);
   ui.lampDb.classList.toggle('lit', lampOn.db);
+  ui.lampHigh.classList.toggle('lit', lampOn.highspeed);
+  ui.lampOver.classList.toggle('lit', lampOn.overspeed);
+  ui.lampFuel.classList.toggle('lit', lampOn.fuel);
+  ui.lampUnder.classList.toggle('lit', lampOn.undervolt);
 
   // quiet engraved mode status (selected unit + shared drivetrain state)
   let mode = 'Off', modeCls = '';
@@ -5611,6 +6104,7 @@ function render(dt) {
     if (U.runCutT > 0) { mode = 'Eng cut'; modeCls = 'bad'; }
     else if (U.starving) { mode = 'Starved'; modeCls = 'bad'; }
     else if (S.slipT > 0) { mode = 'Slipping'; modeCls = 'bad'; }
+    else if (S.throttle === 9) { mode = 'Overspeed'; modeCls = 'bad'; }
     else if (U.derate) { mode = 'Derated'; modeCls = 'warn'; }
     else if (S.db) { mode = 'Dynamic brake'; modeCls = 'good'; }
     else if (!U.genField) { mode = S.throttle > 0 ? 'Unloaded' : 'Gen field off'; modeCls = 'warn'; }
@@ -5628,7 +6122,8 @@ function render(dt) {
 
   // ---------------- deck ----------------
   const brakeIdx = S.brake <= 10 ? 0 : S.brake <= 35 ? 1 : S.brake <= 65 ? 2 : S.brake <= 94 ? 3 : 4;
-  syncQuad('thr', ui.quadThr, S.throttle / 8, S.throttle);
+  const thrShown = S.throttle === 9 ? 8 : S.throttle;
+  syncQuad('thr', ui.quadThr, thrShown / 8, thrShown);
   syncQuad('brake', ui.quadBrake, S.brake / 100, brakeIdx);
   syncQuad('grade', ui.quadGrade, (S.gradeNow + 1.5) / 4);
   syncQuad('ind', ui.quadInd, S.indBrake / 100, S.indBrake <= 12 ? 0 : S.indBrake <= 62 ? 1 : 2);
@@ -5724,6 +6219,11 @@ function render(dt) {
           : 'Idle at ' + Math.round(idleTargetRpm(U)) + ' rpm. Drag and grade are slowing the train.';
         stateCls = 'running';
       } else { stateName = 'Idle'; stateDesc = '7FDL-8 idling at ' + Math.round(idleTargetRpm(U)) + ' rpm. Notch up or press CRUISE.'; stateCls = ''; }
+    } else if (S.throttle === 9) {
+      const onlineN = list.filter(x => x.engine === 'running' && !x.starving && x.batt && x.genField).length;
+      stateName = 'Overspeed';
+      stateDesc = 'Notch 9: ' + (onlineN >= 2 ? '5,175 hp at 1207.5 rpm, 570.4 kN max' : '2,587.5 hp at 1207.5 rpm, 285.2 kN max') + ' starting effort. ' + (U.derate ? 'Engine derating \u2014 ease off.' : 'Heat is building fast.');
+      stateCls = 'bad';
     } else if (S.throttle === 8) {
       const onlineN = list.filter(x => x.engine === 'running' && !x.starving && x.batt && x.genField).length;
       stateName = 'Full power';
@@ -5796,7 +6296,7 @@ render(0);
 setPaused(false);
 
 // console/test hook — only exposed with ?debug=1 in the URL
-if (location.search.includes('debug=1')) window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario, beginRun, resetSim, setMu, setSelectedUnit, activeUnit, unitsAll, totalFuel, totalFuelRate, applyMix, startEngine, stopEngine, setCabSwitch, syncAuxUI, hornStart, hornStop, playClunk, initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt, routeObjs, SCENARIOS, CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile };
+if (location.search.includes('debug=1')) window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario, beginRun, resetSim, setMu, setSelectedUnit, activeUnit, unitsAll, totalFuel, totalFuelRate, applyMix, startEngine, stopEngine, setCabSwitch, syncAuxUI, hornStart, hornStop, playClunk, initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt, routeObjs, SCENARIOS, CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile, setDb, setSand, setAutopilot, autoTotal, addAutoScore, autoCtl, autoAllowedSpeed, autoProjectEta, autoFleetReady, autoSolvePaceCap, setBrake, setIndBrake, syncAutoControls, syncThrottleUI, applyScenarioControls };
 
 const FIXED = 1 / 120;
 let last = performance.now(), acc = 0;

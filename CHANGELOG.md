@@ -2,6 +2,28 @@
 
 All notable changes to Locomotive-Manuela are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-23
+
+### Added
+- **Smooth dynamic temperature derate (per unit)**: power ramps linearly from 100% at 95 °C coolant / 110 °C oil down to a 50% floor at 112 °C / 130 °C, while the RPM ceiling slides from the selected notch target toward 600 rpm and caps every notch including 9. Fast onset and slow recovery are smoothed, a small hysteresis hold keeps the derate latched until both coolant and oil cool below 93 °C / 108 °C, and the hard EGT protection at 615 °C (0.72 power factor, clears below 580 °C) is retained. Overheat never shuts the engine down.
+- **Hidden 9th Overspeed notch**: press `9` with a running engine and dynamic brake off to unlock Notch 9 — 115% per running unit (1207.5 rpm, 2,587.5 hp, 1,932 kW, 285.2 kN TE cap). The 160 km/h speed clamp is removed entirely in Notch 9, heat builds rapidly into the dynamic derate, and `0`–`8` returns to normal. The throttle section is replaced by a red **OVERSPEED** display plus a gold **NOTCH 8** button; keymap updated. In scenarios Notch 9 disengages Autopilot automatically.
+- **Scenario Autopilot**: a green rocker switch replaces Wet rail in scenarios. The player still starts every engine and closes Batt / Fuel Pump / Gen Field / Eng Run; Autopilot then drives throttle, reverser, train brake, DB, sander, speed limits, signals and the station stop, locking driving controls while active and restoring manual control when switched off. Each successful Autopilot ride adds **+10** to a persistent total shown top-right in scenarios (replacing the Free-run Time / Weather / Temp controls); failures add 0. Progress is stored as `autopilotTotal` inside the existing `cc206.best.v1` key, and the debrief reports the ride result.
+- **Warning LED symbols**: the annunciator strip is now a 5×2 grid of 10 lamps, adding **High speed**, **Overspeed**, **Fuel** and **Undervoltage** (Overspeed also lights whenever Notch 9 is active).
+- **Reverser UI**: buttons relabelled **R / N / D**, with a compact LED bar in the Reverser header showing REVERSE (orange), NEUTRAL (green) and FORWARD (white).
+- **2× CC 206 multiple-unit operation** (included in 1.1.1): independent per-unit engines, batteries, fuel tanks, breakers, temperatures/derate and audio voices; A/B cab tabs and a both-unit strip; dual cutaway engines; dual blueprint locos with live A/B data plates; independent 115% output and heat per running unit in Notch 9. MU mode starts both units cold in Scenario 5.
+
+### Changed
+- **Drive column renamed Throttle**; throttle controls now swap between the normal 0–8 quadrant and the Notch 9 OVERSPEED display + gold NOTCH 8 button. Preset throttle buttons and driving controls are disabled and greyed while Autopilot is active.
+- **Scenario top-right HUD**: Free-run Time / Weather / Temp controls are hidden in scenarios (fixed 20 °C); the Autopilot total panel and route strip sit below each other (desktop and narrow layout), with the narrow route strip placed clear of the power pill.
+- **Cranking documentation corrected**: cranking progress is kept when Fuel Pump is switched on mid-crank; ignition needs both accumulated crank time and rail fuel pressure (≥300 units / ~3.0 bar). The older 1.1.0 notes claiming a fresh crank attempt were stale.
+- **Release packaging**: v1.1.1 publishes the single-file `index.html` directly as a GitHub Release asset (featured download). No `source.zip` is uploaded; GitHub's auto-generated source archives remain available but are not the featured download.
+- README, CHANGELOG and `ENGINE-BEHAVIORS.txt` updated for 1.1.1 and the MU/audio work landed after 1.1.0.
+
+### Fixed
+- **Per-unit audio isolation and hot-throttle startup handoff** (included in 1.1.1): each MU unit now owns completely separate startup/crank/loop/rev/pump/synth voices (`A.voices.A` / `A.voices.B`), so cranking or stopping one unit cannot hijack the other; restarting with the throttle already open skips the startup idle tail and rises directly into the rev layer.
+- **Overheat/derate edge cases**: derate no longer drops to full power instantly while the latch lamp is still on (hold floor), and recovery is smooth without engine shutdown at the 50% power floor.
+- **Notch 9 limit behaviour**: exiting Notch 9 above 160 km/h never snaps the speed down; normal notches stop further acceleration above the cap and let drag/brakes bring it back under before clamping again.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added
@@ -43,5 +65,6 @@ All notable changes to Locomotive-Manuela are documented here. The format is bas
 - Fuel starvation choke-down, live fuel-rail pressure, responsive 1440×900 / 800×900 layout, text auto-fit, seamless embedded engine audio handoff, effects mixer, horn/bell and fallback synth.
 - Round 3 P0/P1 audit fixes: Blueprint `.bp-box` wireframes, sleeper scroll direction, brake balance/adhesion, reservoir-capped release, thermal latch, keymap/briefing keyboard handling, contrast/readability and HUD overlap fixes.
 
+[1.1.1]: https://github.com/SimplicityLX/Locomotive-Manuela/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/SimplicityLX/Locomotive-Manuela/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SimplicityLX/Locomotive-Manuela/releases/tag/v1.0.0

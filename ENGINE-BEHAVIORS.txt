@@ -1,9 +1,11 @@
 CC 206 ENGINE CONTROL ROOM - SPECIAL ENGINE BEHAVIORS (HANDOFF NOTES)
 =====================================================================
-Last updated: 2026-12-23
-Scope: engine / starting / idle / audio / battery / fuel / temperature behavior plus the 2x MU
-       dual-unit architecture (separate per-unit controls, cutaway, blueprint, audio). Brakes and
-       train dynamics remain shared/out of scope except where MU coupling changes them.
+Last updated: 2026-12-23 (release 1.1.1)
+Scope: engine / starting / idle / audio / battery / fuel / temperature behavior, the 2x MU
+       dual-unit architecture, and the 1.1.1 gameplay/UI layer (dynamic temperature derate, hidden
+       Notch 9 Overspeed, scenario Autopilot + persistent total, 10-lamp annunciator strip,
+       reverser R/N/D LED bar). Brakes and train dynamics remain shared/out of scope except where
+       MU coupling, derate scaling or Autopilot touch them.
 
 SOURCE OF TRUTH
   C:\Users\user\Documents\Diesel Locomotive\loco-sim\cc206-control-room.html
@@ -20,30 +22,49 @@ SOURCE OF TRUTH
   - Keep 1440x900 exact fit and clean 800x900; only expose debug hook with ?debug=1.
   - DO NOT rewrite the HTML wholesale; use exact str.replace with count assertions (base64 lines are huge).
 
-DOCS DRIFT NOTE (as of this file)
-  - README.md and CHANGELOG.md (1.1.0) still describe the OLD mid-crank rule ("Fuel Pump on
-    mid-crank starts a fresh crank attempt; dry progress does not count") and the old tiny
-    +42 rpm flare. The current code is described below. Update docs when asked.
-  - README/CHANGELOG also do not yet mention the 2x MU dual-unit cab tabs, dual cutaway, dual
-    blueprint or layered B engine audio. The source of truth is always the HTML + this file.
-  - v1.1.0 tag/release currently points to commit ff3ca8a; engine changes landed in 292fa91 and
-    the 2x MU work landed afterward on main. Check git log before assuming.
+DOCS / RELEASE STATE (1.1.1)
+  - README.md and CHANGELOG.md updated to 1.1.1 in this release: current cab setup, cranking
+    rule (progress kept; ignition needs crankEff + rail pressure >= 300), smooth dynamic derate,
+    Notch 9, Autopilot, MU independent units/cutaway/blueprint/audio, lamp strip, reverser UI.
+  - The stale 1.1.0 notes claiming a "fresh crank attempt" when Fuel Pump is switched on
+    mid-crank are wrong for current code: see section 5 (progress is kept).
+  - Release packaging: v1.1.1 attaches the raw single-file index.html directly as the GitHub
+    Release asset / featured download. Do NOT upload source.zip. GitHub auto source archives
+    remain but are not featured. v1.1.0 tag/release stays at commit ff3ca8a (untouched).
+  - Release 1.1.1 includes the 2x MU work committed after 1.1.0 (1982824, fd623c8) plus the
+    1.1.1 gameplay/UI changes.
 
 QUICK CONSTANTS
   IDLE_RPM = 450, RATED_RPM = 1050, RATED_HP = 2250, RATED_KW = 1680
-  NOTCH_RPM = [450, 520, 600, 690, 780, 870, 940, 1000, 1050]  (index = throttle 0..8)
+  NOTCH_RPM = [450, 520, 600, 690, 780, 870, 940, 1000, 1050, 1207.5] (index = throttle 0..9)
+  OS_MUL = 1.15  (hidden notch 9 multiplier per running unit; S.throttle === 9)
+  DERATE = { coolOn:95, coolFull:112, coolOff:93, oilOn:110, oilFull:130, oilOff:108,
+             rpmFloor:600, powerFloor:0.5, holdSev:0.06, egtOn:615, egtOff:580, egtPower:0.72 }
+  LOW_FUEL_L = 540 (15% of a 3,600 L tank: cab low-fuel lamp threshold)
+  SPD_CAP = 44.5 m/s (160 km/h; normal-notch clamp; removed completely in notch 9)
+  AUTO_PLAN_DECEL = 0.55, AUTO_LIMIT_MARGIN = 0.7 km/h, AUTO_YELLOW_MPS = 42/3.6
   TE_START = 248000 N, LOCO_MASS = 90000 kg, TRACTION_EFF = 0.85
   BAT_CRANK_DRAIN = 0.30 %/s, BAT_CHARGE_MAX_RATE = 0.50 %/s
   FUEL_IGNITE_PRESS = 300  (raw rail-pressure units; UI divides by 100 => 3.0 bar)
   COLD_FAST_IDLE = 200 rpm
   Fixed simulation step: 1/120 s. Paused skips stepping only; render still runs.
+  Notch 9 per-unit values at full load/pFactor 1: RPM 1207.5, HP 2587.5, RATED_KW rating 1932
+  (rail after TRACTION_EFF = 1642.2 kW), TE cap 248*1.15 = 285.2 kN. In 2x MU both running
+  online units get 115% and heat independently (total HP 5175 at notch 9).
 
 DEBUG HOOK (?debug=1 only)
   window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario,
     beginRun, resetSim, setMu, setSelectedUnit, activeUnit, unitsAll, totalFuel, totalFuelRate,
     applyMix, startEngine, stopEngine, setCabSwitch, syncAuxUI, hornStart, hornStop, playClunk,
     initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt, routeObjs, SCENARIOS,
-    CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile }
+    CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile,
+    setDb, setSand, setAutopilot, autoTotal, addAutoScore, autoCtl, autoAllowedSpeed,
+    autoProjectEta, autoFleetReady, autoSolvePaceCap, setBrake, setIndBrake, syncAutoControls,
+    syncThrottleUI, applyScenarioControls }
+  New exports are test hooks only; gameplay calls the internal functions directly. setDb/setSand
+  return true only when state changed; setAutopilot requires S.scn && S.run && run.started &&
+  !run.done and silently refuses otherwise. autoCtl is the controller scratch object
+  ({ etaT, cap, notchT, perf:Map, heatMode }); reset by resetAutoCtl().
   Unit-aware exports: activeUnit() returns S.selUnit's unit (S for A, S.uB for B, constrained to S
   when S.mu is false); setSelectedUnit('A'|'B') switches cab; startEngine/stopEngine/setCabSwitch/
   nudgeBattery/rechargeBattery/crankCutoffV/canCatchNow accept an optional unit object (default
@@ -535,43 +556,83 @@ Other audio layers (engine-adjacent, may be affected by rpm):
 =====================================================================
 8. TEMPERATURE / THERMODYNAMICS RELEVANT TO ENGINE START & IDLE
 =====================================================================
-State: S.ambientC (-40..+40, default 20), S.coolant, S.oilTemp, S.egt, S.oilPress, S.boost,
-       S.thermal (0..1.25), S.derate (latched), S.fuelRate, S.engineHours.
+State (all per unit): ambientC (-40..+40, default 20; shared on S), coolant, oilTemp, egt, oilPress,
+       boost, thermal (0..1.25), notchMul (1 or 1.15), tempDerate (0..1 smoothed severity),
+       tempLatch (bool hysteresis), egtDerate (bool hard EGT latch), pFactor (power factor 0.5..1),
+       derate (bool = running && (tempLatch || egtDerate)), fuelRate, engineHours.
 Reset values: coolant = ambient+8, oilTemp = ambient+8, egt = ambient+20, oilPress 0, boost 0,
-thermal 0, derate false. Ambient 20 => 28/28/40.
+thermal 0, tempDerate 0, tempLatch/egtDerate false, pFactor 1, notchMul 1, derate false.
+Ambient 20 => 28/28/40. Fields must exist in makeUnitState(), initial S and resetBaseState().
+
+Notch 9 heat inputs (per unit, set at top of stepUnit):
+  notchMul = S.throttle === 9 ? 1.15 : 1; osHeat = (notchMul - 1)/(1.15 - 1) => 0 normal, 1 in notch 9.
+  u.load is still clamp((u.rpm - 450)/600, 0, 1) (notch 9 rpm 1207.5 clamps to load 1).
+  Output power and duty scale by notchMul; temperatures/fuel/EGT get extra heat penalties below.
 
 Lags (first-order, ambient-dependent):
   cooling = engine off OR stopping (cranking is NOT cooling; it warms toward running targets).
   ambDelta = ambientC - 20; heatFactor = clamp(1 + ambDelta*0.012, 0.45, 1.6).
   coolRunTau = 24 * clamp(1 - ambDelta*0.0035, 0.82, 1.25)
   coolRestTau = 80 * clamp(1 + ambDelta*0.006, 0.65, 1.35)
-  coolant running target = 74 + ambDelta*0.6 + 18*load + 16*thermal + rainCool(-4 if rain)
+  coolant running target = 74 + ambDelta*0.6 + 18*load*notchMul + 16*thermal + rainCool(-4 if rain)
+                           + 8*osHeat
   coolant cooling target = ambientC + 8
   oilRunTau = 30 * clamp(1 - ambDelta*0.0035, 0.82, 1.25)
   oilRestTau = 90 * clamp(1 + ambDelta*0.006, 0.65, 1.35)
-  oil running target = 70 + ambDelta*0.55 + 20*load
+  oil running target = 70 + ambDelta*0.55 + 20*load*notchMul + 10*thermal + 10*osHeat
   oil cooling target = ambientC + 8
-  egt: running target = 180 + ambDelta*0.55 + 380*load*egtFactor + 65*thermal;
+  egt: running target = 180 + ambDelta*0.55 + 380*load*notchMul*egtFactor + 65*thermal + 45*osHeat;
        otherwise ambientC + 20; egtRunTau ~2.6, egtRestTau ~6 (ambient-clamped).
+       (Notch 9 target ~662 + 65*thermal at ambient 20; reaches the 615 C hard trigger in ~5 s.)
   boost: running target = min(1.98, (0.04 + 1.86*load)*boostFactor); boostFactor =
          clamp(1 + (20-ambientC)*0.0022, 0.88, 1.06); otherwise decays to 0.
-  fuel burn: running S.fuelRate = (30 + 375*load^1.3) * muUnits() * (1 + |ambDelta|*0.0015) L/h;
-         S.fuel (starts 3600 * muUnits) -= fuelRate*dt/3600; fuel <= 0 => stopping + toast.
-  load = clamp((S.rpm(spool) - 450)/600, 0, 1); S.load is 0 at idle even cold fast idle, so
-  idle fuelRate = 30*muUnits()*ambient factor (~32.7 at 20 C) and engHP ~0.
+  fuel burn per unit: running u.fuelRate = (30 + 375*(load*notchMul)^1.3) * (1 + |ambDelta|*0.0015) L/h;
+         u.fuel (starts 3600 per unit) -= fuelRate*dt/3600; fuel <= 0 => that unit stopping + toast.
+         S.fuelRate is unit A only; totalFuelRate() sums running units for Blueprint/range.
+  load = clamp((u.rpm(spool) - 450)/600, 0, 1); S.load is 0 at idle even cold fast idle, so
+  idle fuelRate = 30*ambient factor (~32.7 at 20 C) and engHP ~0.
   oil viscosity: oilVisc = clamp(1 + (70 - oilTemp)*0.0045, 0.84, 1.38);
-    running oilPress target = min(760, (170 + 430*load + (S.rpmOut/1050)*60)*oilVisc), tau 0.35;
-    cranking target = min(300, (0.45 + 0.55*clamp(S.rpm/1050,0,1))*250*oilVisc), tau 0.45;
+    running oilPress target = min(760, (170 + 430*min(1, load*notchMul) + (u.rpmOut/1050)*60)*oilVisc), tau 0.35;
+    cranking target = min(300, (0.45 + 0.55*clamp(u.rpm/1050,0,1))*250*oilVisc), tau 0.45;
     otherwise target 0, tau 0.4.
 
-Thermal derate:
-  hotLoad = load * (derate ? 0.78 : 1).
-  If running: thermal += hotLoad >= 0.97 ? dt/150*heatFactor : -dt/45/heatFactor (clamp 0..1.25);
-    if derate && throttle >= 8, thermal = max(thermal, 0.64) (latch while still notch 8).
+Thermal soak (per unit):
+  hotLoad = load * notchMul * (0.35 + 0.65*pFactor)   (previous tick's pFactor).
+  If running: heatRate = dt/150 * heatFactor * (1 + 0.75*osHeat);
+    thermal += hotLoad >= 0.97 ? heatRate : -dt/45/heatFactor; clamp 0..1.25.
   Else thermal decays dt/40/heatFactor.
-  Latch derate when coolant >= 99.5 OR egt >= 615 (toast).
-  Clear derate when throttle < 8 && coolant < 95 && egt < 580 && thermal < 0.62 (toast).
-  Derate pScale = 0.72 (and bus target x0.9). Hot alerts: coolant > 97.5 or egt > 598.
+  Note: notch 8 at full load builds thermal; notch 7 (load ~0.917) decays it. Autopilot thermal
+  guard (heatMode) keeps thermal low enough that coolant never reaches the derate latch.
+
+Dynamic temperature derate (replaces old latched 0.72 derate; per unit):
+  tempDerateRaw = max(clamp((coolant - 95)/17, 0, 1), clamp((oilTemp - 110)/20, 0, 1)).
+  Temp latch/hysteresis:
+    if running and sevRaw > 0.0001 => tempLatch = true.
+    else if tempLatch && coolant < 93 && oilTemp < 108 => tempLatch = false.
+    sevTarget = (tempLatch && sevRaw < DERATE.holdSev(0.06)) ? 0.06 : sevRaw;
+    tauSev = sevTarget > tempDerate ? 0.8 : 6.0; tempDerate += (sevTarget - tempDerate)*(1-exp(-dt/tauSev));
+    if !tempLatch && sevTarget <= 0 && tempDerate < 0.0005 => tempDerate = 0.
+    Engine off/stopping: latch/egtDerate false, tempDerate decays dt/4 (floor 0).
+  Hard EGT protection (independent latch):
+    if running and egt >= 615 => egtDerate = true (toast "exhaust temperature high");
+    else if egtDerate && egt < 580 => egtDerate = false. Hysteresis 615 on / 580 off.
+  Power factor: pFactor = min(1 - 0.5*tempDerate, egtDerate ? 0.72 : 1). Floor is 0.5.
+    Never shuts down the engine; "derate" lamp/alert/caps stay active while tempLatch || egtDerate.
+    Engine off resets u.derate false; cooling transition flashes "Engine cooled - power restored".
+  RPM ceiling: targetRpm for running units uses derateTargetRpm(u, NOTCH_RPM[S.throttle]):
+    if base <= 600 return base; else base + (600 - base)*clamp(tempDerate, 0, 1).
+    Applies to normal running and runCutT branches (and all notches 1..9; notch 9 1207.5 -> 600).
+  Engine HP (per unit): RATED_HP * load * notchMul * pFactor * airPowerFactor.
+  Traction (step(), online units): powerKW += RATED_KW * load * notchMul * pFactor * airPowerFactor;
+    teCap += min(TE_START*(0.45+0.55*load)*notchMul*pFactor*airPowerFactor, TE_START*notchMul).
+  Bus target multiplier = 0.55 + 0.45*pFactor (smooth version of old derated x0.9).
+  Hot alerts unchanged: coolant > 97.5 or egt > 598; u.derate early alert takes priority after
+  free-run overspeed. Derate onset curve examples: coolant 98.4 => td~0.20, pf~0.90, notch8 rpm~960;
+  coolant 103.5 => td~0.50, pf~0.75, rpm~825; coolant 112 => td~1.0, pf~0.50, rpm~600.
+  Oil 120 (coolant normal) => td~0.50, pf~0.75, rpm~825; oil 130 => floor. Worst of coolant/oil.
+  Natural behavior checked: sustained notch 8 at ambient 20 warms to ~95-96 C, enters latch,
+  power/rpm dip ~3-4% and it cycles gently below the latch; idle recovery drops below 93 C and
+  tempDerate decays smoothly to 0. Ambient 40 settles ~100 C, td~0.30, pf~0.85, rpm~917.
 
 Warm-engine adaptation:
   effectiveCold() = ambientSeverity * engineChill (actual oil/coolant). A warm block at -40 C has
@@ -587,7 +648,8 @@ Coupling: the Train column's #mu-toggle (key M) calls setMu(true/false). When S.
 are two fully independent locomotive units, A (lead) and B (trail):
   - Per-unit state:
       * Unit A lives directly on S (S.engine, S.rpm, S.fuel, S.batV, S.batt, S.fuelPump, S.engRun,
-        S.genField, S.coolant, S.boost, S.derate, S.alert, S.visTurbo, S.needleRpm, etc.).
+        S.genField, S.coolant, S.oilTemp, S.egt, S.boost, S.thermal, S.derate, S.tempDerate,
+        S.tempLatch, S.egtDerate, S.pFactor, S.notchMul, S.alert, S.visTurbo, S.needleRpm, etc.).
       * Unit B lives on S.uB (same field names; see makeUnitState()). In 1x mode S.uB = null.
       * S.selUnit = 'A' | 'B' selects which cab panel/instruments are shown (default A; setMu forces
         A; single-unit mode ignores B). activeUnit() returns the selected unit; unitsAll() returns
@@ -598,15 +660,21 @@ are two fully independent locomotive units, A (lead) and B (trail):
     slipT, transStage/transDipT, airDir, time, mode/view/tod/weather/ambientC, headlight, scn/run.
   - step() loops unitsAll() and calls stepUnit(u, dt, ambDelta) for each: battery/SOC/sag/brownout,
     engine state machine/catch/run cutoff/starvation, governor spool, flare/rough fast idle,
-    per-unit fuel tank/fuel burn/engineHours, coolant/oil/EGT/boost/oil pressure/thermal derate,
-    per-unit engHP, vdc/busV/fuelPress. All engine/battery/Fuel/Eng Run/Batt breakers are
-    independent per unit. stepUnit() returns running; the old single-unit code paths are now
-    per-unit by construction.
+    per-unit fuel tank/fuel burn/engineHours, coolant/oil/EGT/boost/oil pressure, independent
+    smooth temperature derate + hard EGT latch + rpm ceiling + pFactor, per-unit engHP,
+    vdc/busV/fuelPress. All engine/battery/Fuel/Eng Run/Batt breakers are independent per unit.
+    stepUnit() returns running; the old single-unit code paths are now per-unit by construction.
+    In notch 9 every running online unit gets notchMul 1.15 and heats independently; a unit that
+    is off/starved/derated contributes 0 / reduced output without affecting the other unit.
   - Shared traction after the unit loop:
       * online = units with engine running && !starving && batt && genField (and !db, throttle>0,
-        reverser!=0 for tractionOn). Power and TE cap sum online units' own load x pScale; with
-        both units at equal notch this equals the old 2x totals (verified 2249.9 hp each,
-        4499.99 hp total, 810 L/h total at notch 8 vs 405 L/h for one unit).
+        reverser!=0 for tractionOn). Power and TE cap sum online units' own values:
+        RATED_KW*load*notchMul*pFactor*airPowerFactor and min(TE_START*(0.45+0.55*load)*
+        notchMul*pFactor*airPowerFactor, TE_START*notchMul). With both units at notch 8 clean:
+        2249.9 hp each / 4499.99 total; at notch 9 clean: 2587.5 hp each / 5175 total,
+        TE cap 570.4 kN combined, rail rating 1932 kW/unit (1642.2 kW after TRACTION_EFF).
+        Heat/derate stays per unit (verified: A pinned at 106 C => A td 0.63/pf 0.68/rpm 777/hp 839
+        while B stays td 0/pf 1/rpm 1045/hp 2232).
       * Dynamic brake counts dbN = units running && batt (0..2): dbT only advances if dbN>0; cap
         123600*dbN, pdb 1050000*dbN. Brake reservoir compressor uses anyRunning. Loco weight /
         independent brake / adhesion still use muUnits() (2 coupled locos, even if one is dead).
@@ -621,6 +689,9 @@ are two fully independent locomotive units, A (lead) and B (trail):
     fields and sets S.uB = makeUnitState() if S.mu (scenario 5) else null. Scenario 5
     (babaranjang) starts 2x cold MU: player must start both units via the A/B tabs; run.startFuel
     = totalFuel() (7200 L), scoring compares burned totalFuel(), hot/derate checks use unitsAll().
+    Scenario Autopilot requires ALL units ready (autoFleetReady(): every unit running && batt &&
+    genField && !starving) before releasing the brakes, so Scenario 5 waits until both carbodies
+    are started and Gen Field is on; sand/heating/derate remain per unit.
 
 A/B CAB TABS + BOTH-UNIT STRIP (#unit-bar):
   - A stage-overlay bar (absolute, bottom-center, z-index 6, hidden when !S.mu) containing:
@@ -702,14 +773,161 @@ PER-UNIT AUDIO VOICES (completely separate tracks):
     revGain 0.68 @ rate 1.62, idle layer 0, rpm 1050. Normal idle catch -> hot=false.
 
 =====================================================================
-10. UI / LAYOUT / DEBUG INVARIANTS=====================================================================
-10. UI / LAYOUT / DEBUG INVARIANTS TO PRESERVE
+10. 1.1.1 GAMEPLAY / UI (DYNAMIC DERATE, NOTCH 9, AUTOPILOT, LAMPS, REVERSER)
+=====================================================================
+A. Throttle column / hidden notch 9
+   - Drive column title renamed Throttle (#notch-out shows "Notch 0 - idle", "Notch N",
+     "Notch 8 - full", or "Overspeed - 115%" in notch 9).
+   - DOM: .drive-col > .ctl#throttle-ctl contains #throttle-normal (.thr-row with #throttle-quad,
+     #throttle input max 8, #thr-plus/#thr-minus) and #throttle-overspeed (.os-row hidden unless
+     notch 9: red .os-display "OVERSPEED / NOTCH 9 - 115%" non-button + gold .os-back button
+     #throttle-notch8 "NOTCH 8"). syncThrottleUI() swaps hidden, updates slider min(n,8), header
+     and #app.overspeed-on. Clicking #throttle-notch8 or any digit 0-8 calls setNotch and exits.
+   - setNotch(n, silent): clamps 0..9. Guard: if S.autopilot && n !== 9 && !silent, flash
+     "Autopilot active..." and return (silent autopilot writes allowed). Existing interlocks:
+     n>0 && S.db => n=0 + flash; n>0 && !anyEngineRunning() => n=0 + flash (notch 9 says
+     "Overspeed needs a running engine"). Accepted n===9 while S.autopilot disengages autopilot
+     (S.autopilot=false, run.autoUsed=true, syncAutoControls, flash). Keys: '0'..'8' -> setNotch,
+     '9' -> setNotch(9), ArrowUp/Down +1/-1 (9 clamps at 9; ArrowDown 8 exits).
+   - Notch 9 physics: NOTCH_RPM[9]=1207.5; notchMul=OS_MUL=1.15; power/HP/TE cap/powerKW all
+     multiply by notchMul (HP 2587.5, RATED_KW 1932, rail after 0.85 = 1642.2, TE cap 285.2 kN
+     per unit; 2x MU sum 5175 hp / 570.4 kN). Extra heat: coolant +8*osHeat, oil +10*osHeat,
+     EGT +45*osHeat (target ~662), thermal heatRate *1.75. Rapid EGT hard trigger (~5 s); temp
+     derate begins ~28 s; equilibrium ~td 0.35/pf 0.72/rpm ~998/hp ~1700, engine keeps running.
+   - Speed clamp removed entirely in notch 9. In step(): if S.throttle !== 9 { if |v| <= 44.5
+     clamp nv to +/-44.5; else if |nv| > |v| keep |v| (no acceleration above cap) }. So notch 9
+     can exceed 160 km/h freely; exiting to 0-8 above 160 never snaps speed, just blocks further
+     acceleration until drag/brakes bring it under 44.5. Verified: notch 9 crossed 160.6 km/h;
+     exit to notch 8 stayed 160.6 km/h on first tick (normal clamp resumed below cap).
+   - Free-run overspeed alert: 'Overspeed - ease off the throttle' at av > 36.5 m/s (131.4 km/h)
+     is retained and now checked after wheel slip but BEFORE early engine alerts so it is visible
+     in notch 9 even when EGT derate is active. Scenario limit overspeed alert unchanged.
+
+B. Warning LED strip (cab instruments, 5x2 grid, 10 lamps, height 32px)
+   - IDs/text: #lamp-slip Wheel slip (amber), #lamp-hot Hot engine (red), #lamp-derate Derate
+     (amber), #lamp-fade Brake fade (red), #lamp-air Low air (red), #lamp-db Dyn brake (green),
+     #lamp-highspeed High speed (amber), #lamp-overspeed Overspeed (red), #lamp-fuel Fuel (amber),
+     #lamp-undervolt Undervoltage (red). CSS .lamp uses dot + 6.2px condensed label; all labels
+     fit 54px columns (scrollWidth == clientWidth at 328px instruments; UNDERVOLTAGE is the limit).
+   - render() thresholds (all require cab power: anyBatt for shared, U.batt for unit lamps):
+       highspeed: anyBatt && kmh > 120
+       overspeed: anyBatt && (S.throttle === 9 || (S.scn && anyRunning && kmh > limit+2.5) ||
+                   (!S.scn && anyRunning && av > 36.5))
+       fuel: U.batt && U.fuel <= LOW_FUEL_L (540 L)
+       undervolt: U.batt && (U.batV < 48.0 || U.batOcV < 48.0)
+     hot: U.batt && running && (coolant > 97.5 || egt > 598); derate: U.batt && U.derate.
+
+C. Reverser UI
+   - Buttons #reverser data-rev -1/0/1 labels R / N / D (titles Reverse/Neutral/Forward).
+   - Header .rev-led#rev-led has .rl spans REVERSE (rev, orange), NEUTRAL (neu, green), FORWARD
+     (fwd, white); inactive segments keep a dim hue; active gets .active (bright dot/box).
+     syncReverserUI(r) toggles active buttons/segments and aria-label "Reverser: ...".
+   - setReverser(r, silent): non-silent blocked while S.autopilot; still blocks reversing while
+     |v|*3.6 > 2; updates S.reverser + syncReverserUI; resetBaseState sets D.
+
+D. Scenario Autopilot
+   - Scenario-only green rocker #sw-auto (same .switch/.sw-bat/.sw-arm design, .switch.auto green
+     arm) sits in the Brake column .sw-plate as the third switch. applyScenarioControls() hides
+     #sw-wet and shows #sw-auto in scenarios; Free run reverses that. #sw-auto click toggles
+     setAutopilot(!S.autopilot); requires S.scn && S.run && run.started && !run.done.
+   - Player still operates Batt/Fuel Pump/Gen Field/Eng Run, engine Start/Stop (#btn-engine stays
+     enabled), A/B cab tabs, battery nudges, horn/bell/headlight/sound/reset/pause.
+
+     While S.autopilot: controls disabled via syncAutoControls(): #throttle, #thr-plus,
+     #thr-minus, #reverser buttons, #brake, #brake-rel, #brake-max, #ind-brake, #sw-db, #sw-sand,
+     #preset-idle/cruise/full (CSS .pill:disabled, .quad:has(input:disabled) lever dim, existing
+     disabled opacity rules); #app gets .auto-on. Non-silent setNotch (except 9), setBrake,
+     setIndBrake, setReverser, setDb, setSand flash "Autopilot active - switch it off to take
+     control" and return. Silent internal autopilot writes bypass guards. Switch off anytime:
+     re-enables controls, leaves current throttle/brake/DB/sander state as the handover point.
+     Pressing 9 (accepted) disengages autopilot (see A).
+   - autopilotStep(dt) runs at start of step() when S.scn && S.run.started && !run.done &&
+     S.autopilot. Algorithm:
+       1. Sander on when S.wet || S.slipT > 0 (else off) via setSand(..., true).
+       2. Wait: if !autoFleetReady() (every unit running && batt && genField && !starving), notch 0,
+          DB off, brake target 100 (instant apply at standstill, rate-limited otherwise). Allows
+          Autopilot to be armed cold; it holds until player finishes start-up/breakers.
+       3. Reverser to D only while |v| < 0.5; if not ready to move, notch 0 and brake 60.
+       4. Pace cap recomputed every 0.6 s: autoSolvePaceCap() binary-searches cruise cap in
+          [1.5, 30] m/s so autoProjectEta(cap) ~= parTime - run.t - 1.0. Projection integrates
+          10 m segments using autoAllowedSpeed(..., plan=true) AND autoPerfMaxSpeed (binary search
+          steady speed where notch-8 tractive power/TE cap >= grade + drag; cached per grade/
+          pFactor/sand/wet), accel 0.3 m/s^2, decel 0.55 m/s^2. If behind par, cap returns 30.
+       5. autoAllowedSpeed(d, cap, plan): current limit - 0.7 km/h capped by cap; future limits
+          need braking reach sqrt(vAt^2 + 2*0.55*max(0,distTo)); yellow signals need 42 km/h
+          (AUTO_YELLOW_MPS) at the signal; red signals need (clearKmh - 1) km/h by zoneStart
+          (at-140) and while still red inside zone hold clear speed + stop-short reach(0, at-3);
+          stop board: reach(0, stopAt - d). Continuous in d (numeric derivative used as feed-forward).
+       6. Thermal guard: worst running unit hotMax/coolMax/egtMax/oilMax. heatMode 0 (maxNotch 8)
+          -> 1 (maxNotch 7) when hotMax > 0.25 || coolant > 92.8 || egt > 590 || oil > 105;
+          1 -> 2 (maxNotch 6) when hotMax > 0.75 || coolant > 94.2 || egt > 596 || oil > 108;
+          returns to 0 when hotMax < 0.05 && coolant < 92.0 && egt < 584 && oil < 101; 2 -> 1
+          at hotMax < 0.25 && coolant < 93.2 && egt < 590 && oil < 104. If S.throttle > maxNotch
+          step down immediately; otherwise notch selection never exceeds maxNotch (never 9).
+       7. vTarget = autoAllowedSpeed(S.dist, cap, false); vLook at dist+1.5 for slope; aFF =
+          clamp((vLook-vTarget)/1.5 * |v|, -0.9, 0.5); aCmd = clamp(aFF + 0.6*(vTarget-|v|),
+          -0.9, 0.5). FteReq = mass*aCmd + weight*grade% /100 + drag (15*mt + 0.55*mt*v +
+          0.08*mt*v^2). At standstill with vTarget < 0.08 hold grade-aware train brake
+          (autoBrakePctForForce + 12, clamp 20..100).
+       8. FteReq > 0 (and not urgencyBrake > limit+1.0 km/h): DB off, brake release; every 0.3 s
+          pick lowest notch 1..maxNotch whose autoTractiveMax(n, v) >= FteReq*1.12 (margin);
+          upshift directly, downshift only if lower notch >= FteReq*1.18 or to 0. autoTractiveMax
+          uses online units' current pFactor/airPF, notch load, teCap and railW/max(v,1.4).
+       9. Brake: notch 0; FbrNeed = max(0, -FteReq); DB on when v > 1.6 && dbN > 0 &&
+          (FbrNeed > 5000 || S.db); estimate Fdb from dbT ramp/cap/pdb/adhesion; remaining force
+          to train brake via autoBrakePctForForce (piecewise 0.11*weight*fade up to 80%, then
+          0.145*weight up to 100%, fadeMul = 1 - 0.45*brakeFade). autoApplyBrake rate-limits
+          changes (90%/s up, 70%/s down; instant apply at |v| < 0.2) so jolt threshold (>=55 jump
+          while |v|>3) never trips; jolts verified 0 across all 5 scenarios.
+     - Reset: resetAutoCtl() called from resetBaseState/setAutopilot(true) (etaT, cap 30, notchT,
+       perf Map, heatMode 0).
+   - Scoring: +10 per successful Autopilot ride, 0 on failure, persisted in LS_KEY object as
+     `autopilotTotal` (same cc206.best.v1 key; preserved by saveBest because it reads the whole
+     object). completeScenario(): if S.autopilot at completion => addAutoScore(10); run.autoResult
+     = {earned, failed:false, total}. failScenario(): run.autoResult = {earned:0, failed:true,
+     total} if S.autopilot || run.autoUsed; no points added. If autopilot was used then switched
+     off/notch-9 before completion: run.autoResult = {earned:0, failed:false, total}. Manual
+     runs leave autoResult null. Both complete/fail turn S.autopilot off & syncAutoControls.
+     run fields: autoUsed (set true on engage), autoResult. showDebrief() fills #db-auto
+     ("Autopilot ride complete - +10 points - Total N" with .auto green style, or
+     "... disengaged before the stop - +0 points", or "Autopilot ride failed - +0 points").
+   - UI: .auto-score top-right panel (green dot, "AUTOPILOT TOTAL", #auto-score-val, "pts") shown
+     only in scenarios in place of #world-ctl (Time/Weather/Temp hidden; scenarios fixed
+     ambientC=20). #route-strip moved to top:52px desktop / top:74px <=820px so it sits below the
+     score panel and clear of .load-pill (load pill bottom 68px stage-relative; route top 74px).
+     .view-blueprint hides .auto-score too. updateAutoScoreUI() called on applyScenarioControls,
+     addAutoScore, complete/fail; persists across reload.
+   - Verified with headless deterministic runs (SD40 cold start 15 s, Autopilot on after ready):
+       scenario 1 purwosari: 233.5/226 s, err +0.3 m, scores stop100 sched98 fuel100 safe100 = 100 S
+       scenario 2 argo:      264.2/257 s, err +0.3 m, 100/98/100/100 = 100 S
+       scenario 3 coal:      354.8/333 s, err +0.4 m, 100/78/100/100 = 95 S
+       scenario 4 monsoon:   461.1/452 s, err +0.4 m, 100/96/100/100 = 99 S
+       scenario 5 babaranjang (2x MU): 336.1/317 s, err +0.4 m, 100/82/100/100 = 96 S
+     All runs: jolts 0, slipT 0, overT 0, yellowPass 0, hotT 0, fadeT 0, derateT 0, fuel under
+     par, max AUTOPILOT notch = 8 (never 9), +10 auto total each. Failure test (forced overshoot
+     with Autopilot on) => earned 0, total unchanged; manual stop => no autoResult; disengage
+     before stop => +0; two successes accumulate 10 -> 20 and persist after reload.
+
+=====================================================================
+11. UI / LAYOUT / DEBUG INVARIANTS TO PRESERVE
 =====================================================================
   - Do not introduce external requests, fonts, images, audio, build step, or new assets.
   - Single file; both audio base64 scripts stay intact and before main script.
   - 1440x900 exact fit (document scroll 1440x900), no horizontal overflow at 800x900
-    (scrollWidth ~785). Battery block (#battery-block) in Drive column under Reverser; cab
-    switches plate (Dyn brake / Sander / Wet rail) in Brake column; other 4 breakers in Aux.
+    (scrollWidth = 800 at 800 viewport; page scrolls vertically in narrow layout). Battery block
+    (#battery-block) in Drive column under Reverser; cab switches plate (Dyn brake / Sander /
+    Wet rail or green Autopilot) in Brake column; other 4 breakers in Aux.
+  - New 1.1.1 DOM IDs to preserve: #sw-auto, #auto-score/#auto-score-val, #db-auto,
+    #throttle-ctl/#throttle-normal/#throttle-overspeed/#throttle-notch8, #rev-led (.rl rev/neu/fwd),
+    #lamp-highspeed/#lamp-overspeed/#lamp-fuel/#lamp-undervolt. Annunciator strip is 5x2 (10
+    lamps) at height 32px; 10th label UNDERVOLTAGE must fit without clipping (6.2px/0spacing).
+    Reverser buttons R/N/D + LED bar; Throttle column title; OVERSPEED red display + gold
+    NOTCH 8 button swap via syncThrottleUI(). Scenario top-right: #auto-score (height 32) then
+    #route-strip at top 52px; mobile <=820px route top 74px clear of load pill. .view-blueprint
+    hides load-pill, route-strip, world-ctl and auto-score.
+  - Audio payloads unchanged: SD40 507,408 chars sha256 bc05f548fb12413f...; Cummins 236,836 chars
+    sha256 e2a8ff961a3a13a4...; only 3 <script> tags (2 payloads + main); no external requests
+    beyond file URL; debug hook only with ?debug=1.
   - Engine button #btn-engine / #btn-engine-label is gold "Cranking" while cranking, red
     "Stop engine" while running, cream "Start engine" otherwise. State card descriptions use
     idleTargetRpm() for idle text, not hardcoded 450.
@@ -777,9 +995,50 @@ KNOWN TRAPS / GOTCHAS FOR FUTURE AGENTS
      loopEnterAbs = trimEndAbs - 0.20 and scheduleLoops hotGains must rise the rev layer directly
      (idle layer target = idleGain*(1-blendHot), rev target = (0.44+0.24*notchLoad)*blendHot).
      Otherwise SD40 roars -> idles -> revs seconds later. Normal idle catch keeps hot=false.
- 20. DB/traction: dynamic brake counts dbN = running units with batt, traction sums online units;
+  20. DB/traction: dynamic brake counts dbN = running units with batt, traction sums online units;
      brake reservoir replenishes if ANY unit runs. Don't revert to S.engine lookups or one-unit
-     traction totals. MU engine HP verified 2249.9 each / 4499.99 total at notch 8.
+     traction totals. MU engine HP verified 2249.9 each / 4499.99 total at notch 8; notch 9
+     verified 2587.5 each / 5175 total and TE cap 285.2/570.4 kN.
+  22. Dynamic derate is per-unit and continuous on u.tempDerate/u.pFactor/u.egtDerate/u.tempLatch;
+     do NOT restore old boolean 0.72 derate scaling for coolant/oil. EGT hard protection stays
+     0.72 at 615 C (clears <580). Power floor 0.5, rpm floor 600, never shutdown. Keep holdSev
+     hysteresis floor while tempLatch so lamp/alert/caps match actual derate. Add all new unit
+     fields to makeUnitState + initial S + resetBaseState (tempDerate, tempLatch, egtDerate,
+     pFactor, notchMul).
+  23. S.throttle is now 0..9. NOTCH_RPM has 10 entries; setNotch clamps 0..9; syncThrottleUI()
+     swaps #throttle-normal/#throttle-overspeed and keeps #throttle slider at min(n,8). Don't
+     send notch 9 through autopilot (loop max 8) or assume S.throttle/8 <= 1 in new code
+     (existing cold-fast-idle clamp(1 - S.throttle/8, 0, 1) handles 9 -> 0 fine; render quad
+     uses thrShown = S.throttle === 9 ? 8 : S.throttle).
+  24. Speed limit: notch 9 has NO clamp. Normal notches clamp only if |v| <= 44.5; if already
+     above (after leaving notch 9), block acceleration but never snap speed; resumes clamp once
+     ||v|| <= 44.5. Free-run overspeed alert is checked before early engine alerts (after slip).
+  25. Scenario Autopilot never touches engine start/breakers; autoFleetReady() requires EVERY
+     unit running+batt+genField+!starving (Scenario 5 waits for both). Controls lock in
+     syncAutoControls(); non-silent driving setters refuse while S.autopilot (setNotch 9 is the
+     exception: accepted notch 9 disengages autopilot and sets run.autoUsed=true). Internal
+     autopilot calls use silent=true. resetAutoCtl() on reset and engage; run fields autoUsed /
+     autoResult initialized in startScenario. If you add a driving control, disable it in
+     syncAutoControls() and guard its setter.
+  26. Auto score uses existing cc206.best.v1 object with property autopilotTotal (no new storage
+     key). addAutoScore reads/writes whole object preserving scenario bests; saveBest preserves
+     autopilotTotal because it reads bestScores() then sets b[id]. #auto-score sits top-right
+     and route strip must stay below it + clear of load pill at 800 (route top 74px mobile).
+  27. Autopilot thermal guard (heatMode 0/1/2 => maxNotch 8/7/6) is what keeps all 5 scenarios
+     S-grade with derateT/hotT 0. Lowering trigger thresholds or removing guard causes coolant
+     >95, tempLatch/derateT, run.derated cap and safety=0 on coal/monsoon/babaranjang. Keep the
+     projection using autoPerfMaxSpeed + feedforward aFF; removing either makes arrival late /
+     yellow passes >45 km/h. Yellow constraint 42 km/h, limit margin 0.7, plan decel 0.55.
+  28. Reverser LED bar colors: REVERSE orange .rl.rev.active, NEUTRAL green .rl.neu.active,
+     FORWARD white .rl.fwd.active; inactive keep dim hue. Labels R/N/D. syncReverserUI must be
+     called after any S.reverser change (setReverser/resetBaseState).
+  29. Scenario top-right: #world-ctl hidden in scenarios (ambient fixed 20 C, temp slider value
+     20), #auto-score and #route-strip shown; Free run shows world-ctl and hides route/score;
+     #sw-wet hidden/disabled in scenarios, #sw-auto hidden in Free run. applyScenarioControls()
+     handles all; resetBaseState calls resetAutoCtl/syncAutoControls.
+  30. Release 1.1.1 packaging: attach raw index.html as featured Release asset; never upload
+     source.zip. Keep v1.1.0 tag/release at ff3ca8a; tag v1.1.1 on the new commit and verify
+     remote index.html blob matches local sha256.
 
 QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
   const g = window.__cc206, S = g.S;
@@ -807,5 +1066,28 @@ QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
     with 2 .bp-loco and 2 .bp-plate, #bp-a-plate-rpm updates from A. Audio: real clicks, both
     running -> A.voices.A.loop and A.voices.B.loop both exist independently; B dry cranking ->
     A.voices.B.crank.active while A.voices.A.loop stays alive; no errors.
+  - 1.1.1 derate: pin coolant/oil while stepping a running unit at notch 8; expect 98.4 => pf~0.90
+    rpm~960; 103.5 => pf~0.75 rpm~825; 112 => pf~0.50 rpm~600; oil 120 => pf~0.75; 125/140 held
+    20 s => engine still running, pf floor 0.50, rpm 600. At 94 C after a latched peak hold floor
+    td ~0.06 (pf ~0.97); below 93 C latch clears and td decays tau6 to 0. EGT 616 => egtDerate,
+    pf 0.72 (clears at <580; holds at 600). Both => min(floor 0.5, 0.72) = 0.5.
+  - 1.1.1 notch 9: setNotch(9) blocked by DB or engine off; accepted with engine running DB off.
+    With pinned cool temps: rpm target 1207.5, hp 2587.5, notchMul 1.15; dry+sand v=2 => teDemand
+    285.2 kN; v=30 => railKW 1642.2 (=1680*1.15*0.85). 2x MU => 2587.5 each, 5175 total,
+    teDemand 570.4 kN, railKW 3284.4 at v=30. Keyboard 9 engages; gold #throttle-notch8 or keys
+    0-8 exit; #throttle-normal/#throttle-overspeed swap; #lamp-overspeed lit in notch 9; free
+    run alert "Overspeed - ease off the throttle" at v=38 m/s and high-speed lamp >120 km/h.
+    Natural notch 9: EGT hard ~5 s, temp derate onset ~28 s, engine keeps running.
+  - 1.1.1 autopilot: startScenario('id',{brief:false}); switch all units to running via real
+    setCabSwitch/startEngine; setAutopilot(true,true); loop g.step(1/120) until run.done.
+    Verify all scenarios succeed, scores above, +10 autoTotal each, localStorage autopilotTotal
+    accumulates and survives reload, failure => 0, manual completion => autoResult null,
+    disengage before stop => 0. Check controls disabled list != battery/breaker/engine/auto.
+    Scenario 5 waits until both engines+gen field are on (holds brake 100, notch 0, sand on).
+  - 1.1.1 layout/static: 1440x900 document scroll exactly 1440x900, only one file:// request,
+    ?debug=1 hook defined / without debug undefined; lamp scrollWidth == clientWidth; 800x900
+    scrollWidth 800, #route-strip top >= load pill bottom + 6, score panel top-right. Release:
+    gh release view v1.1.1 assets includes index.html; remote blob == local sha256; v1.1.0 tag
+    still points at ff3ca8a.
 
 END OF HANDOFF
