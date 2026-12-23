@@ -1,8 +1,9 @@
 CC 206 ENGINE CONTROL ROOM - SPECIAL ENGINE BEHAVIORS (HANDOFF NOTES)
 =====================================================================
 Last updated: 2026-12-23
-Scope: engine / starting / idle / audio / battery / fuel / temperature behavior only.
-       Brakes, traction, scenarios, layout and art are out of scope for this file.
+Scope: engine / starting / idle / audio / battery / fuel / temperature behavior plus the 2x MU
+       dual-unit architecture (separate per-unit controls, cutaway, blueprint, audio). Brakes and
+       train dynamics remain shared/out of scope except where MU coupling changes them.
 
 SOURCE OF TRUTH
   C:\Users\user\Documents\Diesel Locomotive\loco-sim\cc206-control-room.html
@@ -23,8 +24,10 @@ DOCS DRIFT NOTE (as of this file)
   - README.md and CHANGELOG.md (1.1.0) still describe the OLD mid-crank rule ("Fuel Pump on
     mid-crank starts a fresh crank attempt; dry progress does not count") and the old tiny
     +42 rpm flare. The current code is described below. Update docs when asked.
-  - v1.1.0 tag/release currently points to commit ff3ca8a; engine changes in this file landed in
-    commit 292fa91 on main (then this handoff file). Check git log before assuming.
+  - README/CHANGELOG also do not yet mention the 2x MU dual-unit cab tabs, dual cutaway, dual
+    blueprint or layered B engine audio. The source of truth is always the HTML + this file.
+  - v1.1.0 tag/release currently points to commit ff3ca8a; engine changes landed in 292fa91 and
+    the 2x MU work landed afterward on main. Check git log before assuming.
 
 QUICK CONSTANTS
   IDLE_RPM = 450, RATED_RPM = 1050, RATED_HP = 2250, RATED_KW = 1680
@@ -37,10 +40,14 @@ QUICK CONSTANTS
 
 DEBUG HOOK (?debug=1 only)
   window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario,
-    beginRun, resetSim, setMu, applyMix, startEngine, setCabSwitch, syncAuxUI, hornStart,
-    hornStop, playClunk, initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt,
-    routeObjs, SCENARIOS, CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV,
-    canCatchNow, setAudioProfile }
+    beginRun, resetSim, setMu, setSelectedUnit, activeUnit, unitsAll, totalFuel, totalFuelRate,
+    applyMix, startEngine, stopEngine, setCabSwitch, syncAuxUI, hornStart, hornStop, playClunk,
+    initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt, routeObjs, SCENARIOS,
+    CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile }
+  Unit-aware exports: activeUnit() returns S.selUnit's unit (S for A, S.uB for B, constrained to S
+  when S.mu is false); setSelectedUnit('A'|'B') switches cab; startEngine/stopEngine/setCabSwitch/
+  nudgeBattery/rechargeBattery/crankCutoffV/canCatchNow accept an optional unit object (default
+  activeUnit()). S.uB is null in 1x mode and a full per-unit state object in 2x MU.
   Not exported: idleTargetRpm, coldIdleFactor, effectiveCold, startFlareShape, idleRoughSignal.
   Use S.rpmOut, S.rpm, S.flareT, S.spoolRampT, S.oilTemp, S.coolant, S.ambientC and step().
   Deterministic tests: S.paused = true; g.resetSim(); set state on S; call g.step(1/120) in
@@ -549,7 +556,129 @@ Warm-engine adaptation:
   Note: 22 s cold crank at -40 warms oil/coolant enough to reduce fast idle at catch (see sec 4).
 
 =====================================================================
-9. UI / LAYOUT / DEBUG INVARIANTS TO PRESERVE
+9. MULTIPLE-UNIT (2x MU) DUAL-UNIT ARCHITECTURE
+=====================================================================
+Coupling: the Train column's #mu-toggle (key M) calls setMu(true/false). When S.mu is true there
+are two fully independent locomotive units, A (lead) and B (trail):
+  - Per-unit state:
+      * Unit A lives directly on S (S.engine, S.rpm, S.fuel, S.batV, S.batt, S.fuelPump, S.engRun,
+        S.genField, S.coolant, S.boost, S.derate, S.alert, S.visTurbo, S.needleRpm, etc.).
+      * Unit B lives on S.uB (same field names; see makeUnitState()). In 1x mode S.uB = null.
+      * S.selUnit = 'A' | 'B' selects which cab panel/instruments are shown (default A; setMu forces
+        A; single-unit mode ignores B). activeUnit() returns the selected unit; unitsAll() returns
+        [S] or [S, S.uB]; totalFuel()/totalFuelRate() sum both tanks; S.totalEngHP sums per-unit
+        HP while S.engHP remains unit A's own engHP.
+  - Shared / train-level state remains on S: throttle, reverser, db, sand, wet, brake, brakeActual,
+    brakePipe, indBrake, indBrakeActual, reservoir, brakeFade, brakeHeat, consist, grade, v, dist,
+    slipT, transStage/transDipT, airDir, time, mode/view/tod/weather/ambientC, headlight, scn/run.
+  - step() loops unitsAll() and calls stepUnit(u, dt, ambDelta) for each: battery/SOC/sag/brownout,
+    engine state machine/catch/run cutoff/starvation, governor spool, flare/rough fast idle,
+    per-unit fuel tank/fuel burn/engineHours, coolant/oil/EGT/boost/oil pressure/thermal derate,
+    per-unit engHP, vdc/busV/fuelPress. All engine/battery/Fuel/Eng Run/Batt breakers are
+    independent per unit. stepUnit() returns running; the old single-unit code paths are now
+    per-unit by construction.
+  - Shared traction after the unit loop:
+      * online = units with engine running && !starving && batt && genField (and !db, throttle>0,
+        reverser!=0 for tractionOn). Power and TE cap sum online units' own load x pScale; with
+        both units at equal notch this equals the old 2x totals (verified 2249.9 hp each,
+        4499.99 hp total, 810 L/h total at notch 8 vs 405 L/h for one unit).
+      * Dynamic brake counts dbN = units running && batt (0..2): dbT only advances if dbN>0; cap
+        123600*dbN, pdb 1050000*dbN. Brake reservoir compressor uses anyRunning. Loco weight /
+        independent brake / adhesion still use muUnits() (2 coupled locos, even if one is dead).
+  - Actions: startEngine/stopEngine/nudgeBattery/rechargeBattery/setCabSwitch default to
+    activeUnit(); UI switch/button listeners target activeUnit() explicitly. E-stop stops ALL
+    units. Battery-off forces that unit's fuel/gen/run off, stops that unit, and only kills shared
+    DB/horn when no unit has battery left.
+  - setMu(true) creates a FRESH trailing unit B (cold/dark, batt/fuelPump/gen/run off, 68 V/100%,
+    3600 L tank, temps ambient+8) - it does NOT auto-start or clone A's run state. setMu(false)
+    switches selUnit to A, stops secondary audio, sets uB = null (A keeps its own fuel/state).
+    Free-run fuel is NOT rescaled any more; each unit simply has 3600 L. resetBaseState resets A
+    fields and sets S.uB = makeUnitState() if S.mu (scenario 5) else null. Scenario 5
+    (babaranjang) starts 2x cold MU: player must start both units via the A/B tabs; run.startFuel
+    = totalFuel() (7200 L), scoring compares burned totalFuel(), hot/derate checks use unitsAll().
+
+A/B CAB TABS + BOTH-UNIT STRIP (#unit-bar):
+  - A stage-overlay bar (absolute, bottom-center, z-index 6, hidden when !S.mu) containing:
+      .ub-label "Cab unit", two clickable .unit-tab[data-unit=A/B] buttons, .ub-note trainline
+      hint ("MU trainline - throttle / reverser / brakes shared").
+    Each tab shows live RPM, battery V, capacity %, and state badge (STOPPED / CRANKING / RUNNING /
+    STARVED / STALLED / STOPPING via unitStripState()). Clicking a tab calls setSelectedUnit(key):
+    sets S.selUnit, syncAuxUI(), toast "Cab A - lead unit" / "Cab B - trail unit".
+  - Selected-unit swap (render()): the deck Battery block (#bat-readout, #bat-cursor, #bat-soc-out,
+    #bat-soc-fill, #cap-title, #bat-title "Battery - A/B"), engine button (#btn-engine/label),
+    engine order state card, breaker switches (#sw-batt/fuel/gen/run via syncAuxUI), pushbuttons
+    (#bat-minus/plus/recharge), prime pressure row, engine tags (#state-unit-tag, #brk-unit-tag,
+    #ctrl-unit-tag) and gauges/instruments all show the selected unit. Right instrument cluster
+    (tach #tach-rpm, load %, Power drum, mini dials, fuel flow/tank/range, Batt cell, GT601 cell,
+    hour meter, hot/derate lamps) uses U = activeUnit(). Speed, TE, brake pipe/MR, odometer, rail
+    kW, slip/fade/air/db lamps are shared. A/B strip always shows both units simultaneously.
+  - Unit bar is an OVERLAY in .stage, not a deck row: deck stays 284px, main stays 538px, 1440x900
+    stays exact (1440x900 scroll); at <=1240px bar anchors left/right 8px, wraps, hides .ub-note.
+    Do NOT add it to .deck or grow #app height: .deck fixed 284 / .main 538 / instruments min
+    content 526 means growing deck pushes app to >900 and clips the deck (previous bug).
+  - Scenario controls lock consist/grade/wet/mu but A/B tabs and per-unit breakers stay usable.
+
+CUTAWAY (2 engines visible):
+  - buildEngineBay adds classes: .bay-rod, .bay-piston, .bay-flash, .bay-pin, .bay-turbo,
+    .bay-fan-blades, .bay-alt-spin, .bay-shutter on lead elements; cutaway layer markup has
+    class cutaway-layer and engine bay has class engine-bay (CSS hides .cutaway-layer in exterior
+    view and applies night/dusk filters to .engine-bay as well as IDs).
+  - buildMU clones #train, KEEPS the cloned cutaway layer (only removes #cutaway-annos callouts),
+    strips ids, and collects MU_INFO.bay = { cyls[8] (same geometry/order as lead CYL),
+    turbo, fan, alt, shutters[6] }. MU_INFO.leadBay holds lead refs.
+  - render() in cutaway view calls updateCutawayBay(S, MU_INFO.leadBay, dt) and
+    updateCutawayBay(S.uB, MU_INFO.bay, dt): each bay uses its OWN crankDeg, engine running/
+    cranking state, load, coolant shutters and visTurbo/visFan/visAlt counters. With B off its
+    bay is static while A runs. Trail exhaust puffs in render() also use B's own smoke amount;
+    lead puffs use A. Exterior view hides both cutaway layers (class + id).
+  - Crank cutaway rotation crankDeg is updated inside stepUnit; no cross-unit sharing.
+
+BLUEPRINT (two locos + live A/B plates):
+  - Static single loco markup is wrapped in <g id="bp-loco" class="bp-loco"> inside #bp-schematic
+    (rails/footer stay outside). Live classes on loco: .bp-gt601-v, .bp-aux-v, .bp-engine-rpm,
+    .bp-trans, .bp-bc-psi, .bp-mr-bp-psi, .bp-air-line. buildBlueprint() caches refs in
+    BP_MU.single, then builds #bp-mu-schematic: rails/sleepers/footer captions, two clones of
+    #bp-loco (ids stripped) at 0.55 scale on rail line y=472 at x=60 and x=546 (span 60..1025.8,
+    clears title block at x=1026), plus two .bp-plate boxes (x=60/546, y=292..358) with live ids:
+      bp-a-plate-rpm/load/gen/aux/fuel/flow and bp-b-plate-*; states use unitStripState().
+    Plate text uses NBSP for spaces (SVG collapses normal spaces in tspans); static strings in
+    plate parts are handled via typeof p === 'string' (a previous bug rendered labels blank).
+  - applyMULayout() toggles display: single #bp-schematic shown when 1x, #bp-mu-schematic when 2x;
+    calls rebuildBpScaleDials(on) to rebuild #bp-dial-te and #bp-dial-fuel from scratch with max
+    560 kN / 900 L/h in MU (280 / 450 in 1x) and updates tachDials.bpTe/bpFuel aliases; no more
+    label-text multiplication. Title/annotation labels: bp-title "CC 206 MU - 2x GE CM20EMP",
+    bp-u-te "kN COMBINED - 248 kN / UNIT", bp-n-rating 4,500 HP total, bp-n-traction 12 motors/180t.
+  - Blueprint render(): top dials = selected unit RPM (needleVal), combined |te|/1000 kN (clamped
+    560/280), shared brake pipe, totalFuelRate in MU (selected U.fuelRate in 1x); readouts bp-v-rpm
+    selected, bp-v-te combined, bp-v-fuel total in MU, bp-v-tank totalFuel in MU. Each visible loco
+    is updated via updateBpLocoRefs(unit, refs); in MU both plates update via updateBpPlate('a'|'b', unit).
+    Cloned wheel spokes are pushed into bpWheels with local coords so both MU locos roll.
+
+LAYERED B ENGINE AUDIO (primary + secondary):
+  - Primary voice: audioPrimaryUnit() picks whichever unit is CRANKING (if both/only A cranking A
+    wins), else A if running/cranking, else B if running/cranking, else S. This means starting B
+    while A idles makes B's starter primary (A's idle continues as secondary), and starting A
+    while B idles does the symmetric thing. A.voiceUnit tracks primary; on a primary change,
+    audioEngine tears down old crank/startup/loops (fade) and begins the new unit's voice.
+  - All existing startup/clip/crank-loop/pump/brownout state machine functions now take a unit
+    parameter: scheduleLoops(u,...), beginEngineSound(u,now,opts), updateStartupSound(u,now),
+    scheduleCrankNode(u,...), pumpCrankLoop(u,now), startCrankLoop(u,now), updatePumpSound(now,u).
+    Startup st.unit is saved so scheduleStartupHandoff() calls scheduleLoops(st.unit,...).
+    catchOnly/starve/loop pitch logic uses P.load/rpmOut/starveT; everything else unchanged.
+  - Secondary voice A.sec for the OTHER unit when S.mu && both exist and the other unit is
+    running: scheduleSecondaryLoop(other, now) starts idle+rev loopers on the same loopBuf at
+    offset 0.19 s and detune 1.006, through A.busEngine with gain x0.52. updateSecondaryLoop()
+    mirrors primary loop logic (blend, revRate/loopRate, idle/gain flutter, starving cough) with
+    its own cache. syncSecondaryLayer(P, now) creates/updates/kills it; stopSecondaryLoop(now)
+    fades and stops both sources. Called before early returns in audioEngine so B engine sound
+    stays audible while A cranks/browns out, and called in setAudioProfile/setMu(false).
+  - updatePumpSound uses the selected cab unit (activeUnit()) for pump whine/batt/fuelPump; A.pump
+    now stores unit. applyMix MU engine gain is 1.10 (was 1.19); limiter still on master.
+    Fallback synth uses primary unit P. setAudioProfile resets crank progress for ALL units.
+    Audio state A.sec / A.voiceUnit are dynamic fields (not in initial A literal).
+
+=====================================================================
+10. UI / LAYOUT / DEBUG INVARIANTS TO PRESERVE
 =====================================================================
   - Do not introduce external requests, fonts, images, audio, build step, or new assets.
   - Single file; both audio base64 scripts stay intact and before main script.
@@ -564,6 +693,9 @@ Warm-engine adaptation:
     ui.batSocOut (#bat-soc-out), ui.batSocFill (#bat-soc-fill), ui.capTitle (#cap-title).
   - Sound toggle muting doesn't stop simulation; pause skips stepping and mutes master.
   - Reduced motion: render needle cosmetic jitter disabled, but simulation roughness remains.
+  - MU: #unit-bar overlay visible only when S.mu; tabs swap selected cab; both-unit strip metrics
+    must update every render; cutaway and blueprint show two units when S.mu; unchanged 1x layout.
+    #mu-toggle label 1x / 2x MU; #mu-badge hidden in blueprint via .view-blueprint .mu-badge.
 
 KNOWN TRAPS / GOTCHAS FOR FUTURE AGENTS
   1. Keep S.load / engine power derived from spool S.rpm, not S.rpmOut. Cold fast idle + roughness
@@ -591,7 +723,33 @@ KNOWN TRAPS / GOTCHAS FOR FUTURE AGENTS
      reserve without re-running the cold/threshold tests.
  12. Reset/recharge: resetBaseState resets fuelPress, flareT, spoolRampT, rpmOut, bat 68V/100%,
      runCutT, brownout, starving, etc. If adding state fields, add them to both initial S and
-     resetBaseState (lines around 1970 / 4150), or stale values leak across reset.
+     resetBaseState / makeUnitState, or stale values leak across reset.
+ 13. S is BOTH unit A and shared train state. Use activeUnit() / explicit unit arg for per-unit
+     reads/writes; do not use S.engine/S.batV/etc. when selected unit may be B. S.engHP is A's
+     engHP; use S.totalEngHP for combined. totalFuel()/totalFuelRate() for combined tank flow.
+ 14. Every unit-action helper must validate its unit argument (startEngine/stopEngine/
+     rechargeBattery guard non-unit event objects): DOM listeners pass arrow functions. A direct
+     addEventListener('click', rechargeBattery) broke B because MouseEvent became u.
+ 15. setMu(true) creates fresh cold B; do not expect B to mirror A's breakers/engine. setMu(false)
+     clears S.uB, forces selUnit A and stops A.sec. Scenario 5 reset builds both cold units.
+ 16. Keep #unit-bar as a .stage overlay. Moving it into .deck or growing .deck beyond 284px makes
+     .main/row overflow because right instruments min-content is 526px; app becomes >900px and
+     clips the deck / hides the bar.
+ 17. Trail cutaway MUST keep .cutaway-layer class (CSS hides it in exterior view) and lose only
+     #cutaway-annos. Its cloned bay must keep classes bay-rod/piston/flash/pin/turbo/fan/alt/
+     shutter and MU_INFO.bay order must match CYL (back row 4 then front row 4). Shutters cache
+     per-unit _shutterOpen. Exterior view must hide both cutaways.
+ 18. Blueprint #bp-loco loses ids in MU clones; live values rely on classes (.bp-gt601-v, etc.).
+     #bp-mu-schematic live plates rely on bp-a-plate-*/bp-b-plate-* ids. Rebuild TE/fuel dials via
+     rebuildBpScaleDials(on); do not multiply label text. Plate text must use NBSP or SVG collapses
+     spaces; static parts are strings while dynamic parts are {id,t} objects.
+ 19. Audio primary voice can switch between units (cranking unit wins). Always check A.voiceUnit
+     transitions and teardown old startup/crank/loops. Secondary loop A.sec is only for the OTHER
+     running unit; stop it in setAudioProfile / setMu(false) / when other stops. Primary temp
+     reassignments use P, not global S.
+ 20. DB/traction: dynamic brake counts dbN = running units with batt, traction sums online units;
+     brake reservoir replenishes if ANY unit runs. Don't revert to S.engine lookups or one-unit
+     traction totals. MU engine HP verified 2249.9 each / 4499.99 total at notch 8.
 
 QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
   const g = window.__cc206, S = g.S;
@@ -608,5 +766,12 @@ QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
     Chromium tests. Check A.enabled/A.startup/A.loop/A.rev, console errors 0, and A.loop.src
     playbackRate wobble at idle; samples must remain unchanged hashes.
   - after tests delete temporary wrappers; never leave _t*.html/_tests.js in loco-sim.
+  - MU tests: g.setMu(true, true); B = S.uB; g.setSelectedUnit('B'); set cab switches via
+    g.setCabSwitch('batt', true, true) (targets B), g.startEngine() starts B; verify A stays off,
+    B battery drains, totalFuel() = 7200, totalEngHP doubles when both online. Switch tabs and
+    g.render(0): #bat-readout follows B, #ut-a-rpm/#ut-b-v etc. show both. In cutaway view
+    #mu-trail .bay-rod count = 8; in blueprint view #bp-schematic hidden, #bp-mu-schematic shown
+    with 2 .bp-loco and 2 .bp-plate, #bp-a-plate-rpm updates from A. Audio: real clicks, both
+    running -> A.sec exists with A.sec.unit = other unit; B stopping -> A.sec null; no errors.
 
 END OF HANDOFF

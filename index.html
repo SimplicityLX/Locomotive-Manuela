@@ -121,7 +121,7 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .view-blueprint #scene{opacity:0; visibility:hidden}
 .view-blueprint #blueprint{opacity:1; visibility:visible; transition:opacity .18s var(--ease)}
 .view-blueprint .load-pill, .view-blueprint .route-strip, .view-blueprint .world-ctl{display:none}
-.view-exterior #cutaway-layer{display:none}
+.view-exterior #cutaway-layer, .view-exterior .cutaway-layer{display:none}
 #hood-exterior{display:none}
 .view-exterior #hood-exterior{display:block}
 
@@ -627,6 +627,17 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 #blueprint .bp-gauge-lbl{font:500 10px var(--font-d); letter-spacing:.08em}
 #blueprint .bp-gauge-val{font:500 15px var(--font-m); fill:#fff}
 #blueprint .bp-gauge-unit{font:400 8.5px var(--font-m); fill:#cfe3fa; letter-spacing:.04em}
+#blueprint .bp-plate-box{fill:rgba(16,46,92,.36); stroke:#eef5ff; stroke-opacity:.42; stroke-width:1.1}
+#blueprint .bp-plate-title{font:700 11px var(--font-d); letter-spacing:.09em; fill:#ffd08a}
+#blueprint .bp-plate-state{font:700 9.5px var(--font-m); letter-spacing:.06em; fill:#bfe4c2}
+#blueprint .bp-plate-state[data-state="off"]{fill:#a9c2dd}
+#blueprint .bp-plate-state[data-state="running"]{fill:#bfe4c2}
+#blueprint .bp-plate-state[data-state="cranking"]{fill:#ffd08a}
+#blueprint .bp-plate-state[data-state="bad"]{fill:#ffb3a8}
+#blueprint .bp-plate-state[data-state="warn"]{fill:#ffd08a}
+#blueprint .bp-plate-line{font:500 9px var(--font-m); letter-spacing:.02em; fill:#d5e6fa}
+#blueprint .bp-plate-line tspan{fill:#ffffff}
+#blueprint .bp-plate-rule{stroke:#eef5ff; stroke-opacity:.2; stroke-width:1}
 .bp-glow{filter:drop-shadow(0 0 3px rgba(190,230,255,.5))}
 
 /* ============ WORLD / ROUTE HUD ============ */
@@ -753,12 +764,37 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 .wx-rain #rainLayer{opacity:1}
 .rain-line{animation:raindrop .62s linear infinite}
 @keyframes raindrop{0%{transform:translate(0,0); opacity:0} 12%{opacity:.55} 82%{opacity:.4} 100%{transform:translate(-36px,150px); opacity:0}}
-.tod-night #engine-bay{filter:brightness(1.14) sepia(.14)}
-.tod-dusk #engine-bay, .tod-dawn #engine-bay{filter:brightness(1.05) sepia(.06)}
+.tod-night #engine-bay, .tod-night .engine-bay{filter:brightness(1.14) sepia(.14)}
+.tod-dusk #engine-bay, .tod-dawn #engine-bay, .tod-dusk .engine-bay, .tod-dawn .engine-bay{filter:brightness(1.05) sepia(.06)}
 .wx-rain #scene .cloud{opacity:.5 !important}
 #dbGlow{transition:opacity .3s var(--ease)}
 #adh-out.slip{color:var(--bad-text)}
-#app.mu-on #cutaway-annos{display:none}
+#app.mu-on #cutaway-annos, #app.mu-on .cutaway-annos{display:none}
+
+/* ============ MU UNIT BAR / A-B CAB TABS ============ */
+.unit-bar{position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; height:30px; padding:0 10px; border:1px solid var(--line-2); border-radius:4px; background:rgba(10,13,15,.88); box-shadow:0 4px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); z-index:6; white-space:nowrap; max-width:calc(100% - 24px)}
+.unit-bar[hidden]{display:none}
+.ub-label{font:600 9.5px/1 var(--font-d); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap}
+.unit-tab{display:inline-flex; align-items:center; gap:9px; height:27px; padding:0 9px; border-radius:3px; border:1px solid var(--line); background:var(--well); color:var(--text); box-shadow:inset 0 1px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.04); font:500 9.5px/1 var(--font-m); white-space:nowrap; transition:border-color .12s var(--ease), background .12s var(--ease)}
+.unit-tab:hover{border-color:var(--line-2); background:#121618}
+.unit-tab.active{border-color:var(--brass); background:linear-gradient(180deg, rgba(221,133,41,.18), rgba(221,133,41,.06)); box-shadow:inset 0 1px 3px rgba(0,0,0,.45), 0 0 0 1px rgba(221,133,41,.18)}
+.unit-tab .ut-id{display:inline-flex; align-items:center; gap:4px; padding-right:7px; border-right:1px solid var(--line)}
+.ut-id b{display:inline-flex; width:16px; height:16px; align-items:center; justify-content:center; border-radius:2px; background:var(--plate-2); color:var(--text); font:700 9.5px/1 var(--font-d)}
+.unit-tab.active .ut-id b{background:var(--accent); color:var(--accent-ink)}
+.ut-id em{font-style:normal; font:600 8px/1 var(--font-d); letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.unit-tab .ut-metric{display:inline-flex; align-items:baseline; gap:3px}
+.ut-metric i{font:600 7.5px/1 var(--font-d); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-style:normal}
+.ut-metric b{font:600 9.5px/1 var(--font-m); color:var(--text); min-width:1ch}
+.ut-state{margin-left:2px; font:700 8px/1 var(--font-d); letter-spacing:.09em; padding:3px 5px; border-radius:2px; border:1px solid var(--line); color:var(--muted); min-width:52px; text-align:center}
+.ut-state[data-state="running"]{color:#a9c9aa; border-color:rgba(169,201,170,.35)}
+.ut-state[data-state="cranking"]{color:#e0b25a; border-color:rgba(224,178,90,.4)}
+.ut-state[data-state="bad"]{color:var(--bad-text); border-color:rgba(217,91,71,.45)}
+.ub-note{margin-left:auto; font:500 8.5px/1 var(--font-m); color:var(--muted); letter-spacing:.03em; white-space:nowrap}
+.unit-tag{display:none; margin-left:auto; align-items:center; gap:4px; height:15px; padding:0 5px; border-radius:2px; border:1px solid rgba(221,133,41,.4); background:rgba(221,133,41,.09); color:#e6b25a; font:700 8.5px/1 var(--font-m); letter-spacing:.04em}
+#app.mu-on .unit-tag{display:inline-flex}
+.actions-title .unit-tag{margin-left:auto}
+.actions-title .unit-tag + .mini-btn{margin-left:6px}
+@media (max-width:1240px){ .unit-bar{left:8px; right:8px; transform:none; height:auto; min-height:30px; flex-wrap:wrap; justify-content:center; padding:4px 8px; row-gap:4px; white-space:normal} .ub-note{display:none} }
 
 /* ============ RESPONSIVE ============ */
 @media (max-width:1240px){
@@ -1137,7 +1173,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             </g>
 
             <!-- ============ CUTAWAY LAYER ============ -->
-            <g id="cutaway-layer">
+            <g id="cutaway-layer" class="cutaway-layer">
               <!-- bay frame -->
               <rect x="333" y="263" width="534" height="154" rx="14" fill="none" stroke="#ffb03a" stroke-width="3.2"/>
               <rect x="336" y="266" width="528" height="148" rx="11" fill="none" stroke="#0a0e13" stroke-width="2.2"/>
@@ -1145,7 +1181,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
                 <circle cx="343" cy="273" r="2.6"/><circle cx="857" cy="273" r="2.6"/><circle cx="343" cy="407" r="2.6"/><circle cx="857" cy="407" r="2.6"/>
               </g>
               <!-- engine content (built by JS) -->
-              <g id="engine-bay" transform="translate(336 266)" clip-path="url(#bayClip)"></g>
+              <g id="engine-bay" class="engine-bay" transform="translate(336 266)" clip-path="url(#bayClip)"></g>
               <!-- annotations above roof -->
               <g id="cutaway-annos" font-family="Bahnschrift, 'DIN Alternate', sans-serif" font-weight="700" font-size="10.5" letter-spacing="1.2">
                 <g>
@@ -1279,7 +1315,8 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             <line x1="60" y1="482" x2="1140" y2="482" class="bp-thin"/>
             <rect x="60" y="482" width="1080" height="10" fill="url(#bpSleeper)"/>
 
-            <!-- locomotive outline -->
+            <!-- locomotive outline (shared single-loco drawing; cloned for MU blueprint) -->
+            <g id="bp-loco" class="bp-loco">
             <path d="M190 416 V352 L216 334 H310 V310 Q310 300 320 300 H880 Q890 300 890 310 V334 H984 L1010 352 V416 Z" class="bp-line"/>
             <path d="M196 408 H1004" class="bp-thin" opacity=".4"/>
             <!-- cab windows + doors -->
@@ -1290,7 +1327,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             <!-- bogies + wheels -->
             <rect x="282" y="430" width="196" height="22" rx="5" class="bp-thin"/>
             <rect x="722" y="430" width="196" height="22" rx="5" class="bp-thin"/>
-            <g id="bp-wheels"></g>
+            <g id="bp-wheels" class="bp-wheels-host"></g>
             <!-- fuel tank -->
             <rect x="538" y="404" width="140" height="36" rx="8" class="bp-box"/>
             <text x="608" y="426" text-anchor="middle" class="bp-lbl-s" style="font-size:10px">FUEL TANK</text>
@@ -1302,7 +1339,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             <!-- control stand -->
             <rect x="220" y="380" width="36" height="26" rx="3" class="bp-box"/>
             <text x="238" y="391" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">CAB</text>
-            <text id="bp-aux-v" x="238" y="402" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">64 V DC</text>
+            <text id="bp-aux-v" class="bp-aux-v" x="238" y="402" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">64 V DC</text>
             <path d="M256 390 H296" class="bp-dash slow"/>
             <text x="276" y="384" text-anchor="middle" class="bp-lbl-s" style="font-size:7.5px">GOV</text>
 
@@ -1310,12 +1347,13 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             <rect x="296" y="332" width="70" height="52" rx="14" class="bp-box"/>
             <line x1="308" y1="338" x2="308" y2="378" class="bp-thin"/><line x1="318" y1="338" x2="318" y2="378" class="bp-thin"/>
             <text x="326" y="362" text-anchor="middle" class="bp-lbl-s" style="font-size:8.5px">GT601</text>
-            <text id="bp-gt601-v" x="352" y="378" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">0 V</text>
+            <text id="bp-gt601-v" class="bp-gt601-v" x="352" y="378" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">0 V</text>
             <line x1="366" y1="358" x2="388" y2="358" class="bp-line"/>
 
             <!-- engine box -->
             <rect x="388" y="318" width="112" height="74" rx="5" class="bp-box"/>
             <text x="444" y="331" text-anchor="middle" class="bp-lbl" style="font-size:9.5px">GE 7FDL-8</text>
+            <text class="bp-lbl-s bp-engine-rpm" x="444" y="341" text-anchor="middle" style="font-size:7.2px;letter-spacing:0">0 RPM</text>
             <g class="bp-line" style="stroke-width:1.7">
               <path d="M412 384 L436 346 M476 384 L452 346"/>
             </g>
@@ -1343,10 +1381,10 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 
             <!-- traction power bus + GE 761 DC motors -->
             <path d="M584 358 H604 V398" class="bp-line" style="stroke-width:2.2"/>
-            <line x1="320" y1="398" x2="880" y2="398" class="bp-line bp-glow" style="stroke-width:2.2; stroke-dasharray:10 6; animation:dashmove 1.2s linear infinite"/>
+            <line class="bp-line bp-glow bp-traction-bus" x1="320" y1="398" x2="880" y2="398" style="stroke-width:2.2; stroke-dasharray:10 6; animation:dashmove 1.2s linear infinite"/>
             <text x="492" y="420" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">TRANS</text>
-            <text id="bp-trans" x="492" y="432" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">S-P</text>
-            <g id="bp-motors"></g>
+            <text id="bp-trans" class="bp-trans" x="492" y="432" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">S-P</text>
+            <g id="bp-motors" class="bp-motors-host"></g>
 
             <!-- air system -->
             <circle cx="640" cy="366" r="10" class="bp-box"/>
@@ -1354,16 +1392,20 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
             <path id="bp-air-line" d="M650 366 H684" class="bp-thin bp-air-line"/>
             <rect x="684" y="354" width="68" height="14" rx="4" class="bp-box"/>
             <rect x="684" y="371" width="68" height="14" rx="4" class="bp-box"/>
-            <text id="bp-bc-psi" x="718" y="365" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">BC 0</text>
-            <text id="bp-mr-bp-psi" x="718" y="382" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">MR 140 BP 90</text>
+            <text id="bp-bc-psi" class="bp-bc-psi" x="718" y="365" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">BC 0</text>
+            <text id="bp-mr-bp-psi" class="bp-mr-bp-psi" x="718" y="382" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">MR 140 BP 90</text>
             <text x="718" y="347" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">26-L BRAKE</text>
             <text x="640" y="390" text-anchor="middle" class="bp-lbl-s" style="font-size:8px">AIR COMP.</text>
+            </g>
 
             <!-- footer captions -->
             <text x="44" y="508" class="bp-lbl-s">FUEL &rarr; ENGINE &rarr; GT601 &rarr; RECTIFIER &rarr; DC BUS &rarr; MOTORS</text>
             <text x="600" y="508" text-anchor="middle" class="bp-lbl-s">GE 7FDL-8 &middot; 2,250 HP @ 1050 RPM</text>
             <text x="1108" y="508" text-anchor="end" class="bp-lbl-s">6&times; GE 761 DC MOTORS &middot; 26-L AIR</text>
           </g>
+
+          <!-- dual-header MU schematic (built by JS, shown when 2x MU) -->
+          <g id="bp-mu-schematic" style="display:none"></g>
 
           <!-- engineering title block -->
           <g id="bp-title-block">
@@ -1418,7 +1460,25 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
           <div class="lp-ticks"><span>0</span><span>420</span><span>840</span><span>1,260</span><span>1,680 kW</span></div>
         </div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        <div class="mu-badge" id="mu-badge" hidden><b>MU lead</b><span>Unit 2 synced</span></div>
+        <div class="mu-badge" id="mu-badge" hidden><b>MU 2&times;</b><span id="mu-badge-sub">Cab A &middot; Lead</span></div>
+        <div class="unit-bar" id="unit-bar" role="group" aria-label="Locomotive cab units" hidden>
+          <span class="ub-label">Cab unit</span>
+          <button type="button" class="unit-tab active" data-unit="A" aria-pressed="true" title="Select lead unit A">
+            <span class="ut-id"><b>A</b><em>Lead</em></span>
+            <span class="ut-metric"><i>RPM</i><b id="ut-a-rpm">0</b></span>
+            <span class="ut-metric"><i>Batt</i><b id="ut-a-v">68.0 V</b></span>
+            <span class="ut-metric"><i>Cap</i><b id="ut-a-soc">100%</b></span>
+            <span class="ut-state" id="ut-a-state" data-state="off">STOPPED</span>
+          </button>
+          <button type="button" class="unit-tab" data-unit="B" aria-pressed="false" title="Select trail unit B">
+            <span class="ut-id"><b>B</b><em>Trail</em></span>
+            <span class="ut-metric"><i>RPM</i><b id="ut-b-rpm">0</b></span>
+            <span class="ut-metric"><i>Batt</i><b id="ut-b-v">68.0 V</b></span>
+            <span class="ut-metric"><i>Cap</i><b id="ut-b-soc">100%</b></span>
+            <span class="ut-state" id="ut-b-state" data-state="off">STOPPED</span>
+          </button>
+          <span class="ub-note">MU trainline &middot; throttle / reverser / brakes shared</span>
+        </div>
 
         <!-- pre-run briefing card -->
         <div class="brief" id="briefing" hidden>
@@ -1598,7 +1658,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
   </main>
 
   <!-- ================= CONTROL DECK ================= -->
-  <footer class="deck">
+  <footer class="deck" id="deck">
     <!-- DRIVE -->
     <div class="deck-col drive-col">
       <div class="col-title"><span>Drive</span><span class="col-note" id="notch-out">Notch 0 &middot; idle</span></div>
@@ -1626,7 +1686,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
         </div>
       </div>
       <div class="battery" id="battery-block" aria-label="Battery bank">
-        <div class="bat-head"><span class="bat-title">Battery</span><span class="bat-read" id="bat-readout">68.0 V &middot; REST</span></div>
+        <div class="bat-head"><span class="bat-title" id="bat-title">Battery</span><span class="bat-read" id="bat-readout">68.0 V &middot; REST</span></div>
         <div class="bat-gauge" aria-hidden="true">
           <div class="bat-track">
             <div class="bat-zones"></div>
@@ -1724,7 +1784,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 
     <!-- ENGINE ORDER -->
     <div class="deck-col state-col">
-      <div class="col-title"><span>Engine order</span></div>
+      <div class="col-title"><span>Engine order</span><span class="unit-tag" id="state-unit-tag">A &middot; Lead</span></div>
       <div class="state-box">
         <div class="state-name" id="state-name">Engine stopped</div>
         <p class="state-desc" id="state-desc">Cold and dark. Start engine to crank the 7FDL-8.</p>
@@ -1742,7 +1802,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 
     <!-- BREAKERS & AUXILIARIES -->
     <div class="deck-col aux-col">
-      <div class="col-title"><span>Breakers</span></div>
+      <div class="col-title"><span>Breakers</span><span class="unit-tag" id="brk-unit-tag">A</span></div>
       <div class="sw-plate brk-plate" role="group" aria-label="Cab control breakers">
         <button type="button" class="switch" id="sw-batt" aria-pressed="false" title="Battery / control power">
           <span class="sw-legend" aria-hidden="true"><i class="on">ON</i><i class="off">OFF</i></span>
@@ -1778,7 +1838,7 @@ input[type=range]::-moz-range-thumb{width:9px; height:16px; border-radius:2px; b
 
     <!-- CAB CONTROLS -->
     <div class="deck-col actions-col">
-      <div class="col-title actions-title"><span>Cab controls</span><button type="button" class="mini-btn" id="btn-mix" aria-label="Audio mix" aria-expanded="false" aria-controls="mixer" title="Audio mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></div>
+      <div class="col-title actions-title"><span>Cab controls</span><span class="unit-tag" id="ctrl-unit-tag">A</span><button type="button" class="mini-btn" id="btn-mix" aria-label="Audio mix" aria-expanded="false" aria-controls="mixer" title="Audio mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></div>
       <button type="button" class="act act-start" id="btn-engine">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M7.5 6.5a7 7 0 1 0 9 0"/></svg>
         <span id="btn-engine-label">Start engine</span>
@@ -1934,7 +1994,7 @@ const SCN_TIPS = {
   argo: ['Hold the 90 km/h band, then step down to 60 and 40 for the stop', 'Smooth brake applications only \u2014 every hard jolt costs 14 points'],
   coal: ['Wet rail: switch on the sander before the climb', 'Back off to notch 7 if EGT climbs past 560 \u00b0C; use the dynamic brake on the \u22121.4% descent'],
   monsoon: ['Sander on from the start \u2014 wet rail slips easily at notch 8', 'Red signals clear below 25 km/h within 140 m; stop within \u00b115 m'],
-  babaranjang: ['2\u00d7 CC 206 MU: sander on for the damp climb \u2014 1,780 t needs the sand', 'Watch EGT on the 2.2% section; dynamic brake on the descent, stop within \u00b115 m']
+  babaranjang: ['2\u00d7 CC 206 MU: start Unit A and Unit B on the Cab A / Cab B tabs, then sander on for the damp climb', 'Watch EGT on the 2.2% section; dynamic brake on the descent, stop within \u00b115 m']
 };
 
 /* ---- Environment palettes (time of day + weather) ---- */
@@ -1959,7 +2019,7 @@ const S = {
   brake: 0, brakeActual: 0, brakePipe: 90, indBrake: 0, indBrakeActual: 0,
   consist: 'light', grade: 0,
   v: 0, dist: 0,
-  fuel: 3600,
+  fuel: 3600, uB: null, selUnit: 'A',
   boost: 0, coolant: 28, oilTemp: 28, egt: 40, oilPress: 0,
   fuelRate: 0, load: 0, teDemand: 0, te: 0, powerKW: 0, railKW: 0, engHP: 0,
   slipT: 0, alert: '', adh: 0.30,
@@ -2135,16 +2195,16 @@ function buildEngineBay() {
   // ---- radiator ----
   E('rect', { x: 494, y: 14, width: 28, height: 126, rx: 4, fill: '#1b232c', stroke: '#3c4854', 'stroke-width': 1.5 });
   for (let y = 21; y < 135; y += 4) E('line', { x1: 497, y1: y, x2: 519, y2: y, stroke: '#2c3743', 'stroke-width': 1.4 });
-  const shutterG = E('g', { id: 'bay-shutters' }, root);
+  const shutterG = E('g', { id: 'bay-shutters', class: 'bay-shutters' }, root);
   for (let i = 0; i < 6; i++) {
     const sy = 68 + i * 11;
-    const sg = E('g', {}, shutterG);
+    const sg = E('g', { class: 'bay-shutter' }, shutterG);
     E('rect', { x: 496, y: sy, width: 24, height: 4, rx: 1, fill: '#8f9dab', stroke: '#3a4652', 'stroke-width': .7 }, sg);
     SHUTTERS.push({ el: sg, y: sy + 2 });
   }
   E('circle', { cx: 508, cy: 50, r: 11.5, fill: '#0d1218', stroke: '#5d6d7d', 'stroke-width': 1.4 });
   const fanSpin = E('g', { transform: 'translate(508 50)' });
-  const fanBlades = E('g', { id: 'bay-fan-blades' }, fanSpin);
+  const fanBlades = E('g', { id: 'bay-fan-blades', class: 'bay-fan-blades' }, fanSpin);
   for (let i = 0; i < 4; i++) E('ellipse', { cx: 0, cy: -5.4, rx: 3, ry: 4.8, fill: '#93a4b5', transform: `rotate(${i * 90})` }, fanBlades);
   E('circle', { r: 2.2, fill: '#e7edf3' }, fanSpin);
   // coolant lines
@@ -2159,7 +2219,7 @@ function buildEngineBay() {
   E('rect', { x: 10, y: 46, width: 76, height: 82, rx: 16, fill: 'url(#metalV)', stroke: '#74848f', 'stroke-width': 1.5 }, alt);
   [22, 38, 54, 70].forEach((x, i) => E('rect', { x: x, y: 52, width: 9, height: 70, rx: 4, fill: i % 2 ? '#cdd7e0' : '#8d9aa8', opacity: i % 2 ? .5 : .72 }, alt));
   E('circle', { cx: 18, cy: 87, r: 9.5, fill: '#12181f', stroke: '#7b8b9a', 'stroke-width': 1.4 }, alt);
-  const altSpin = E('g', { id: 'bay-alt-spin', transform: 'translate(18 87)' }, alt);
+  const altSpin = E('g', { id: 'bay-alt-spin', class: 'bay-alt-spin', transform: 'translate(18 87)' }, alt);
   for (let i = 0; i < 5; i++) E('line', { x1: 0, y1: 0, x2: Math.cos(i * 1.2566) * 7, y2: Math.sin(i * 1.2566) * 7, stroke: '#b9c5d1', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, altSpin);
   E('circle', { r: 2, fill: '#e7edf3' }, altSpin);
   E('text', { x: 48, y: 88, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 800, fill: '#1d2a36' }, alt).textContent = 'GT601';
@@ -2204,14 +2264,14 @@ function buildEngineBay() {
     const bank = bankDefs[bi];
     BAY.X.forEach((cx0, i) => {
       const cx = cx0 + bank.dx;
-      const rod = E('line', { stroke: bank.rod, 'stroke-width': bank.rodW, 'stroke-linecap': 'round' });
-      const piston = E('g', {});
+      const rod = E('line', { class: 'bay-rod', stroke: bank.rod, 'stroke-width': bank.rodW, 'stroke-linecap': 'round' });
+      const piston = E('g', { class: 'bay-piston' });
       E('rect', { x: -12, y: -10, width: 24, height: 20, rx: 2.5, fill: bank.pistonFill, stroke: bank === bankDefs[0] ? '#aeb9c5' : '#e3e9ef', 'stroke-width': 1 }, piston);
       E('line', { x1: -11, y1: -5, x2: 11, y2: -5, stroke: bank.ring, 'stroke-width': 1.2 }, piston);
       E('line', { x1: -11, y1: -2, x2: 11, y2: -2, stroke: bank.ring, 'stroke-width': 1.2 }, piston);
       E('circle', { r: 2.6, fill: '#2a333d' }, piston);
-      const flash = E('circle', { r: 11, fill: 'url(#flashGrad)', opacity: 0 });
-      const pin = E('circle', { r: bank.pinR, fill: bank.pinFill, stroke: '#2a333d', 'stroke-width': 1 });
+      const flash = E('circle', { class: 'bay-flash', r: 11, fill: 'url(#flashGrad)', opacity: 0 });
+      const pin = E('circle', { class: 'bay-pin', r: bank.pinR, fill: bank.pinFill, stroke: '#2a333d', 'stroke-width': 1 });
       CYL.push({ rod, piston, flash, pin, cx, phi: 0, offset: bank.offs[i], bank: bi, glow: bank.glow });
     });
   }
@@ -2240,7 +2300,7 @@ function buildEngineBay() {
   // ---- turbo ----
   E('circle', { cx: 452, cy: 70, r: 23, fill: '#232b34', stroke: '#7b8a99', 'stroke-width': 2 });
   E('circle', { cx: 452, cy: 70, r: 15, fill: '#0c1116' });
-  const turboSpin = E('g', { id: 'bay-turbo', transform: 'translate(452 70)' });
+  const turboSpin = E('g', { id: 'bay-turbo', class: 'bay-turbo', transform: 'translate(452 70)' });
   for (let i = 0; i < 8; i++) E('path', { d: 'M0 0 L 4.5 -13 L -3 -13 Z', fill: '#9db0c2', transform: `rotate(${i * 45})` }, turboSpin);
   E('circle', { r: 4.2, fill: '#d8e0e8' }, turboSpin);
   E('circle', { r: 1.6, fill: '#232b34' }, turboSpin);
@@ -2263,6 +2323,7 @@ function buildSmoke() {
    BUILD: BLUEPRINT
    ===================================================================== */
 const bpWheels = [];
+const BP_MU = { built: false, a: null, b: null, single: null };
 function buildBlueprint() {
   // wheels
   const wheelHost = $('#bp-wheels');
@@ -2288,6 +2349,79 @@ function buildBlueprint() {
     mk('line', { x1: x, y1: 398, x2: x, y2: 408, class: 'bp-line', 'stroke-width': 1.8 }, motorHost);
     mk('circle', { cx: x, cy: 417, r: 9.5, fill: 'rgba(255,255,255,.06)', stroke: '#eef5ff', 'stroke-width': 1.8 }, motorHost);
     mk('text', { x: x, y: 420, 'text-anchor': 'middle', 'font-size': 8, 'font-weight': 700, fill: '#eef5ff', 'font-family': 'var(--font-m)' }, motorHost).textContent = 'M';
+  }
+
+  // ---- dual-header MU blueprint: two loco drawings + live A/B data plates ----
+  const muHost = document.getElementById('bp-mu-schematic');
+  const srcLoco = document.getElementById('bp-loco');
+  if (srcLoco) {
+    BP_MU.single = {
+      gt601: srcLoco.querySelector('.bp-gt601-v'), aux: srcLoco.querySelector('.bp-aux-v'),
+      engineRpm: srcLoco.querySelector('.bp-engine-rpm'), trans: srcLoco.querySelector('.bp-trans'),
+      bc: srcLoco.querySelector('.bp-bc-psi'), mrbp: srcLoco.querySelector('.bp-mr-bp-psi'),
+      airLine: srcLoco.querySelector('.bp-air-line')
+    };
+  }
+  if (muHost && srcLoco && !BP_MU.built) {
+    const el = (t, a, p) => mk(t, a, p || muHost);
+    el('line', { x1: 60, y1: 472, x2: 1140, y2: 472, class: 'bp-line' });
+    el('line', { x1: 60, y1: 482, x2: 1140, y2: 482, class: 'bp-thin' });
+    el('rect', { x: 60, y: 482, width: 1080, height: 10, fill: 'url(#bpSleeper)' });
+    el('text', { x: 44, y: 508, class: 'bp-lbl-s' }).textContent = '2x CC 206 MU: EACH UNIT - FUEL > 7FDL-8 > GT601 > RECTIFIER > DC BUS > 6x GE 761';
+    el('text', { x: 600, y: 508, 'text-anchor': 'middle', class: 'bp-lbl-s' }).textContent = '2x 7FDL-8 / GT601 / 6x GE 761';
+    el('text', { x: 1108, y: 508, 'text-anchor': 'end', class: 'bp-lbl-s' }).textContent = '4,500 HP TOTAL @ 1050 RPM';
+    const SCL = 0.55, Y0 = 472, L0 = 164;
+    const makeLoco = (startX) => {
+      const cl = srcLoco.cloneNode(true);
+      cl.removeAttribute('id');
+      cl.setAttribute('class', 'bp-loco');
+      cl.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      cl.setAttribute('transform', `translate(${(startX - L0 * SCL).toFixed(2)} ${Y0}) scale(${SCL}) translate(0 ${-Y0})`);
+      muHost.appendChild(cl);
+      const wh = cl.querySelector('.bp-wheels-host');
+      if (wh) Array.from(wh.children).forEach((g, i) => {
+        const sp = g.lastElementChild;
+        if (sp) bpWheels.push({ el: sp, x: xs[i], y: 448 });
+      });
+      return {
+        root: cl,
+        gt601: cl.querySelector('.bp-gt601-v'), aux: cl.querySelector('.bp-aux-v'),
+        engineRpm: cl.querySelector('.bp-engine-rpm'), trans: cl.querySelector('.bp-trans'),
+        bc: cl.querySelector('.bp-bc-psi'), mrbp: cl.querySelector('.bp-mr-bp-psi'),
+        airLine: cl.querySelector('.bp-air-line')
+      };
+    };
+    const makePlate = (x, key, title) => {
+      const g = el('g', { class: 'bp-plate' });
+      el('rect', { x, y: 292, width: 478, height: 66, rx: 4, class: 'bp-plate-box' }, g);
+      el('line', { x1: x, y1: 314, x2: x + 478, y2: 314, class: 'bp-plate-rule' }, g);
+      el('text', { x: x + 10, y: 307, class: 'bp-plate-title' }, g).textContent = title;
+      const state = el('text', { x: x + 468, y: 307, 'text-anchor': 'end', class: 'bp-plate-state', 'data-state': 'off' }, g);
+      state.textContent = 'STOPPED';
+      const ids = {};
+      const line = (y, parts) => {
+        const t = el('text', { x: x + 10, y, class: 'bp-plate-line' }, g);
+        parts.forEach(p => {
+          const ts = mk('tspan', (p && p.id) ? { id: p.id } : {}, t);
+          const txt = typeof p === 'string' ? p : ((p && p.t) || '');
+          ts.textContent = txt.replace(/ /g, '\u00a0');
+          if (p && p.id) ids[p.id] = ts;
+        });
+      };
+      line(331, ['ENGINE RPM ', { id: `bp-${key}-plate-rpm`, t: '0' }, '  LOAD ', { id: `bp-${key}-plate-load`, t: '0%' }, '  \u00b7  GT601 ', { id: `bp-${key}-plate-gen`, t: '0 V' }, '  \u00b7  AUX ', { id: `bp-${key}-plate-aux`, t: '68.0 V DC' }]);
+      line(348, ['6x GE 761 DC MOTORS  \u00b7  TANK ', { id: `bp-${key}-plate-fuel`, t: '3,600 L' }, '  \u00b7  FLOW ', { id: `bp-${key}-plate-flow`, t: '0 L/h' }]);
+      return {
+        root: g, state,
+        rpm: ids[`bp-${key}-plate-rpm`], load: ids[`bp-${key}-plate-load`], gen: ids[`bp-${key}-plate-gen`],
+        aux: ids[`bp-${key}-plate-aux`], fuel: ids[`bp-${key}-plate-fuel`], flow: ids[`bp-${key}-plate-flow`]
+      };
+    };
+    const locoA = makeLoco(60), locoB = makeLoco(546);
+    const plateA = makePlate(60, 'a', 'UNIT A \u00b7 LEAD');
+    const plateB = makePlate(546, 'b', 'UNIT B \u00b7 TRAIL');
+    BP_MU.a = Object.assign(locoA, plateA);
+    BP_MU.b = Object.assign(locoB, plateB);
+    BP_MU.built = true;
   }
 }
 let DIAL = {};
@@ -2518,7 +2652,7 @@ function audioInit() {
 function applyMix(now) {
   if (!actx || !A.busEngine) return;
   const t = now !== undefined ? now : actx.currentTime;
-  const eng = (MIX.engine / 100) * (S.mu ? 1.19 : 1);
+  const eng = (MIX.engine / 100) * (S.mu ? 1.10 : 1);
   const fx = MIX.fx / 100, horn = MIX.horn / 100, shelf = S.mu ? 2.5 : 0;
   const c = A.mixCache || (A.mixCache = { eng: null, fx: null, horn: null, shelf: null });
   if (c.eng !== eng) { c.eng = eng; A.busEngine.gain.setTargetAtTime(eng, t, 0.06); }
@@ -2594,15 +2728,19 @@ function setAudioProfile(pid, silent) {
     if (A.crank.active) stopCrankLoop(now);
     if (A.enabled || A.startup || A.loop || A.rev) endEngineSound(now);
     stopPumpLoop(now);
+    stopSecondaryLoop(now);
+    A.voiceUnit = null;
     A.brownoutCycle = null;
     muteSynth(now);
   }
   A.buffer = null; A.loopBuf = null; A.pumpBuf = null; A.failed = false; A.decoding = false;
-  if (S.engine === 'cranking') {
-    S.crankT = 0; S.crankEff = 0; S.brownout = false; S.brownT = 0;
-    S.crankRate = currentCrankRate(); S.crankTarget = currentCrankTarget(S.crankRate);
-  } else if (S.engine === 'off' || S.engine === 'stopping') {
-    S.crankTarget = SAMPLE.crankTime || 1.7;
+  for (const u of unitsAll()) {
+    if (u.engine === 'cranking') {
+      u.crankT = 0; u.crankEff = 0; u.brownout = false; u.brownT = 0;
+      u.crankRate = currentCrankRate(u); u.crankTarget = currentCrankTarget(u, u.crankRate);
+    } else if (u.engine === 'off' || u.engine === 'stopping') {
+      u.crankTarget = SAMPLE.crankTime || 1.7;
+    }
   }
   if (actx) {
     syncSelectedBuffer();
@@ -2645,7 +2783,7 @@ function revRate(rpm) {
 // Two looping layers on the same idle loop: the untouched idle layer (rate
 // 1.0) and the rev layer whose pitch follows RPM. Both start together and
 // stay phase-locked while the rev layer is at rate 1.0.
-function scheduleLoops(when, fade, handoff, handoffDur) {
+function scheduleLoops(u, when, fade, handoff, handoffDur) {
   const make = (rate) => {
     const src = actx.createBufferSource();
     src.buffer = A.loopBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.loopBuf.duration;
@@ -2655,7 +2793,7 @@ function scheduleLoops(when, fade, handoff, handoffDur) {
     return { src, g, startAt: when };
   };
   const loop = make(1.0);
-  const rev = make(revRate(S.rpmOut));
+  const rev = make(revRate(u.rpmOut));
   const dur = handoff ? (handoffDur || SAMPLE.handoffXfade) : Math.max(0.02, fade || 0.16);
   if (handoff) {
     // equal-power (sin) rise from silence to idle gain against the startup clip's cos fade
@@ -2730,20 +2868,20 @@ function scheduleStartupHandoff(st, now) {
   g.setValueCurveAtTime(curve, trimT, span);
   g.setValueAtTime(0, endT + 0.004);
   const xfWall = Math.max(0.05, endT - loopT);
-  scheduleLoops(loopT, xfWall, true, xfWall);
+  scheduleLoops(st.unit, loopT, xfWall, true, xfWall);
   try { st.src.stop(endT + 0.06); } catch (e) {}
   st.handoffScheduled = true; st.trimT = trimT; st.loopT = loopT; st.endT = endT; st.xfWall = xfWall;
 }
-function updateStartupSound(now) {
+function updateStartupSound(u, now) {
   const st = A.startup;
   if (!st) return;
   if (now > st.lastNow) advanceStartupHead(st, now);
-  const target = (S.engine === 'cranking' && !st.catchOnly) ? clamp(S.crankRate || 1.0, 0.45, 1.0) : 1.0;
+  const target = (u.engine === 'cranking' && !st.catchOnly) ? clamp(u.crankRate || 1.0, 0.45, 1.0) : 1.0;
   if (now >= st.startAt && Math.abs(target - st.targetRate) > 0.0015) {
     try { st.src.playbackRate.setTargetAtTime(target, now, STARTUP_TAU); } catch (e) {}
     st.targetRate = target;
   }
-  if (!st.handoffScheduled && now >= st.startAt && S.engine !== 'cranking') {
+  if (!st.handoffScheduled && now >= st.startAt && u.engine !== 'cranking') {
     if (startupTimeToHead(st, st.trimAbs) <= 0.45) scheduleStartupHandoff(st, now);
   }
 }
@@ -2760,10 +2898,10 @@ function chooseCrankSeg() {
   }
   return c.bag.pop();
 }
-function scheduleCrankNode(at, idx, rate0) {
+function scheduleCrankNode(u, at, idx, rate0) {
   const seg = idx < 0 ? SAMPLE.crankOpen : SAMPLE.crankSegs[idx];
   const from = seg[0], dur = seg[1] - seg[0];
-  const r0 = clamp(rate0 || S.crankRate || 1, 0.35, 1.0);
+  const r0 = clamp(rate0 || u.crankRate || 1, 0.35, 1.0);
   const src = actx.createBufferSource(); src.buffer = A.buffer;
   src.playbackRate.value = r0;
   const g = actx.createGain();
@@ -2779,10 +2917,10 @@ function scheduleCrankNode(at, idx, rate0) {
     rate: r0, targetRate: r0, head: from, lastNow: at, finishScheduled: false, nextScheduled: false, fadeIn: xf
   };
 }
-function pumpCrankLoop(now) {
+function pumpCrankLoop(u, now) {
   const c = A.crank;
   if (!c || !c.active || !A.buffer) return;
-  const target = clamp(S.crankRate || 1, 0.35, 1.0);
+  const target = clamp(u.crankRate || 1, 0.35, 1.0);
   for (const node of c.nodes) {
     if (!node || now < node.startAt) continue;
     advanceStartupHead(node, now);
@@ -2813,7 +2951,7 @@ function pumpCrankLoop(now) {
       else idx = chooseCrankSeg();
       // Overlap the outgoing cos fade with the incoming sin fade: no audible gap/pause.
       const nextAt = Math.max(now + 0.012, node.stopAt - node.xfade);
-      c.nodes.push(scheduleCrankNode(nextAt, idx, target));
+      c.nodes.push(scheduleCrankNode(u, nextAt, idx, target));
       if (idx >= 0) c.lastIdx = idx;
       c.history.push(idx);
       if (c.history.length > 48) c.history.shift();
@@ -2822,11 +2960,11 @@ function pumpCrankLoop(now) {
   }
   c.nodes = c.nodes.filter(n => !(n.finishScheduled && n.stopAt <= now - 0.08));
 }
-function startCrankLoop(now) {
+function startCrankLoop(u, now) {
   const c = A.crank;
   c.active = true; c.nodes = []; c.lastIdx = -1; c.history = []; c.openPending = false; c.bag = [];
-  const r0 = clamp(S.crankRate || 1, 0.35, 1.0);
-  const first = scheduleCrankNode(now + 0.02, -1, r0); // solenoid insert + first crank turn, once
+  const r0 = clamp(u.crankRate || 1, 0.35, 1.0);
+  const first = scheduleCrankNode(u, now + 0.02, -1, r0); // solenoid insert + first crank turn, once
   c.nodes.push(first);
   c.history.push(-1);
   c.nextAt = first.stopAt - first.xfade;
@@ -2854,19 +2992,19 @@ function stopCrankLoop(now) {
   c.nodes = [];
 }
 
-function beginEngineSound(now, opts) {
+function beginEngineSound(u, now, opts) {
   if (A.crank.active) stopCrankLoop(now);
   A.enabled = true;
   opts = opts || {};
-  const catchOnly = !!opts.catchOnly && S.engine === 'running';
-  if (S.engine === 'cranking' || catchOnly) {
+  const catchOnly = !!opts.catchOnly && u.engine === 'running';
+  if (u.engine === 'cranking' || catchOnly) {
     // Normal start: full recording from startOffset (starter clack + crank + roar).
     // catchOnly: fuel arrived while cranking — jump straight to the catch/roar tail, then idle handoff.
     // playbackRate follows S.crankRate while cranking; gain trim and idle handoff are scheduled
     // from the integrated sample head, never a fixed wall-clock offset.
     const off0 = catchOnly ? SAMPLE.catchOffset : SAMPLE.startOffset;
     const t0 = now + 0.02;
-    const rate0 = catchOnly ? 1.0 : clamp(S.crankRate || 1.0, 0.45, 1.0);
+    const rate0 = catchOnly ? 1.0 : clamp(u.crankRate || 1.0, 0.45, 1.0);
     const src = actx.createBufferSource(); src.buffer = A.buffer;
     src.playbackRate.value = rate0;
     const g = actx.createGain();
@@ -2883,13 +3021,13 @@ function beginEngineSound(now, opts) {
     const loopEnterAbs = SAMPLE.loopFrom + SAMPLE.handoffLead;
     const trimEndAbs = SAMPLE.trimEnd != null ? SAMPLE.startOffset + SAMPLE.trimEnd : loopEnterAbs;
     A.startup = {
-      src, g, startAt: t0, catchOnly, off0, fadeIn,
+      unit: u, src, g, startAt: t0, catchOnly, off0, fadeIn,
       rate: rate0, targetRate: rate0, head: off0, lastNow: t0,
       trimAbs, trimEndAbs, loopEnterAbs, loopEndAbs: loopEnterAbs + SAMPLE.handoffXfade,
       handoffScheduled: false, trimT: 0, loopT: 0, endT: 0
     };
   } else {
-    scheduleLoops(now + 0.03, 0.16, false);
+    scheduleLoops(u, now + 0.03, 0.16, false);
   }
 }
 
@@ -2964,12 +3102,13 @@ function stopPumpLoop(now) {
     p.src.stop(now + 0.22);
   } catch (e) {}
 }
-function updatePumpSound(now) {
+function updatePumpSound(now, u) {
   if (!actx || !A.busEngine) return;
-  const wanted = !!(S.batt && S.fuelPump && A.pumpBuf);
-  if (A.pump && (A.pump.pid !== S.audioProfile || !wanted)) { stopPumpLoop(now); }
+  u = u || activeUnit();
+  const wanted = !!(u.batt && u.fuelPump && A.pumpBuf);
+  if (A.pump && (A.pump.pid !== S.audioProfile || A.pump.unit !== u || !wanted)) { stopPumpLoop(now); }
   const pumpCfg = AUDIO_PROFILES[S.audioProfile].sample;
-  const engineRunning = S.engine === 'running' || S.engine === 'stopping';
+  const engineRunning = u.engine === 'running' || u.engine === 'stopping';
   const target = engineRunning
     ? (pumpCfg.pumpRunGain != null ? pumpCfg.pumpRunGain : 0.02)
     : (pumpCfg.pumpGain || 0.16);
@@ -2981,7 +3120,7 @@ function updatePumpSound(now) {
       g.gain.linearRampToValueAtTime(target, now + 0.14);
       src.connect(g); g.connect(A.busEngine);
       src.start(now + 0.02);
-      A.pump = { src, g, pid: S.audioProfile, startAt: now + 0.02, target };
+      A.pump = { src, g, pid: S.audioProfile, unit: u, startAt: now + 0.02, target };
     } catch (e) {}
   } else if (wanted && A.pump && A.pump.target !== target) {
     A.pump.target = target;
@@ -3006,6 +3145,82 @@ function triggerBrownoutPulse(when) {
   try { src.stop(t + dur + 0.02); } catch (e) {}
   if (A.noiseBuf) fxBurst(t + dur, 0.022, 'bandpass', 1100, 2.3, 0.035);
 }
+function audioUnitActive(u) { return !!u && (u.engine === 'running' || u.engine === 'cranking'); }
+function audioPrimaryUnit() {
+  const aCrank = S.engine === 'cranking';
+  const bCrank = !!(S.mu && S.uB && S.uB.engine === 'cranking');
+  // The starter that is currently cranking gets the primary voice, even if the other unit is already running.
+  if (bCrank && !aCrank) return S.uB;
+  if (audioUnitActive(S)) return S;
+  if (S.mu && S.uB && audioUnitActive(S.uB)) return S.uB;
+  return S;
+}
+function stopSecondaryLoop(now) {
+  const s = A.sec; if (!s) return;
+  A.sec = null;
+  const kill = (node) => {
+    if (!node) return;
+    try {
+      const g = node.g.gain;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now);
+      else { g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now); }
+      g.linearRampToValueAtTime(0.0001, now + 0.35);
+      node.src.stop(now + 0.42);
+    } catch (e) {}
+  };
+  kill(s.loop); kill(s.rev);
+}
+function scheduleSecondaryLoop(u, now) {
+  if (!actx || !A.loopBuf) return null;
+  const DET = 1.006, OFF = 0.19;
+  const make = (rate) => {
+    const src = actx.createBufferSource();
+    src.buffer = A.loopBuf; src.loop = true; src.loopStart = 0; src.loopEnd = A.loopBuf.duration;
+    src.playbackRate.value = rate;
+    const g = actx.createGain(); g.gain.value = 0.0001;
+    src.connect(g); g.connect(A.busEngine);
+    src.start(now, OFF);
+    return { src, g };
+  };
+  const r0 = revRate(u.rpmOut) * DET;
+  return { unit: u, loop: make(r0), rev: make(r0), cache: { rate: null, loopRate: null, loopGain: null, revGain: null } };
+}
+function updateSecondaryLoop(u, sec, now) {
+  if (!sec) return;
+  const DET = 1.006, SEC_GAIN = 0.52;
+  const load = clamp(u.load, 0, 1);
+  const starving = u.engine === 'running' && !!u.starving;
+  const blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1);
+  const lc = sec.cache;
+  const rr = revRate(u.rpmOut) * DET;
+  if (lc.rate === null || Math.abs(rr - lc.rate) > 0.001) { lc.rate = rr; sec.rev.src.playbackRate.setTargetAtTime(rr, now, 0.09); }
+  const idleRate = revRate(u.rpmOut) * DET;
+  const loopRate = starving ? clamp(0.42 + 0.58 * clamp(u.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0) * DET
+    : (idleRate * (1 - blend) + DET * blend);
+  if (lc.loopRate === null || Math.abs(loopRate - lc.loopRate) > 0.0015) {
+    lc.loopRate = loopRate;
+    sec.loop.src.playbackRate.setTargetAtTime(loopRate, now, starving ? 0.12 : 0.18);
+  }
+  let lg = SAMPLE.idleGain * (1 - blend) * SEC_GAIN, rg = (0.44 + 0.24 * load) * blend * SEC_GAIN;
+  if (starving) {
+    const st = u.starveT || 0;
+    const cough = 0.5 + 0.5 * Math.sin(st * 37.0 + Math.sin(st * 13.0) * 1.4);
+    lg *= 0.36 + 0.58 * cough;
+  } else {
+    const flut = 1 + 0.030 * idleRoughSignal(S.time + 1.9) * clamp(1 - blend, 0, 1);
+    lg *= flut; rg *= flut;
+  }
+  const gainTau = starving ? 0.03 : (blend < 0.05 ? 0.16 : 0.32);
+  if (lc.loopGain === null || Math.abs(lg - lc.loopGain) > 0.0006) { lc.loopGain = lg; sec.loop.g.gain.setTargetAtTime(lg, now, gainTau); }
+  if (lc.revGain === null || Math.abs(rg - lc.revGain) > 0.0006) { lc.revGain = rg; sec.rev.g.gain.setTargetAtTime(rg, now, 0.32); }
+}
+function syncSecondaryLayer(P, now) {
+  const Q = (S.mu && S.uB) ? (P === S.uB ? S : S.uB) : null;
+  const qOn = !!Q && Q.engine === 'running' && !A.failed && !!A.loopBuf;
+  if (!qOn) { if (A.sec) stopSecondaryLoop(now); return; }
+  if (!A.sec || A.sec.unit !== Q) { if (A.sec) stopSecondaryLoop(now); A.sec = scheduleSecondaryLoop(Q, now); }
+  updateSecondaryLoop(Q, A.sec, now);
+}
 function audioEngine(dt) {
   if (!actx || !master) return;
   const now = actx.currentTime;
@@ -3013,79 +3228,92 @@ function audioEngine(dt) {
   if (A.lastMasterTarget !== mTarget) { A.lastMasterTarget = mTarget; master.gain.setTargetAtTime(mTarget, now, 0.06); }
   applyMix(now);
   audioFx(now, dt || 0.016);
-  updatePumpSound(now);
+  updatePumpSound(now, activeUnit());
   if (A.failed) {
+    if (A.sec) stopSecondaryLoop(now);
     const syn = A.synth; if (!syn) return;
-    const on = S.sound && !S.paused && (S.engine === 'running' || S.engine === 'cranking');
-    const fire = Math.max(8, S.rpmOut / 60 * 4);
+    const P = audioPrimaryUnit();
+    const on = S.sound && !S.paused && (P.engine === 'running' || P.engine === 'cranking');
+    const fire = Math.max(8, P.rpmOut / 60 * 4);
     syn.osc.frequency.setTargetAtTime(fire, now, 0.08);
     syn.osc2.frequency.setTargetAtTime(Math.max(16, fire * 2.01), now, 0.08);
     syn.osc3.frequency.setTargetAtTime(Math.max(24, fire * 3.01), now, 0.08);
     syn.lfo.frequency.setTargetAtTime(Math.max(3, fire * 0.5), now, 0.08);
-    syn.filt.frequency.setTargetAtTime(120 + S.load * 520 + S.rpmOut * 0.12, now, 0.1);
-    if (syn.noiseFilt) syn.noiseFilt.frequency.setTargetAtTime(170 + S.load * 380, now, 0.1);
-    syn.g.gain.setTargetAtTime(on ? 0.07 + 0.10 * S.load : 0, now, 0.12);
-    syn.g2.gain.setTargetAtTime(on ? 0.016 + 0.022 * S.load : 0, now, 0.12);
-    syn.g3.gain.setTargetAtTime(on ? 0.01 + 0.016 * S.load : 0, now, 0.12);
-    if (syn.noiseG) syn.noiseG.gain.setTargetAtTime(on ? 0.035 + 0.06 * S.load : 0, now, 0.12);
+    syn.filt.frequency.setTargetAtTime(120 + P.load * 520 + P.rpmOut * 0.12, now, 0.1);
+    if (syn.noiseFilt) syn.noiseFilt.frequency.setTargetAtTime(170 + P.load * 380, now, 0.1);
+    syn.g.gain.setTargetAtTime(on ? 0.07 + 0.10 * P.load : 0, now, 0.12);
+    syn.g2.gain.setTargetAtTime(on ? 0.016 + 0.022 * P.load : 0, now, 0.12);
+    syn.g3.gain.setTargetAtTime(on ? 0.01 + 0.016 * P.load : 0, now, 0.12);
+    if (syn.noiseG) syn.noiseG.gain.setTargetAtTime(on ? 0.035 + 0.06 * P.load : 0, now, 0.12);
     return;
   }
   if (!A.buffer || !A.loopBuf) return; // still decoding
-  const cranking = S.engine === 'cranking';
-  const running = S.engine === 'running';
+  const P = audioPrimaryUnit();
+  if (A.voiceUnit && A.voiceUnit !== P) {
+    // Primary engine voice switched between cab units: clean out the old voice before starting the new one.
+    if (A.crank.active) stopCrankLoop(now);
+    if (A.enabled || A.startup || A.loop || A.rev) endEngineSound(now);
+    A.enabled = false; A.brownoutCycle = null;
+  }
+  A.voiceUnit = P;
+  const cranking = P.engine === 'cranking';
+  const running = P.engine === 'running';
   const active = cranking || running;
-  if (cranking && S.brownout) {
+  if (cranking && P.brownout) {
     // Brownout: kill normal crank/startup sound, then a tiny lurch + relay chatter once per 0.92 s cycle.
     if (A.crank.active) stopCrankLoop(now);
     if (A.enabled) endEngineSound(now);
     A.enabled = false;
     if (A.brownoutCycle === null || A.brownoutCycle === undefined) A.brownoutCycle = -1;
-    const cyc = Math.floor(S.brownT / 0.92);
+    const cyc = Math.floor(P.brownT / 0.92);
     if (cyc !== A.brownoutCycle) { A.brownoutCycle = cyc; triggerBrownoutPulse(now + 0.012); }
+    syncSecondaryLayer(P, now);
     return;
   }
   if (A.brownoutCycle !== null && A.brownoutCycle !== undefined) A.brownoutCycle = null;
   if (cranking && A.crank.active) {
     // Mid-crank fuel arrival keeps the slowing starter slices going until the engine catches.
-    pumpCrankLoop(now);
+    pumpCrankLoop(P, now);
+    syncSecondaryLayer(P, now);
     return;
   }
-  if (cranking && !S.fuelPump) {
+  if (cranking && !P.fuelPump) {
     if (A.enabled) endEngineSound(now); // drop any normal clip/loops before starter cycling
     A.enabled = true;
-    startCrankLoop(now);
+    startCrankLoop(P, now);
+    syncSecondaryLayer(P, now);
     return;
   }
   if (A.crank.active) {
     // Engine left cranking (caught, stopped or cutoff): drop slices, then jump to catch/roar on catch.
     stopCrankLoop(now);
     A.enabled = false;
-    if (running) beginEngineSound(now + 0.002, { catchOnly: true });
+    if (running) beginEngineSound(P, now + 0.002, { catchOnly: true });
   }
-  if (active && !A.enabled) beginEngineSound(now);
+  if (active && !A.enabled) beginEngineSound(P, now);
   else if (!active && A.enabled) endEngineSound(now);
-  if (A.enabled && S.engine === 'running' && S.starving && A.startup &&
+  if (A.enabled && P.engine === 'running' && P.starving && A.startup &&
       (!A.loop || !A.startup.handoffScheduled || now < A.startup.endT + 0.1)) {
     // Fuel starved while the startup clip / handoff is still sounding: crossfade to the idle loop
     // so the choke-down is audible immediately rather than finishing the startup roar.
     endEngineSound(now);
     A.enabled = true;
-    scheduleLoops(now + 0.03, 0.20, false);
+    scheduleLoops(P, now + 0.03, 0.20, false);
   }
-  if (active && A.startup) updateStartupSound(now);
+  if (active && A.startup) updateStartupSound(P, now);
   if (A.enabled && A.loop && A.rev) {
-    const load = clamp(S.load, 0, 1);
-    const starving = S.engine === 'running' && !!S.starving;
+    const load = clamp(P.load, 0, 1);
+    const starving = P.engine === 'running' && !!P.starving;
     // How far we've moved from idle to revving: idle layer slowly mutes as
     // the rev layer fades in over it, so there is never a hard cutoff.
     const blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1);
     const lc = A.loopCache || (A.loopCache = { rate: null, loopRate: null, loopGain: null, revGain: null });
-    const rr = revRate(S.rpmOut);
+    const rr = revRate(P.rpmOut);
     if (lc.rate === null || Math.abs(rr - lc.rate) > 0.001) { lc.rate = rr; A.rev.src.playbackRate.setTargetAtTime(rr, now, 0.07); }
     // Idle layer tracks actual idle rpm (cold fast idle + hunt) when near idle, then returns
     // to its native rate as the rev layer takes over. Starving still droops with falling rpm.
-    const idleRate = revRate(S.rpmOut);
-    const loopRate = starving ? clamp(0.42 + 0.58 * clamp(S.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0)
+    const idleRate = revRate(P.rpmOut);
+    const loopRate = starving ? clamp(0.42 + 0.58 * clamp(P.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0)
       : (idleRate * (1 - blend) + blend);
     if (lc.loopRate === null || Math.abs(loopRate - lc.loopRate) > 0.0015) {
       lc.loopRate = loopRate;
@@ -3096,7 +3324,7 @@ function audioEngine(dt) {
       let lg = SAMPLE.idleGain * (1 - blend), rg = (0.44 + 0.24 * load) * blend;
       if (starving) {
         // Irregular cough pulses: the idle audibly sputters and chokes as rpm falls.
-        const st = S.starveT || 0;
+        const st = P.starveT || 0;
         const cough = 0.5 + 0.5 * Math.sin(st * 37.0 + Math.sin(st * 13.0) * 1.4);
         lg *= 0.36 + 0.58 * cough;
       } else {
@@ -3109,9 +3337,10 @@ function audioEngine(dt) {
       if (lc.revGain === null || Math.abs(rg - lc.revGain) > 0.0008) { lc.revGain = rg; A.rev.g.gain.setTargetAtTime(rg, now, 0.30); }
     }
   }
+  syncSecondaryLayer(P, now);
 }
 function hornStart() {
-  if (!S.batt) { flash('Cab power off — switch on Battery'); return; }
+  if (!unitsAll().some(x => x.batt)) { flash('Cab power off — switch on Battery'); return; }
   if (!S.sound) return;
   audioInit(); if (!actx || !A.busHorn) return;
   if (A.horn) return;
@@ -3149,7 +3378,7 @@ function playHorn() {
   A.hornTimer = setTimeout(() => hornStop(), 850);
 }
 function playBell() {
-  if (!S.batt) { flash('Cab power off — switch on Battery'); return; }
+  if (!unitsAll().some(x => x.batt)) { flash('Cab power off — switch on Battery'); return; }
   if (!S.sound) return; audioInit(); if (!actx) return;
   [0, 0.22].forEach(delay => {
     const t = actx.currentTime + delay;
@@ -3262,17 +3491,20 @@ function audioFx(now, dt) {
   if (!actx || !master || !A.fx) return;
   const fx = A.fx;
   const on = S.sound && !S.paused;
-  const runningNow = S.engine === 'running' || S.engine === 'cranking';
+  const ulist = unitsAll();
+  const runningNow = ulist.some(x => x.engine === 'running' || x.engine === 'cranking');
+  const fxU = audioPrimaryUnit();
   // turbo spool whistle
-  fxTarget('turboF', fx.turboOsc.frequency, 360 + S.boost * 520 + S.rpmOut * 0.16, now, 0.12, 0.4);
-  fxTarget('turboG', fx.turboG.gain, on && runningNow ? clamp(S.boost / 1.9, 0, 1) * 0.022 + 0.002 : 0, now, 0.15, 0.00015);
+  fxTarget('turboF', fx.turboOsc.frequency, 360 + fxU.boost * 520 + fxU.rpmOut * 0.16, now, 0.12, 0.4);
+  fxTarget('turboG', fx.turboG.gain, on && runningNow ? clamp(fxU.boost / 1.9, 0, 1) * 0.022 + 0.002 : 0, now, 0.15, 0.00015);
   // dynamic brake grid whine
   const dbOn = S.db && runningNow && Math.abs(S.v) > 0.6;
   fxTarget('dbF', fx.dbOsc.frequency, 55 + Math.min(1, Math.abs(S.v) / 24) * 95, now, 0.12, 0.4);
   fxTarget('dbG', fx.dbG.gain, on && dbOn ? 0.01 + 0.04 * Math.min(1, Math.abs(S.dbForce || 0) / (123600 * muUnits())) : 0, now, 0.15, 0.00015);
-  // fuel pump prime hum
-  const primeOn = on && S.batt && S.fuelPump;
-  if (fx.primeG) fxTarget('primeG', fx.primeG.gain, primeOn ? 0.011 + 0.004 * clamp(S.fuelPress / 380, 0, 1) : 0, now, 0.12, 0.00015);
+  // fuel pump prime hum (selected cab's pump)
+  const pmU = activeUnit();
+  const primeOn = on && pmU.batt && pmU.fuelPump;
+  if (fx.primeG) fxTarget('primeG', fx.primeG.gain, primeOn ? 0.011 + 0.004 * clamp(pmU.fuelPress / 380, 0, 1) : 0, now, 0.12, 0.00015);
   // wheel slip squeal
   fxTarget('sqG', fx.sqG.gain, on && S.slipT > 0 && runningNow ? 0.03 : 0, now, 0.05, 0.0003);
   // brake air hiss from application rate + release 'pssh'
@@ -3318,27 +3550,37 @@ function ambientSeverity() { return clamp((20.0 - S.ambientC) / 60.0, 0, 1); } /
 // Cold-start drag depends on how cold the engine itself is, not just the air: coolant and oil
 // at operating temperature (>= 40 C) start easily even in a -40 C ambient; only a cold-soaked
 // engine (left to cool to ambient) carries the full cold crank/sag/cutoff penalty.
-function engineChill() {
-  const oilChill = clamp((40.0 - S.oilTemp) / 40.0, 0, 1);
-  const coolChill = clamp((40.0 - S.coolant) / 40.0, 0, 1);
+function activeUnit() { return (S.mu && S.selUnit === 'B' && S.uB) ? S.uB : S; }
+function unitsAll() { return (S.mu && S.uB) ? [S, S.uB] : [S]; }
+function flashUnit(u, msg) { flash((S.mu && u && u !== S ? 'Unit B: ' : '') + msg); }
+function totalFuel() { return S.fuel + ((S.mu && S.uB) ? S.uB.fuel : 0); }
+function totalFuelRate() { return S.fuelRate + ((S.mu && S.uB) ? S.uB.fuelRate : 0); }
+function anyEngineRunning() { return unitsAll().some(u => u.engine === 'running'); }
+function engineChill(u) {
+  u = u || activeUnit();
+  const oilChill = clamp((40.0 - u.oilTemp) / 40.0, 0, 1);
+  const coolChill = clamp((40.0 - u.coolant) / 40.0, 0, 1);
   return clamp(oilChill * 0.65 + coolChill * 0.35, 0, 1);
 }
-function effectiveCold() { return ambientSeverity() * engineChill(); }
+function effectiveCold(u) { return ambientSeverity() * engineChill(u || activeUnit()); }
 // Reserve capacity available for cold cranking: healthy from 50% up, collapsing below ~35%.
-function batCrankReserve() { return clamp((S.batSoc - 12.0) / 38.0, 0, 1); }
-function coldSocSag(coldSev) { return coldSev * (1.0 - batCrankReserve()) * 15.0; }
-function coldCrankFactor() {
-  const cold = effectiveCold();
-  return 1.0 - cold * (0.42 + 0.22 * (1.0 - batCrankReserve()));               // 1.00 warm -> 0.58 cold-soaked, full charge
+function batCrankReserve(u) { u = u || activeUnit(); return clamp((u.batSoc - 12.0) / 38.0, 0, 1); }
+function coldSocSag(coldSev, u) { return coldSev * (1.0 - batCrankReserve(u)) * 15.0; }
+function coldCrankFactor(u) {
+  u = u || activeUnit();
+  const cold = effectiveCold(u);
+  return 1.0 - cold * (0.42 + 0.22 * (1.0 - batCrankReserve(u)));               // 1.00 warm -> 0.58 cold-soaked, full charge
 }
-function crankCutoffV() { return 40.0 + 3.0 * effectiveCold(); }                // cold-soaked engine needs more voltage
+function crankCutoffV(u) { return 40.0 + 3.0 * effectiveCold(u || activeUnit()); }                // cold-soaked engine needs more voltage
 function crankRateFromV(v) { return clamp(0.5 + (v - 41.0) * (0.5 / 15.0), 0.45, 1.0); }
-function currentCrankRate() { return clamp(crankRateFromV(S.batV) * coldCrankFactor(), 0.45, 1.0); }
-function currentCrankTarget(rate) {
+function currentCrankRate(u) { u = u || activeUnit(); return clamp(crankRateFromV(u.batV) * coldCrankFactor(u), 0.45, 1.0); }
+function currentCrankTarget(u, rate) {
+  if (rate === undefined) { rate = u; u = activeUnit(); }
+  u = u || activeUnit();
   const base = SAMPLE.crankTime || 1.7, max = SAMPLE.crankTargetMax || base * 2.235;
-  return clamp(base / clamp(rate || currentCrankRate(), 0.45, 1.0), base, max);
+  return clamp(base / clamp(rate || currentCrankRate(u), 0.45, 1.0), base, max);
 }
-function canCatchNow() { return S.crankRate >= 0.50 && S.rpm >= 110 && S.batV > crankCutoffV(); }
+function canCatchNow(u) { u = u || activeUnit(); return u.crankRate >= 0.50 && u.rpm >= 110 && u.batV > crankCutoffV(u); }
 // Lead-acid bank: capacity (SOC) is tracked separately from terminal voltage. The open-circuit
 // curve is deliberately flat through the middle so 20-30% capacity can still show ~60-62 V but
 // fail to deliver enough cold-cranking current.
@@ -3365,12 +3607,13 @@ const FUEL_IGNITE_PRESS = 300;     // rail-pressure units (~3.0 bar) needed befo
 // Cold fast idle: a cold-soaked engine idles up to +200 rpm until oil/coolant reach ~36 C,
 // then settles back to the 450 rpm warm idle. Ambient warmth also reduces the offset.
 const COLD_FAST_IDLE = 200;
-function coldIdleFactor() {
-  const oilChill = clamp((36.0 - S.oilTemp) / 36.0, 0, 1);
-  const coolChill = clamp((36.0 - S.coolant) / 36.0, 0, 1);
+function coldIdleFactor(u) {
+  u = u || activeUnit();
+  const oilChill = clamp((36.0 - u.oilTemp) / 36.0, 0, 1);
+  const coolChill = clamp((36.0 - u.coolant) / 36.0, 0, 1);
   return ambientSeverity() * clamp(oilChill * 0.65 + coolChill * 0.35, 0, 1);
 }
-function idleTargetRpm() { return IDLE_RPM + COLD_FAST_IDLE * coldIdleFactor(); }
+function idleTargetRpm(u) { return IDLE_RPM + COLD_FAST_IDLE * coldIdleFactor(u || activeUnit()); }
 function startFlareShape(age) {
   if (age < 0) return 0;
   const rise = SAMPLE.flareRise || 0.55, hold = SAMPLE.flareHold || 0.3, decay = SAMPLE.flareDecay || 0.9;
@@ -3379,280 +3622,327 @@ function startFlareShape(age) {
   if (post <= 0) return 1;
   return Math.exp(-post / decay);
 }
-function startFlareOffset(age) {
+function startFlareOffset(u, age) {
+  if (age === undefined) { age = u; u = activeUnit(); }
   if (age < 0) return 0;
-  return Math.max(0, (SAMPLE.flarePeak || 800) - idleTargetRpm()) * startFlareShape(age);
+  return Math.max(0, (SAMPLE.flarePeak || 800) - idleTargetRpm(u || activeUnit())) * startFlareShape(age);
 }
 // Subtle diesel idle hunt: incommensurate low-frequency waves, max about 13 rpm warm.
 function idleRoughSignal(t) {
   return 0.33 * Math.sin(t * 0.71 + 0.4) + 0.27 * Math.sin(t * 1.39 + 2.1) + 0.18 * Math.sin(t * 2.33 + 4.2)
        + 0.12 * Math.sin(t * 3.77 + 1.3) + 0.10 * Math.sin(t * 6.91 + 5.0);
 }
-function idleRoughOffset(t) {
-  return 13.0 * (1 + 0.18 * coldIdleFactor()) * idleRoughSignal(t);
+function idleRoughOffset(u, t) {
+  if (t === undefined) { t = u; u = activeUnit(); }
+  return 13.0 * (1 + 0.18 * coldIdleFactor(u || activeUnit())) * idleRoughSignal(t);
 }
-function governorRpmStep(dt, target) {
-  const fast = S.spoolRampT > 0;
-  if (fast) S.spoolRampT = Math.max(0, S.spoolRampT - dt);
-  S.rpm += (target - S.rpm) * (1 - Math.exp(-dt / (fast ? 0.18 : 0.62)));
-  if (S.rpm > target + 45) S.rpm += (target - S.rpm) * Math.min(1, dt * 4); // snappy governor pull-back
+function governorRpmStep(u, dt, target) {
+  if (target === undefined) { target = dt; dt = u; u = activeUnit(); }
+  const fast = u.spoolRampT > 0;
+  if (fast) u.spoolRampT = Math.max(0, u.spoolRampT - dt);
+  u.rpm += (target - u.rpm) * (1 - Math.exp(-dt / (fast ? 0.18 : 0.62)));
+  if (u.rpm > target + 45) u.rpm += (target - u.rpm) * Math.min(1, dt * 4); // snappy governor pull-back
 }
-function deriveBatState(running) {
+function deriveBatState(u, running) {
+  if (running === undefined) { running = u; u = activeUnit(); }
+  u = u || activeUnit();
   if (running) return 'float';
-  if (S.batV <= 40.0 || S.batOcV <= 40.0) return 'dead';
-  if (S.batV < 48.0 || S.batOcV < 52.0) return 'weak';
-  return S.engine === 'cranking' ? 'sag' : 'rest';
+  if (u.batV <= 40.0 || u.batOcV <= 40.0) return 'dead';
+  if (u.batV < 48.0 || u.batOcV < 52.0) return 'weak';
+  return u.engine === 'cranking' ? 'sag' : 'rest';
 }
-function step(dt) {
-  S.time += dt;
-  const ambDelta = S.ambientC - 20; // -60..+20 C relative to the 20 C baseline
-  // ---- 64 V / 74 V DC auxiliary battery bank (32-cell lead-acid) ----
-  const coldSev = effectiveCold();
-  const batEngine = S.engine;
+function makeUnitState() {
+  return {
+    engine: 'off', crankT: 0, crankEff: 0, rpm: 0, rpmOut: 0, targetRpm: IDLE_RPM, crankRate: 1.0, crankTarget: SAMPLE.crankTime || 1.7,
+    flareT: -1, spoolRampT: 0, needleRpm: 0, needleVel: 0,
+    load: 0, engHP: 0, fuel: 3600, fuelRate: 0, boost: 0, coolant: S.ambientC + 8, oilTemp: S.ambientC + 8,
+    egt: S.ambientC + 20, oilPress: 0, thermal: 0, derate: false, engineHours: 0, crankDeg: 0, visTurbo: 0, visFan: 0, visAlt: 0,
+    batt: false, fuelPump: false, genField: false, engRun: false,
+    fuelPress: 0, vdc: 0, busV: 0, batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest',
+    brownout: false, brownT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, runCutT: 0, alert: ''
+  };
+}
+function stepUnit(u, dt, ambDelta) {
+  const coldSev = effectiveCold(u);
+  const batEngine = u.engine;
+  // ---- 64 V / 74 V DC auxiliary battery bank (per unit) ----
   if (batEngine === 'running') {
     // Aux generator float bus and battery charge acceptance both scale with how hard the engine
     // is revved (idle is slow; higher notches charge substantially faster).
-    const revF = clamp((S.rpm - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1);
-    const loadF = clamp(S.load, 0, 1);
+    const revF = clamp((u.rpm - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1);
+    const loadF = clamp(u.load, 0, 1);
     const chargeDrive = clamp(0.22 + 0.78 * revF + 0.22 * loadF, 0.22, 1.25);
-    const floatTau = 3.1 / chargeDrive; // ~14 s at idle, ~2.5 s at full rev (old was 1.8 s flat)
-    S.batV += (74.0 - S.batV) * (1 - Math.exp(-dt / floatTau));
-    if (S.batSoc < 100) {
-      // Lead-acid absorption taper near full charge.
-      const taper = 1 - 0.45 * clamp((S.batSoc - 85) / 15, 0, 1);
-      S.batSoc = clamp(S.batSoc + BAT_CHARGE_MAX_RATE * chargeDrive * taper * dt, 0, 100);
-      S.batOcV = ocvFromSoc(S.batSoc);
+    const floatTau = 3.1 / chargeDrive;
+    u.batV += (74.0 - u.batV) * (1 - Math.exp(-dt / floatTau));
+    if (u.batSoc < 100) {
+      const taper = 1 - 0.45 * clamp((u.batSoc - 85) / 15, 0, 1);
+      u.batSoc = clamp(u.batSoc + BAT_CHARGE_MAX_RATE * chargeDrive * taper * dt, 0, 100);
+      u.batOcV = ocvFromSoc(u.batSoc);
     } else {
-      S.batOcV += (68.0 - S.batOcV) * (1 - Math.exp(-dt / 45));
+      u.batOcV += (68.0 - u.batOcV) * (1 - Math.exp(-dt / 45));
     }
-    S.crankRate = 1.0;
-    S.crankTarget = SAMPLE.crankTime || 1.7;
-    S.batState = 'float';
+    u.crankRate = 1.0;
+    u.crankTarget = SAMPLE.crankTime || 1.7;
+    u.batState = 'float';
   } else if (batEngine === 'cranking') {
-    // Starter current drains actual capacity; cold, low-charge and stalled cranking drain harder.
-    const drainRate = BAT_CRANK_DRAIN * (1 + coldSev * 1.15) * (S.brownout ? 0.35 : 1) * (S.batV < 48 ? 1.5 : 1);
-    S.batSoc = clamp(S.batSoc - drainRate * dt, 0, 100);
-    S.batOcV = ocvFromSoc(S.batSoc);
-    const sag = Math.max(0, 6.5 + (68.0 - S.batOcV) * 0.18 + coldSev * 4.0 + coldSocSag(coldSev) + (S.batSoc < 20 ? (20 - S.batSoc) * 0.25 : 0));
-    const sagTarget = clamp(S.batOcV - sag, 34.0, Math.min(76.0, S.batOcV));
-    S.batV += (sagTarget - S.batV) * (1 - Math.exp(-dt / 0.12));
-    S.batV = clamp(S.batV, 34.0, 76.0);
-    S.crankRate = currentCrankRate();
-    S.crankTarget = currentCrankTarget(S.crankRate);
-    S.batState = deriveBatState(false);
+    const drainRate = BAT_CRANK_DRAIN * (1 + coldSev * 1.15) * (u.brownout ? 0.35 : 1) * (u.batV < 48 ? 1.5 : 1);
+    u.batSoc = clamp(u.batSoc - drainRate * dt, 0, 100);
+    u.batOcV = ocvFromSoc(u.batSoc);
+    const sag = Math.max(0, 6.5 + (68.0 - u.batOcV) * 0.18 + coldSev * 4.0 + coldSocSag(coldSev, u) + (u.batSoc < 20 ? (20 - u.batSoc) * 0.25 : 0));
+    const sagTarget = clamp(u.batOcV - sag, 34.0, Math.min(76.0, u.batOcV));
+    u.batV += (sagTarget - u.batV) * (1 - Math.exp(-dt / 0.12));
+    u.batV = clamp(u.batV, 34.0, 76.0);
+    u.crankRate = currentCrankRate(u);
+    u.crankTarget = currentCrankTarget(u, u.crankRate);
+    u.batState = deriveBatState(u, false);
   } else {
-    // Resting: relax terminal voltage toward open-circuit; zero parasitic off-draw.
-    S.batV += (S.batOcV - S.batV) * (1 - Math.exp(-dt / 0.55));
-    S.batV = clamp(S.batV, 34.0, 76.0);
-    S.crankRate = 1.0;
-    S.crankTarget = SAMPLE.crankTime || 1.7;
-    S.batState = deriveBatState(false);
+    u.batV += (u.batOcV - u.batV) * (1 - Math.exp(-dt / 0.55));
+    u.batV = clamp(u.batV, 34.0, 76.0);
+    u.crankRate = 1.0;
+    u.crankTarget = SAMPLE.crankTime || 1.7;
+    u.batState = deriveBatState(u, false);
   }
-  S.batOcV = clamp(S.batOcV, 36.0, 74.0);
-  S.batV = clamp(S.batV, 34.0, 76.0);
-  S.batSoc = clamp(S.batSoc, 0, 100);
+  u.batOcV = clamp(u.batOcV, 36.0, 74.0);
+  u.batV = clamp(u.batV, 34.0, 76.0);
+  u.batSoc = clamp(u.batSoc, 0, 100);
 
-  // ---- engine state machine ----
-  if (S.engine === 'cranking') {
-    if (!S.batt) {
-      S.engine = 'stopping'; S.crankT = 0; flash('Cab power off');
-    } else if (S.brownout && S.batV > crankCutoffV() + 1.5) {
-      // Battery recovered enough: release the brownout struggle and resume normal cranking.
-      S.brownout = false; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.flareT = -1; S.spoolRampT = 0;
-      S.crankRate = currentCrankRate(); S.crankTarget = currentCrankTarget(S.crankRate);
-    } else if (S.brownout || S.batV <= crankCutoffV()) {
-      // Low-voltage starter struggle: tiny lurch, stall, then start-stop-start chatter at 1-9 rpm.
-      if (!S.brownout) {
-        S.brownout = true; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.runCutT = 0; S.flareT = -1; S.spoolRampT = 0;
-        const cutV = Math.round(crankCutoffV());
-        S.batState = deriveBatState(false);
-        const coldLowCap = effectiveCold() > 0.12 && S.batOcV > crankCutoffV() + 1.0;
-        flash(coldLowCap ? 'Battery capacity too low for cold cranking — recharge'
+  // ---- engine state machine (per unit) ----
+  if (u.engine === 'cranking') {
+    if (!u.batt) {
+      u.engine = 'stopping'; u.crankT = 0; flashUnit(u, 'Cab power off');
+    } else if (u.brownout && u.batV > crankCutoffV(u) + 1.5) {
+      u.brownout = false; u.brownT = 0; u.crankT = 0; u.crankEff = 0; u.flareT = -1; u.spoolRampT = 0;
+      u.crankRate = currentCrankRate(u); u.crankTarget = currentCrankTarget(u, u.crankRate);
+    } else if (u.brownout || u.batV <= crankCutoffV(u)) {
+      if (!u.brownout) {
+        u.brownout = true; u.brownT = 0; u.crankT = 0; u.crankEff = 0; u.runCutT = 0; u.flareT = -1; u.spoolRampT = 0;
+        const cutV = Math.round(crankCutoffV(u));
+        u.batState = deriveBatState(u, false);
+        const coldLowCap = effectiveCold(u) > 0.12 && u.batOcV > crankCutoffV(u) + 1.0;
+        flashUnit(u, coldLowCap ? 'Battery capacity too low for cold cranking \u2014 recharge'
           : 'Battery voltage too low (\u2264' + cutV + ' V) \u2014 recharge to crank');
         clickFx('dead');
       }
-      S.brownT += dt;
-      const cyc = 0.92, ph = S.brownT % cyc, k = Math.floor(S.brownT / cyc);
+      u.brownT += dt;
+      const cyc = 0.92, ph = u.brownT % cyc, k = Math.floor(u.brownT / cyc);
       const pulseDur = 0.09 + (k % 3) * 0.025;
       const peak = 5.2 + (k % 4) * 1.0;
       let targetRpm = 0;
-      if (ph < pulseDur) { const u = ph / pulseDur; targetRpm = 0.5 + peak * Math.sin(u * Math.PI); }
-      S.rpm += (targetRpm - S.rpm) * (1 - Math.exp(-dt / (ph < pulseDur ? 0.03 : 0.11)));
-      S.targetRpm = 0; S.crankT = 0; S.starving = false;
+      if (ph < pulseDur) { const uu = ph / pulseDur; targetRpm = 0.5 + peak * Math.sin(uu * Math.PI); }
+      u.rpm += (targetRpm - u.rpm) * (1 - Math.exp(-dt / (ph < pulseDur ? 0.03 : 0.11)));
+      u.targetRpm = 0; u.crankT = 0; u.starving = false;
     } else {
-      S.brownout = false; S.brownT = 0;
-      S.crankT += dt;
-      // Cranking progress is integrated crank-rate seconds so mechanical catch and the audio
-      // catch point stay locked together even while battery voltage is being adjusted. Progress
-      // is kept when Fuel Pump is switched on mid-crank: ignition needs both enough accumulated
-      // crank time and adequate rail pressure (pressure builds after the pump starts).
+      u.brownout = false; u.brownT = 0;
+      u.crankT += dt;
+      // Cranking progress is integrated crank-rate seconds; kept when Fuel Pump is switched on
+      // mid-crank. Ignition needs both enough crank time and rail pressure >= FUEL_IGNITE_PRESS.
       const needEff = SAMPLE.crankTime || 1.7;
-      const prevEff = S.crankEff || 0;
-      S.crankEff = prevEff + S.crankRate * dt;
-      const crankOsc = Math.sin(S.crankEff * 26) * 34 + Math.sin(S.crankEff * 7.3 + 0.6) * 14;
-      S.rpm = (240 + crankOsc + 22 * clamp(S.crankT / 0.8, 0, 1)) * S.crankRate;
-      if (S.crankEff >= needEff) {
+      const prevEff = u.crankEff || 0;
+      u.crankEff = prevEff + u.crankRate * dt;
+      const crankOsc = Math.sin(u.crankEff * 26) * 34 + Math.sin(u.crankEff * 7.3 + 0.6) * 14;
+      u.rpm = (240 + crankOsc + 22 * clamp(u.crankT / 0.8, 0, 1)) * u.crankRate;
+      if (u.crankEff >= needEff) {
         const justReady = prevEff < needEff;
-        const fuelReady = S.fuelPump && S.fuelPress >= FUEL_IGNITE_PRESS;
-        if (fuelReady && canCatchNow()) {
-          S.engine = 'running'; S.crankT = 0; S.crankEff = 0;
-          S.rpm = clamp(S.rpm, 150, 360); S.spoolRampT = 1.0; S.flareT = S.throttle === 0 ? 0 : -1;
-          S.starving = false; S.starveT = 0; S.starveRpm0 = NOTCH_RPM[Math.max(0, S.throttle)];
-          S.brownout = false; S.brownT = 0;
-          if (!S.engRun) {
-            // Catches and runs through the audio roar, then Engine Run cutoff stops it.
-            S.runCutT = 1.2;
-            flash('Engine caught — Eng Run off');
-          } else S.runCutT = 0;
+        const fuelReady = u.fuelPump && u.fuelPress >= FUEL_IGNITE_PRESS;
+        if (fuelReady && canCatchNow(u)) {
+          u.engine = 'running'; u.crankT = 0; u.crankEff = 0;
+          u.rpm = clamp(u.rpm, 150, 360); u.spoolRampT = 1.0; u.flareT = S.throttle === 0 ? 0 : -1;
+          u.starving = false; u.starveT = 0; u.starveRpm0 = NOTCH_RPM[Math.max(0, S.throttle)];
+          u.brownout = false; u.brownT = 0;
+          if (!u.engRun) {
+            u.runCutT = 1.2;
+            flashUnit(u, 'Engine caught \u2014 Eng Run off');
+          } else u.runCutT = 0;
         } else if (justReady) {
-          // No fuel or not enough rail pressure yet: keep cranking with progress retained.
-          if (!S.fuelPump) flash('No fuel pressure — switch on Fuel Pump');
-          else if (fuelReady) flash('Battery sagging — starter too slow to catch');
+          if (!u.fuelPump) flashUnit(u, 'No fuel pressure \u2014 switch on Fuel Pump');
+          else if (fuelReady) flashUnit(u, 'Battery sagging \u2014 starter too slow to catch');
         }
       }
     }
   }
-  if (S.engine === 'running') {
-    if (!S.batt) {
-      S.engine = 'stopping'; S.runCutT = 0; S.starving = false; S.starveT = 0;
-    } else if (!S.engRun) {
-      if (S.runCutT > 0) {
-        // Brief catch grace so the startup clip reaches its roar before the run-cutoff kills it.
-        S.runCutT = Math.max(0, S.runCutT - dt);
-        S.targetRpm = NOTCH_RPM[S.throttle];
-        governorRpmStep(dt, S.targetRpm);
-        if (S.runCutT === 0) { S.engine = 'stopping'; S.starving = false; S.starveT = 0; flash('Engine run switch off — engine cut'); }
-      } else { S.engine = 'stopping'; S.starving = false; S.starveT = 0; }
-    } else if (!S.fuelPump) {
-      // Fuel pressure lost with Eng Run still on: the engine starves, coughs and chokes down.
-      if (!S.starving) { S.starving = true; S.starveT = 0; S.flareT = -1; S.spoolRampT = 0; S.starveRpm0 = clamp(S.rpm, IDLE_RPM, RATED_RPM); }
-      S.starveT += dt;
-      S.runCutT = 0;
+  if (u.engine === 'running') {
+    if (!u.batt) {
+      u.engine = 'stopping'; u.runCutT = 0; u.starving = false; u.starveT = 0;
+    } else if (!u.engRun) {
+      if (u.runCutT > 0) {
+        u.runCutT = Math.max(0, u.runCutT - dt);
+        u.targetRpm = NOTCH_RPM[S.throttle];
+        governorRpmStep(u, dt, u.targetRpm);
+        if (u.runCutT === 0) { u.engine = 'stopping'; u.starving = false; u.starveT = 0; flashUnit(u, 'Engine run switch off \u2014 engine cut'); }
+      } else { u.engine = 'stopping'; u.starving = false; u.starveT = 0; }
+    } else if (!u.fuelPump) {
+      if (!u.starving) { u.starving = true; u.starveT = 0; u.flareT = -1; u.spoolRampT = 0; u.starveRpm0 = clamp(u.rpm, IDLE_RPM, RATED_RPM); }
+      u.starveT += dt;
+      u.runCutT = 0;
       const STARVE_DUR = 2.6;
-      const u = clamp(S.starveT / STARVE_DUR, 0, 1);
-      const base = S.starveRpm0 * Math.pow(1 - u, 1.25);
-      const cough = Math.sin(S.starveT * 37.0) * 22 * (0.35 + 0.65 * (1 - u)) * (0.4 + 0.6 * Math.abs(Math.sin(S.starveT * 8.7 + 0.6)));
-      S.targetRpm = 0;
-      const chokeTarget = Math.max(0, base + cough * (u < 0.92 ? 1 : 0));
-      S.rpm += (chokeTarget - S.rpm) * (1 - Math.exp(-dt / 0.14));
-      if (S.starveT >= STARVE_DUR || (S.starveT > 0.4 && S.rpm < 52)) {
-        S.engine = 'stopping'; S.starving = false; S.starveT = 0; S.rpm = Math.max(0, S.rpm);
-        flash('Fuel starved — engine choked out');
+      const uu = clamp(u.starveT / STARVE_DUR, 0, 1);
+      const base = u.starveRpm0 * Math.pow(1 - uu, 1.25);
+      const cough = Math.sin(u.starveT * 37.0) * 22 * (0.35 + 0.65 * (1 - uu)) * (0.4 + 0.6 * Math.abs(Math.sin(u.starveT * 8.7 + 0.6)));
+      u.targetRpm = 0;
+      const chokeTarget = Math.max(0, base + cough * (uu < 0.92 ? 1 : 0));
+      u.rpm += (chokeTarget - u.rpm) * (1 - Math.exp(-dt / 0.14));
+      if (u.starveT >= STARVE_DUR || (u.starveT > 0.4 && u.rpm < 52)) {
+        u.engine = 'stopping'; u.starving = false; u.starveT = 0; u.rpm = Math.max(0, u.rpm);
+        flashUnit(u, 'Fuel starved \u2014 engine choked out');
       }
     } else {
-      S.starving = false; S.starveT = 0;
-      S.runCutT = 0;
-      S.targetRpm = S.db ? IDLE_RPM : NOTCH_RPM[S.throttle];
-      governorRpmStep(dt, S.targetRpm);
+      u.starving = false; u.starveT = 0;
+      u.runCutT = 0;
+      u.targetRpm = S.db ? IDLE_RPM : NOTCH_RPM[S.throttle];
+      governorRpmStep(u, dt, u.targetRpm);
     }
   }
-  if (S.engine === 'stopping') {
-    S.starving = false; S.starveT = 0;
-    S.brownout = false; S.brownT = 0; S.flareT = -1; S.spoolRampT = 0;
-    S.targetRpm = 0;
-    S.rpm += (0 - S.rpm) * (1 - Math.exp(-dt / 0.55));
-    if (S.rpm < 18) { S.rpm = 0; S.engine = 'off'; }
-  } else if (S.engine === 'off') {
-    S.rpm = 0; S.targetRpm = IDLE_RPM;
+  if (u.engine === 'stopping') {
+    u.starving = false; u.starveT = 0;
+    u.brownout = false; u.brownT = 0; u.flareT = -1; u.spoolRampT = 0;
+    u.targetRpm = 0;
+    u.rpm += (0 - u.rpm) * (1 - Math.exp(-dt / 0.55));
+    if (u.rpm < 18) { u.rpm = 0; u.engine = 'off'; }
+  } else if (u.engine === 'off') {
+    u.rpm = 0; u.targetRpm = IDLE_RPM;
   }
-  if (S.flareT >= 0) {
-    S.flareT += dt;
+  if (u.flareT >= 0) {
+    u.flareT += dt;
     const fRise = SAMPLE.flareRise || 0.55, fHold = SAMPLE.flareHold || 0.3, fDecay = SAMPLE.flareDecay || 0.9;
-    if (S.throttle > 0 || S.flareT > fRise + fHold + fDecay * 6) S.flareT = -1;
+    if (S.throttle > 0 || u.flareT > fRise + fHold + fDecay * 6) u.flareT = -1;
   }
-  const running = S.engine === 'running';
-  S.load = running ? clamp((S.rpm - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1) : (S.engine === 'cranking' ? 0 : 0);
+  const running = u.engine === 'running';
+  u.load = running ? clamp((u.rpm - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1) : 0;
   // Gauge/audio rpm = governor spool + cold fast idle + startup flare + idle hunt. Load and
   // engine power stay tied to the governor spool so fast/rough idle never fakes traction load.
-  if (running && !S.starving) {
-    let extra = COLD_FAST_IDLE * coldIdleFactor() * clamp(1 - S.throttle / 8, 0, 1);
+  if (running && !u.starving) {
+    let extra = COLD_FAST_IDLE * coldIdleFactor(u) * clamp(1 - S.throttle / 8, 0, 1);
     if (S.throttle === 0) {
-      if (S.flareT >= 0) extra += startFlareOffset(S.flareT);
-      extra += idleRoughOffset(S.time);
+      if (u.flareT >= 0) extra += startFlareOffset(u, u.flareT);
+      extra += idleRoughOffset(u, S.time);
     }
-    S.rpmOut = Math.max(0, S.rpm + extra);
+    u.rpmOut = Math.max(0, u.rpm + extra);
   } else {
-    S.rpmOut = Math.max(0, S.rpm);
+    u.rpmOut = Math.max(0, u.rpm);
   }
 
-  // Tachometer needle: second-order spring/damper so it lags the true RPM,
-  // coasts past the mark a little, and settles like a real moving-coil gauge.
+  // Tachometer needle: second-order spring/damper (per unit, so switching A/B keeps needle state)
   {
     const wn = 5.6, zeta = 0.56;
-    const acc = wn * wn * (S.rpmOut - S.needleRpm) - 2 * zeta * wn * S.needleVel;
-    S.needleVel += acc * dt;
-    S.needleRpm += S.needleVel * dt;
-    if (S.needleRpm < 0) { S.needleRpm = 0; if (S.needleVel < 0) S.needleVel = 0; }
-    if (S.needleRpm > 1500) { S.needleRpm = 1500; S.needleVel = 0; }
+    const acc = wn * wn * (u.rpmOut - u.needleRpm) - 2 * zeta * wn * u.needleVel;
+    u.needleVel += acc * dt;
+    u.needleRpm += u.needleVel * dt;
+    if (u.needleRpm < 0) { u.needleRpm = 0; if (u.needleVel < 0) u.needleVel = 0; }
+    if (u.needleRpm > 1500) { u.needleRpm = 1500; u.needleVel = 0; }
   }
 
   // rotation for cutaway visuals (slowed to stay legible)
-  if (S.engine === 'running' || S.engine === 'cranking') S.crankDeg += (S.rpmOut / RATED_RPM) * 760 * (S.engine === 'cranking' ? S.crankRate : 1) * dt; // deg/s
+  if (u.engine === 'running' || u.engine === 'cranking') u.crankDeg += (u.rpmOut / RATED_RPM) * 760 * (u.engine === 'cranking' ? u.crankRate : 1) * dt;
 
-  // ---- fuel ----
+  // ---- fuel (per unit tank) ----
   if (running) {
     const fuelAmbMul = 1 + Math.abs(ambDelta) * 0.0015;
-    S.fuelRate = (30 + 375 * Math.pow(S.load, 1.3)) * muUnits() * fuelAmbMul;
-    S.fuel = Math.max(0, S.fuel - S.fuelRate * dt / 3600);
-    S.engineHours += dt / 3600;
-    if (S.fuel <= 0) { S.fuel = 0; S.engine = 'stopping'; flash('Out of fuel'); }
-  } else { S.fuelRate = 0; }
+    u.fuelRate = (30 + 375 * Math.pow(u.load, 1.3)) * fuelAmbMul;
+    u.fuel = Math.max(0, u.fuel - u.fuelRate * dt / 3600);
+    u.engineHours += dt / 3600;
+    if (u.fuel <= 0) { u.fuel = 0; u.engine = 'stopping'; flashUnit(u, 'Out of fuel'); }
+  } else { u.fuelRate = 0; }
 
   // ---- temperatures / pressures (first-order lags; ambient drives every target and rate) ----
   const lag = (cur, target, tau) => cur + (target - cur) * (1 - Math.exp(-dt / tau));
-  const cooling = S.engine === 'off' || S.engine === 'stopping';
+  const cooling = u.engine === 'off' || u.engine === 'stopping';
   const heatFactor = clamp(1 + ambDelta * 0.012, 0.45, 1.6);
-  // Cold dense air lets the turbo make more boost; hot thin air lowers the ceiling.
   const boostFactor = clamp(1 + (20 - S.ambientC) * 0.0022, 0.88, 1.06);
   const boostTau = 0.9 * clamp(1 - ambDelta * 0.002, 0.85, 1.12);
-  const boostTarget = Math.min(1.98, (0.04 + 1.86 * S.load) * boostFactor);
-  S.boost = running ? lag(S.boost, boostTarget, boostTau) : lag(S.boost, 0, 0.5 * clamp(1 + ambDelta * 0.003, 0.8, 1.2));
-  // Sustained full-notch load builds heat; hot air heats faster, cold air sheds faster.
-  const hotLoad = S.load * (S.derate ? 0.78 : 1);
+  const boostTarget = Math.min(1.98, (0.04 + 1.86 * u.load) * boostFactor);
+  u.boost = running ? lag(u.boost, boostTarget, boostTau) : lag(u.boost, 0, 0.5 * clamp(1 + ambDelta * 0.003, 0.8, 1.2));
+  const hotLoad = u.load * (u.derate ? 0.78 : 1);
   if (running) {
-    S.thermal = clamp(S.thermal + (hotLoad >= 0.97 ? dt / 150 * heatFactor : -dt / 45 / heatFactor), 0, 1.25);
-    // Latch derate above its 0.62 recovery gate while the throttle is still at Notch 8.
-    if (S.derate && S.throttle >= 8) S.thermal = Math.max(S.thermal, 0.64);
-  } else S.thermal = Math.max(0, S.thermal - dt / 40 / heatFactor);
+    u.thermal = clamp(u.thermal + (hotLoad >= 0.97 ? dt / 150 * heatFactor : -dt / 45 / heatFactor), 0, 1.25);
+    if (u.derate && S.throttle >= 8) u.thermal = Math.max(u.thermal, 0.64);
+  } else u.thermal = Math.max(0, u.thermal - dt / 40 / heatFactor);
   const rainCool = S.weather === 'rain' ? -4 : 0;
   const coolRunTau = 24 * clamp(1 - ambDelta * 0.0035, 0.82, 1.25);
   const coolRestTau = 80 * clamp(1 + ambDelta * 0.006, 0.65, 1.35);
-  S.coolant = cooling ? lag(S.coolant, S.ambientC + 8, coolRestTau)
-    : lag(S.coolant, 74 + ambDelta * 0.6 + 18 * S.load + 16 * S.thermal + rainCool, coolRunTau);
+  u.coolant = cooling ? lag(u.coolant, S.ambientC + 8, coolRestTau)
+    : lag(u.coolant, 74 + ambDelta * 0.6 + 18 * u.load + 16 * u.thermal + rainCool, coolRunTau);
   const oilRunTau = 30 * clamp(1 - ambDelta * 0.0035, 0.82, 1.25);
   const oilRestTau = 90 * clamp(1 + ambDelta * 0.006, 0.65, 1.35);
-  S.oilTemp = cooling ? lag(S.oilTemp, S.ambientC + 8, oilRestTau)
-    : lag(S.oilTemp, 70 + ambDelta * 0.55 + 20 * S.load, oilRunTau);
+  u.oilTemp = cooling ? lag(u.oilTemp, S.ambientC + 8, oilRestTau)
+    : lag(u.oilTemp, 70 + ambDelta * 0.55 + 20 * u.load, oilRunTau);
   const egtFactor = clamp(1 + ambDelta * 0.0014, 0.9, 1.06);
   const egtRunTau = 2.6 * clamp(1 - ambDelta * 0.002, 0.9, 1.12);
   const egtRestTau = 6 * clamp(1 + ambDelta * 0.004, 0.75, 1.25);
-  S.egt = running ? lag(S.egt, 180 + ambDelta * 0.55 + 380 * S.load * egtFactor + 65 * S.thermal, egtRunTau)
-    : lag(S.egt, S.ambientC + 20, egtRestTau);
-  // Oil viscosity: cold oil is thick (high pressure, and also slows cranking/oil flow),
-  // hot oil is thin (lower pressure). Relief valve caps the cold reading.
-  const oilVisc = clamp(1 + (70 - S.oilTemp) * 0.0045, 0.84, 1.38);
-  if (running) S.oilPress = lag(S.oilPress, Math.min(760, (170 + 430 * S.load + (S.rpmOut / RATED_RPM) * 60) * oilVisc), 0.35);
-  else if (S.engine === 'cranking') S.oilPress = lag(S.oilPress, Math.min(300, (0.45 + 0.55 * clamp(S.rpm / RATED_RPM, 0, 1)) * 250 * oilVisc), 0.45);
-  else S.oilPress = lag(S.oilPress, 0, 0.4);
+  u.egt = running ? lag(u.egt, 180 + ambDelta * 0.55 + 380 * u.load * egtFactor + 65 * u.thermal, egtRunTau)
+    : lag(u.egt, S.ambientC + 20, egtRestTau);
+  const oilVisc = clamp(1 + (70 - u.oilTemp) * 0.0045, 0.84, 1.38);
+  if (running) u.oilPress = lag(u.oilPress, Math.min(760, (170 + 430 * u.load + (u.rpmOut / RATED_RPM) * 60) * oilVisc), 0.35);
+  else if (u.engine === 'cranking') u.oilPress = lag(u.oilPress, Math.min(300, (0.45 + 0.55 * clamp(u.rpm / RATED_RPM, 0, 1)) * 250 * oilVisc), 0.45);
+  else u.oilPress = lag(u.oilPress, 0, 0.4);
   if (running) {
-    if (!S.derate && (S.coolant >= 99.5 || S.egt >= 615)) { S.derate = true; flash('Engine derated — temperatures too high, ease off to cool'); }
-    else if (S.derate && S.throttle < 8 && S.coolant < 95 && S.egt < 580 && S.thermal < 0.62) { S.derate = false; flash('Engine cooled — power restored'); }
-  } else if (S.derate) S.derate = false;
+    if (!u.derate && (u.coolant >= 99.5 || u.egt >= 615)) { u.derate = true; flashUnit(u, 'Engine derated \u2014 temperatures too high, ease off to cool'); }
+    else if (u.derate && S.throttle < 8 && u.coolant < 95 && u.egt < 580 && u.thermal < 0.62) { u.derate = false; flashUnit(u, 'Engine cooled \u2014 power restored'); }
+  } else if (u.derate) u.derate = false;
 
-  // ---- tractive effort (needs generator field + battery/control power) ----
+  // ---- per-unit engine HP + electrical aux/main generator + fuel rail pressure ----
+  const airPowerFactor = clamp(1 + (20 - S.ambientC) * 0.0012, 0.94, 1.06);
+  const pScaleU = (u.derate ? 0.72 : 1) * airPowerFactor;
+  u.engHP = running ? RATED_HP * u.load * pScaleU : 0;
+  const vdcTarget = !u.batt ? 0 : running ? 74 : u.engine === 'cranking' ? 54 : 64;
+  u.vdc += (vdcTarget - u.vdc) * (1 - Math.exp(-dt / (running ? 1.6 : 0.16)));
+  const avU = Math.abs(S.v);
+  const rpmF = clamp(u.rpmOut / RATED_RPM, 0, 1), spdF = clamp(avU / 27.8, 0, 1);
+  const busTarget = (running && u.batt && u.genField) ? clamp((0.42 * rpmF + 0.58 * Math.sqrt(rpmF * spdF)) * 1200 * (u.derate ? 0.9 : 1), 0, 1200) : 0;
+  u.busV += (busTarget - u.busV) * (1 - Math.exp(-dt / 0.28));
+  const fpOn = u.batt && u.fuelPump;
+  const fpTemp = (S.ambientC - 20) * (running ? 0.12 : 0.08);
+  const fpTarget = !fpOn ? 0 : running ? (350 - 32 * u.load + fpTemp) : (372 + fpTemp);
+  u.fuelPress += (fpTarget - u.fuelPress) * (1 - Math.exp(-dt / (running ? 0.22 : 0.4)));
+  return running;
+}
+
+function unitCoreEarlyAlert(u, running) {
+  if (u.starving) return 'Fuel starved \u2014 switch Fuel Pump on';
+  if (u.brownout) return (effectiveCold(u) > 0.12 && u.batOcV > crankCutoffV(u) + 1.0)
+    ? 'Battery capacity low \u2014 cannot cold-crank, recharge'
+    : 'Battery too low \u2014 starter chattering, recharge';
+  if (u.derate) return 'Engine derated \u2014 ease off to let it cool';
+  if (running && (u.coolant > 97.5 || u.egt > 598)) return u.coolant > 97.5 ? 'Coolant hot \u2014 ease off the throttle' : 'Exhaust gas hot \u2014 ease off the throttle';
+  return '';
+}
+function unitCoreLateAlert(u) {
+  if (u.batt && u.engine !== 'running' && u.batV < 48.0) return (u.batV <= 40.0 || u.batOcV <= 40.0) ? 'Battery dead \u2014 recharge to crank' : 'Battery low (' + u.batV.toFixed(1) + ' V) \u2014 recharge before cranking';
+  if (u.batt && u.engine !== 'running' && u.batSoc < 50.0 && effectiveCold(u) > 0.12) return 'Battery capacity low (' + Math.round(u.batSoc) + '%) \u2014 cold cranking may fail';
+  if (u.batt && u.engine !== 'running' && u.batSoc < 10.0) return 'Battery capacity nearly empty \u2014 recharge';
+  if (u.fuel <= 0) return 'Out of fuel';
+  return '';
+}
+
+function step(dt) {
+  S.time += dt;
+  const ambDelta = S.ambientC - 20;
+  const list = unitsAll();
+  let anyRunning = false, totalHP = 0;
+  for (const u of list) {
+    const r = stepUnit(u, dt, ambDelta);
+    if (r) anyRunning = true;
+    totalHP += u.engHP || 0;
+  }
+  S.totalEngHP = totalHP;
+  if (S.uB) S.uB.alert = unitCoreEarlyAlert(S.uB, S.uB.engine === 'running') || unitCoreLateAlert(S.uB);
+
+  // ---- tractive effort (needs generator field + battery/control power; sum online units) ----
   S.adh = muRail();
   const Fadh = maxAdhesion();
   const v = S.v, av = Math.abs(v);
   let te = 0; // signed along forward axis (+ = loco-forward)
   const units = muUnits();
   const airPowerFactor = clamp(1 + (20 - S.ambientC) * 0.0012, 0.94, 1.06);
-  const pScale = (S.derate ? 0.72 : 1) * airPowerFactor;
-  let powerKW = 0, engHP = RATED_HP * units * S.load * pScale;
-  const tractionOn = running && !S.starving && S.batt && S.genField && !S.db && S.reverser !== 0 && S.throttle > 0;
+  const online = list.filter(u => u.engine === 'running' && !u.starving && u.batt && u.genField);
+  let powerKW = 0, teCap = 0;
+  for (const u of online) {
+    const pS = (u.derate ? 0.72 : 1) * airPowerFactor;
+    powerKW += RATED_KW * u.load * pS;
+    teCap += Math.min(TE_START * (0.45 + 0.55 * u.load) * pS, TE_START);
+  }
+  const tractionOn = online.length > 0 && !S.db && S.reverser !== 0 && S.throttle > 0;
   if (tractionOn) {
-    powerKW = RATED_KW * units * S.load * pScale;
     const railW = powerKW * 1000 * TRACTION_EFF;
-    const teCap = Math.min(TE_START * units * (0.45 + 0.55 * S.load) * pScale, TE_START * units);
     S.teDemand = Math.min(teCap, railW / Math.max(av, 1.4));
     let applied = S.teDemand;
     if (applied > Fadh) { // wheel slip
@@ -3663,12 +3953,13 @@ function step(dt) {
   } else { S.teDemand = 0; }
   if (S.slipT > 0) S.slipT = Math.max(0, S.slipT - dt);
 
-  // dynamic brake: 0.8 s changeover delay, 123.6 kN/unit cap, adhesion-limited
-  if (S.db && running) S.dbT = Math.min(2, S.dbT + dt); else if (!S.db) S.dbT = 0;
+  // dynamic brake: 0.8 s changeover delay, 123.6 kN per running/available unit, adhesion-limited
+  const dbN = list.filter(u => u.engine === 'running' && u.batt).length;
+  if (S.db && dbN > 0) S.dbT = Math.min(2, S.dbT + dt); else if (!S.db) S.dbT = 0;
   let dbForce = 0;
-  const dbRamp = (S.db && running) ? clamp((S.dbT - 0.8) / 0.25, 0, 1) : 0;
-  if (S.db && running && av > 0.5 && dbRamp > 0) {
-    const cap = 123600 * units, pdb = 1050000 * units;
+  const dbRamp = (S.db && dbN > 0) ? clamp((S.dbT - 0.8) / 0.25, 0, 1) : 0;
+  if (S.db && dbN > 0 && av > 0.5 && dbRamp > 0) {
+    const cap = 123600 * dbN, pdb = 1050000 * dbN;
     const mag = Math.min(cap, pdb / Math.max(av, 1.2), Fadh) * clamp((av - 0.5) / 1.8, 0, 1) * dbRamp;
     dbForce = -Math.sign(v) * mag;
   }
@@ -3680,44 +3971,38 @@ function step(dt) {
   const pipeTarget = brakePipeTarget(S.brakeActual);
   const prevPipe = S.brakePipe;
   if (pipeTarget < S.brakePipe) {
-    // service / emergency application vents the brake pipe quickly
     S.brakePipe += (pipeTarget - S.brakePipe) * (1 - Math.exp(-dt / 0.65));
   } else {
-    // release: compressor recharges the pipe, but never faster than reservoir air allows
     const lowRes = S.reservoir < 15 ? 0.35 : 1;
-    let rise = Math.min(pipeTarget - S.brakePipe, 8.5 * lowRes * (running ? 1 : 0.45) * dt);
+    let rise = Math.min(pipeTarget - S.brakePipe, 8.5 * lowRes * (anyRunning ? 1 : 0.45) * dt);
     rise = Math.min(rise, S.reservoir / 0.55);
     if (rise < 0) rise = 0;
     S.brakePipe += rise;
     S.reservoir = Math.max(0, S.reservoir - rise * 0.55);
   }
-  if (running) S.reservoir = Math.min(100, S.reservoir + dt * 3.4);
+  if (anyRunning) S.reservoir = Math.min(100, S.reservoir + dt * 3.4);
   S.airDir = S.brakePipe < prevPipe - 1e-5 ? -1 : S.brakePipe > prevPipe + 1e-5 ? 1 : 0;
-  // brake fade: heavy friction braking at speed (either brake) overheats the shoes
   const brakeHeatCmd = Math.max(S.brakeActual, S.indBrakeActual);
   if (brakeHeatCmd > 0.45 && av > 7 && S.brakeFade < 1) S.brakeFade = Math.min(1, S.brakeFade + dt * brakeHeatCmd * clamp((av - 7) / 14, 0, 1) / 22);
   else S.brakeFade = Math.max(0, S.brakeFade - dt / 38);
   const fadeMul = 1 - 0.45 * S.brakeFade;
   const heatTarget = (brakeHeatCmd > 0.45 && av * 3.6 > 20) ? clamp((brakeHeatCmd - 0.4) / 0.6, 0, 1) : 0;
   S.brakeHeat += (heatTarget - S.brakeHeat) * (1 - Math.exp(-dt / (heatTarget > S.brakeHeat ? 1.6 : 4.2)));
-  // Independent (loco) brake grips only the locomotive's own weight; the train brake grips every tonne.
   const locoWeight = LOCO_MASS * muUnits() * G;
   let Find = S.indBrakeActual * 0.12 * locoWeight * fadeMul;
 
   // ---- train dynamics ----
   const mass = consistMass();
-  const mt = mass / 1000; // tonnes
+  const mt = mass / 1000;
   const weight = mass * G;
   const dragMag = 15 * mt + 0.55 * mt * av + 0.08 * mt * v * v;
   const gradePct = S.scn ? gradeAt(S.dist) : S.grade;
   S.gradeNow = gradePct;
   const gradeF = weight * (gradePct / 100);
-  // Service brake coefficient 0.11, emergency wedges up to 0.145 weight. Full emergency
-  // force builds with cylinder pressure so an independent application never out-brakes it.
   const brakeCoef = S.brake >= 100 ? 0.145 : 0.11 + 0.035 * clamp((S.brakeActual - 0.8) / 0.2, 0, 1);
   const Fbrake = brakeCoef * S.brakeActual * weight * fadeMul;
   const locoBrakeShare = Fbrake * (locoWeight / weight);
-  Find = Math.min(Find, Math.max(0, Fadh - locoBrakeShare)); // combined loco brake cannot exceed adhesion
+  Find = Math.min(Find, Math.max(0, Fadh - locoBrakeShare));
   const FbrakeAll = Fbrake + Find;
   let F = te + dbForce - gradeF;
   let a = 0, nv = 0;
@@ -3726,23 +4011,21 @@ function step(dt) {
     a = F / mass;
     nv = v + a * dt;
   } else {
-    // static: hold with brakes or stay still if forces are balanced
     const holdCap = FbrakeAll + 0.004 * weight;
     if (Math.abs(F) <= holdCap) { F = 0; a = 0; nv = 0; S.v = 0; }
     else { F -= Math.sign(F) * dragMag; a = F / mass; nv = v + a * dt; }
   }
-  if (v !== 0 && Math.sign(nv) !== Math.sign(v) && Math.abs(nv) < 0.25) nv = 0; // don't jitter around zero
+  if (v !== 0 && Math.sign(nv) !== Math.sign(v) && Math.abs(nv) < 0.25) nv = 0;
   if (Math.abs(nv) > 0.02 && S.reverser === 0 && av < 0.4 && (S.brakeActual > 0.05 || S.indBrakeActual > 0.05)) nv = 0;
   nv = clamp(nv, -44.5, 44.5);
   S.v = nv;
   S.dist += nv * dt;
   S.powerKW = te * v / 1000 > 0 ? te * v / 1000 : 0;
   S.railKW = Math.abs(te * v) / 1000;
-  S.te = te + dbForce; // signed effort at the rail: traction + or dynamic-brake -
-  S.engHP = engHP;
+  S.te = te + dbForce;
   S.lastAccel = a;
 
-  // traction-motor transition stage (S-P / PAR / SHUNT) with contactor clunk + ammeter dip
+  // traction-motor transition stage (shared by train speed)
   const vKmhStage = Math.abs(S.v) * 3.6;
   const stage = vKmhStage < 42 ? 'S-P' : vKmhStage <= 78 ? 'PAR' : 'SHUNT';
   if (stage !== S.transStage) {
@@ -3752,38 +4035,26 @@ function step(dt) {
   }
   if (S.transDipT > 0) S.transDipT = Math.max(0, S.transDipT - dt);
 
-  // auxiliary / main generator electrical lags
-  const vdcTarget = !S.batt ? 0 : running ? 74 : S.engine === 'cranking' ? 54 : 64;
-  S.vdc += (vdcTarget - S.vdc) * (1 - Math.exp(-dt / (running ? 1.6 : 0.16)));
-  const rpmF = clamp(S.rpmOut / RATED_RPM, 0, 1), spdF = clamp(av / 27.8, 0, 1);
-  const busTarget = (running && S.batt && S.genField) ? clamp((0.42 * rpmF + 0.58 * Math.sqrt(rpmF * spdF)) * 1200 * (S.derate ? 0.9 : 1), 0, 1200) : 0;
-  S.busV += (busTarget - S.busV) * (1 - Math.exp(-dt / 0.28));
-  // Fuel rail pressure: priming builds to ~3.7 bar; running regulator drops with injection
-  // demand and shifts slightly with fuel temperature; display adds pump/regulator ripple.
-  const fpOn = S.batt && S.fuelPump;
-  const fpTemp = (S.ambientC - 20) * (running ? 0.12 : 0.08);
-  const fpTarget = !fpOn ? 0 : running ? (350 - 32 * S.load + fpTemp) : (372 + fpTemp);
-  S.fuelPress += (fpTarget - S.fuelPress) * (1 - Math.exp(-dt / (running ? 0.22 : 0.4)));
-
-  // ---- alerts ----
+  // ---- alerts (selected unit first, then shared, then the other unit with a Unit B prefix) ----
+  const U = activeUnit();
+  const uRun = U.engine === 'running';
+  const other = list.find(x => x !== U) || null;
+  const early = unitCoreEarlyAlert(U, uRun);
+  const late = unitCoreLateAlert(U);
   const vKmhAlert = av * 3.6;
   const liAlert = S.scn ? limitInfo(S.dist) : null;
   let alert = '';
-  if (S.slipT > 0 && tractionOn) alert = 'Wheel slip — ease off or sand the rail';
-  else if (S.starving) alert = 'Fuel starved — switch Fuel Pump on';
-  else if (S.brownout) alert = (effectiveCold() > 0.12 && S.batOcV > crankCutoffV() + 1.0)
-    ? 'Battery capacity low — cannot cold-crank, recharge'
-    : 'Battery too low — starter chattering, recharge';
-  else if (S.derate) alert = 'Engine derated — ease off to let it cool';
-  else if (running && (S.coolant > 97.5 || S.egt > 598)) alert = S.coolant > 97.5 ? 'Coolant hot — ease off the throttle' : 'Exhaust gas hot — ease off the throttle';
-  else if (S.brakeFade > 0.45) alert = 'Brake fade — use the dynamic brake';
-  else if (running && S.reservoir < 12) alert = 'Main reservoir low — recharge';
-  else if (liAlert && running && vKmhAlert > liAlert.now + 2.5) alert = 'Overspeed — limit ' + liAlert.now + ' km/h';
-  else if (!S.scn && S.engine === 'running' && av > 36.5) alert = 'Overspeed — ease off the throttle';
-  else if (S.batt && S.engine !== 'running' && S.batV < 48.0) alert = (S.batV <= 40.0 || S.batOcV <= 40.0) ? 'Battery dead — recharge to crank' : 'Battery low (' + S.batV.toFixed(1) + ' V) — recharge before cranking';
-  else if (S.batt && S.engine !== 'running' && S.batSoc < 50.0 && effectiveCold() > 0.12) alert = 'Battery capacity low (' + Math.round(S.batSoc) + '%) — cold cranking may fail';
-  else if (S.batt && S.engine !== 'running' && S.batSoc < 10.0) alert = 'Battery capacity nearly empty — recharge';
-  else if (S.fuel <= 0) alert = 'Out of fuel';
+  if (S.slipT > 0 && tractionOn) alert = 'Wheel slip \u2014 ease off or sand the rail';
+  else if (early) alert = early;
+  else if (S.brakeFade > 0.45) alert = 'Brake fade \u2014 use the dynamic brake';
+  else if (anyRunning && S.reservoir < 12) alert = 'Main reservoir low \u2014 recharge';
+  else if (liAlert && anyRunning && vKmhAlert > liAlert.now + 2.5) alert = 'Overspeed \u2014 limit ' + liAlert.now + ' km/h';
+  else if (!S.scn && anyRunning && av > 36.5) alert = 'Overspeed \u2014 ease off the throttle';
+  else if (late) alert = late;
+  else if (other) {
+    const oa = unitCoreEarlyAlert(other, other.engine === 'running') || unitCoreLateAlert(other);
+    if (oa) alert = 'Unit ' + (other === S ? 'A' : 'B') + ': ' + oa;
+  }
   S.alert = alert;
 
   // ---- scenario rules ----
@@ -3806,8 +4077,9 @@ function setNotch(n, silent) {
     if (!silent) flash('Dynamic brake active — throttle interlocked');
     n = 0;
   }
-  if ((S.engine === 'off' || S.engine === 'cranking') && n > 0) {
-    if (!silent) flash(S.engine === 'cranking' ? 'Engine cranking — wait for it to catch' : 'Engine stopped — start engine first');
+  if (n > 0 && !anyEngineRunning()) {
+    const anyCrank = unitsAll().some(u => u.engine === 'cranking');
+    if (!silent) flash(anyCrank ? 'Engine cranking — wait for it to catch' : 'Engine stopped — start engine first');
     n = 0;
   }
   S.throttle = n;
@@ -3859,113 +4131,124 @@ function setToggle(sel, fn) {
   b.setAttribute('aria-pressed', on ? 'true' : 'false'); fn(on);
 }
 function syncAuxUI() {
+  const U = activeUnit();
   const setP = (id, on) => { const b = $(id); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
-  setP('#sw-batt', S.batt); setP('#sw-fuel', S.fuelPump); setP('#sw-gen', S.genField); setP('#sw-run', S.engRun);
+  setP('#sw-batt', U.batt); setP('#sw-fuel', U.fuelPump); setP('#sw-gen', U.genField); setP('#sw-run', U.engRun);
   $$('#hl-seg button').forEach(b => { const on = Number(b.dataset.hl) === S.headlight; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
-function setCabSwitch(name, on, silent) {
+function setCabSwitch(name, on, silent, unit) {
   on = !!on;
-  if (name !== 'batt' && !S.batt) { if (!silent) flash('Cab power off — switch on Battery'); return false; }
-  const prev = name === 'batt' ? S.batt : name === 'fuel' ? S.fuelPump : name === 'gen' ? S.genField : S.engRun;
+  const u = unit || activeUnit();
+  if (name !== 'batt' && !u.batt) { if (!silent) flashUnit(u, 'Cab power off — switch on Battery'); return false; }
+  const prev = name === 'batt' ? u.batt : name === 'fuel' ? u.fuelPump : name === 'gen' ? u.genField : u.engRun;
   if (prev === on) return false;
   let caughtNow = '';
   if (name === 'batt') {
-    S.batt = on;
+    u.batt = on;
     if (on) audioInit();
     if (!on) {
-      S.fuelPump = false; S.genField = false; S.engRun = false;
-      if (S.engine === 'running' || S.engine === 'cranking') S.engine = 'stopping';
-      S.runCutT = 0;
-      if (S.db) { S.db = false; S.dbT = 0; $('#sw-db').setAttribute('aria-pressed', 'false'); }
-      hornStop();
+      u.fuelPump = false; u.genField = false; u.engRun = false;
+      if (u.engine === 'running' || u.engine === 'cranking') u.engine = 'stopping';
+      u.runCutT = 0;
+      if (!unitsAll().some(x => x.batt)) {
+        if (S.db) { S.db = false; S.dbT = 0; $('#sw-db').setAttribute('aria-pressed', 'false'); }
+        hornStop();
+      }
     }
   } else if (name === 'fuel') {
-    S.fuelPump = on;
+    u.fuelPump = on;
     // Cranking progress is kept when fuel arrives mid-crank: ignition needs both enough
     // accumulated crank time and rail pressure built after the pump starts.
-    if (on && S.engine === 'cranking') caughtNow = 'crank';
+    if (on && u.engine === 'cranking') caughtNow = 'crank';
   } else if (name === 'gen') {
-    S.genField = on;
+    u.genField = on;
   } else if (name === 'run') {
-    S.engRun = on;
+    u.engRun = on;
     // Turning Eng Run off only cuts an engine that is already running. Mid-crank it keeps
     // cranking; if it catches with Eng Run off it still runs the brief catch grace, then cuts.
-    if (!on && S.engine === 'running') { S.engine = 'stopping'; S.runCutT = 0; }
-    else if (on) S.runCutT = 0;
+    if (!on && u.engine === 'running') { u.engine = 'stopping'; u.runCutT = 0; }
+    else if (on) u.runCutT = 0;
   }
   syncAuxUI();
   if (!silent) {
     clickFx('toggle');
-    flash(name === 'batt' ? (on ? 'Battery on — cab awake' : 'Battery off — cab dead')
-      : name === 'fuel' ? (caughtNow === 'crank' ? (S.brownout ? 'Fuel pump on — battery too low to crank' : 'Fuel pump on — cranking until it catches') : (on ? 'Fuel pump on — rail pressurised' : 'Fuel pump off'))
+    flashUnit(u, name === 'batt' ? (on ? 'Battery on — cab awake' : 'Battery off — cab dead')
+      : name === 'fuel' ? (caughtNow === 'crank' ? (u.brownout ? 'Fuel pump on — battery too low to crank' : 'Fuel pump on — cranking until it catches') : (on ? 'Fuel pump on — rail pressurised' : 'Fuel pump off'))
       : name === 'gen' ? (on ? 'Generator field on' : 'Generator field off — 0 kN')
-      : (on ? 'Engine run on' : (S.engine === 'cranking' ? 'Engine run off — will cut after it catches' : 'Engine run off — shutting down')));
+      : (on ? 'Engine run on' : (u.engine === 'cranking' ? 'Engine run off — will cut after it catches' : 'Engine run off — shutting down')));
   }
   return true;
 }
-function startEngine() {
-  if (S.engine === 'running' || S.engine === 'cranking') return false;
-  if (!S.batt) { flash('Cab power off — switch on Battery'); return false; }
-  if (S.fuel <= 0) { flash('Out of fuel'); return false; }
-  const cutV = crankCutoffV();
-  S.starving = false; S.starveT = 0; S.starveRpm0 = IDLE_RPM; S.crankEff = 0; S.flareT = -1; S.spoolRampT = 0;
-  if (S.batV <= cutV || S.batOcV <= cutV) {
+function startEngine(u) {
+  if (!u || typeof u !== 'object' || !('crankEff' in u)) u = activeUnit();
+  if (u.engine === 'running' || u.engine === 'cranking') return false;
+  if (!u.batt) { flashUnit(u, 'Cab power off — switch on Battery'); return false; }
+  if (u.fuel <= 0) { flashUnit(u, 'Out of fuel'); return false; }
+  const cutV = crankCutoffV(u);
+  u.starving = false; u.starveT = 0; u.starveRpm0 = IDLE_RPM; u.crankEff = 0; u.flareT = -1; u.spoolRampT = 0;
+  if (u.batV <= cutV || u.batOcV <= cutV) {
     // Too weak to turn properly: engage the starter and let it chatter at 1-9 rpm.
-    S.engine = 'cranking'; S.crankT = 0; S.runCutT = 0; S.brownout = true; S.brownT = 0; S.rpm = 0; S.crankEff = 0;
-    S.crankRate = 0.45; S.crankTarget = currentCrankTarget(0.45);
-    S.batState = deriveBatState(false);
+    u.engine = 'cranking'; u.crankT = 0; u.runCutT = 0; u.brownout = true; u.brownT = 0; u.rpm = 0; u.crankEff = 0;
+    u.crankRate = 0.45; u.crankTarget = currentCrankTarget(u, 0.45);
+    u.batState = deriveBatState(u, false);
     clickFx('dead');
-    flash('Battery voltage too low (\u2264' + Math.round(cutV) + ' V) \u2014 recharge to crank');
+    flashUnit(u, 'Battery voltage too low (\u2264' + Math.round(cutV) + ' V) \u2014 recharge to crank');
     return true;
   }
-  S.engine = 'cranking'; S.crankT = 0; S.runCutT = 0; S.brownout = false; S.brownT = 0; S.crankEff = 0; S.flareT = -1; S.spoolRampT = 0;
-  S.crankRate = currentCrankRate();
-  S.crankTarget = currentCrankTarget(S.crankRate);
-  S.batState = deriveBatState(false);
+  u.engine = 'cranking'; u.crankT = 0; u.runCutT = 0; u.brownout = false; u.brownT = 0; u.crankEff = 0; u.flareT = -1; u.spoolRampT = 0;
+  u.crankRate = currentCrankRate(u);
+  u.crankTarget = currentCrankTarget(u, u.crankRate);
+  u.batState = deriveBatState(u, false);
   // No fuel pressure: the starter keeps cranking until Fuel Pump builds rail pressure.
   // Eng Run off: it catches, then the run cutoff shuts it down after the brief roar.
-  flash(!S.fuelPump ? 'No fuel pressure — switch on Fuel Pump' : 'Cranking engine');
+  flashUnit(u, !u.fuelPump ? 'No fuel pressure — switch on Fuel Pump' : 'Cranking engine');
   return true;
 }
-function nudgeBattery(delta) {
-  const prev = S.batOcV;
-  S.batOcV = clamp(S.batOcV + delta, 36.0, 74.0);
-  if (S.batOcV === prev) { flash(S.batOcV <= 36 ? 'Battery bank at minimum (36 V)' : 'Battery bank at maximum (74 V)'); return; }
-  S.batSoc = clamp(socFromOcv(S.batOcV), 0, 100);
-  if (S.engine === 'running') {
-    S.batState = 'float';
-    flash('Aux generator holding 74 V float — resting bank ' + S.batOcV.toFixed(1) + ' V');
-  } else if (S.engine === 'cranking') {
-    S.batState = deriveBatState(false);
-    flash('Battery bank ' + S.batOcV.toFixed(1) + ' V — cranking');
+function nudgeBattery(delta, u) {
+  u = u || activeUnit();
+  const prev = u.batOcV;
+  u.batOcV = clamp(u.batOcV + delta, 36.0, 74.0);
+  if (u.batOcV === prev) { flashUnit(u, u.batOcV <= 36 ? 'Battery bank at minimum (36 V)' : 'Battery bank at maximum (74 V)'); return; }
+  u.batSoc = clamp(socFromOcv(u.batOcV), 0, 100);
+  if (u.engine === 'running') {
+    u.batState = 'float';
+    flashUnit(u, 'Aux generator holding 74 V float — resting bank ' + u.batOcV.toFixed(1) + ' V');
+  } else if (u.engine === 'cranking') {
+    u.batState = deriveBatState(u, false);
+    flashUnit(u, 'Battery bank ' + u.batOcV.toFixed(1) + ' V — cranking');
   } else {
-    S.batV = S.batOcV;
-    S.batState = deriveBatState(false);
-    flash('Battery resting voltage ' + S.batOcV.toFixed(1) + ' V');
+    u.batV = u.batOcV;
+    u.batState = deriveBatState(u, false);
+    flashUnit(u, 'Battery resting voltage ' + u.batOcV.toFixed(1) + ' V');
   }
   clickFx('toggle');
 }
-function rechargeBattery() {
-  S.batOcV = 68.0; S.batSoc = 100.0;
-  if (S.engine === 'running') {
-    S.batState = 'float';
-  } else if (S.engine === 'cranking') {
-    S.batState = deriveBatState(false);
+function rechargeBattery(u) {
+  if (!u || typeof u !== 'object' || !('batOcV' in u)) u = activeUnit();
+  u.batOcV = 68.0; u.batSoc = 100.0;
+  if (u.engine === 'running') {
+    u.batState = 'float';
+  } else if (u.engine === 'cranking') {
+    u.batState = deriveBatState(u, false);
   } else {
-    S.batV = 68.0; S.crankRate = 1.0; S.crankTarget = SAMPLE.crankTime || 1.7; S.batState = 'rest';
+    u.batV = 68.0; u.crankRate = 1.0; u.crankTarget = SAMPLE.crankTime || 1.7; u.batState = 'rest';
   }
   clickFx('toggle');
-  flash('Battery bank recharged — 68 V, 100%');
+  flashUnit(u, 'Battery bank recharged — 68 V, 100%');
 }
-function stopEngine() {
-  if (S.engine === 'off' || S.engine === 'stopping') return;
-  S.engine = 'stopping'; S.runCutT = 0; flash('Engine stopping');
+function stopEngine(u, silent) {
+  if (!u || typeof u !== 'object' || !('crankEff' in u)) u = activeUnit();
+  if (u.engine === 'off' || u.engine === 'stopping') return;
+  u.engine = 'stopping'; u.runCutT = 0;
+  if (!silent) flashUnit(u, 'Engine stopping');
 }
 function eStop() {
   setNotch(0, true); setBrake(100, true); setIndBrake(100, true); // silent: no duplicate jolt flag
   if (S.db) { S.db = false; S.dbT = 0; $('#sw-db').setAttribute('aria-pressed', 'false'); }
-  if (S.engine === 'running' || S.engine === 'cranking') S.engine = 'stopping';
-  S.runCutT = 0;
+  for (const u of unitsAll()) {
+    if (u.engine === 'running' || u.engine === 'cranking') u.engine = 'stopping';
+    u.runCutT = 0;
+  }
   clickFx('toggle');
   flash('E-stop — emergency brake applied, engine cut');
 }
@@ -4016,11 +4299,13 @@ function buildMU() {
   const rig = document.getElementById('train-rig'), lead = document.getElementById('train');
   if (!rig || !lead || MU_INFO.built) return;
   const clone = lead.cloneNode(true);
-  const cut = clone.querySelector('#cutaway-layer');
+  const cut = clone.querySelector('.cutaway-layer, #cutaway-layer');
   const wh = clone.querySelector('#wheels');
   const glow = clone.querySelector('#win-glow');
   const smoke = clone.querySelector('#smoke');
-  if (cut) cut.remove();
+  // Trailing unit keeps its own cutaway engine bay; only its annotation callouts are dropped.
+  const annos = clone.querySelector('#cutaway-annos, .cutaway-annos');
+  if (annos) annos.remove();
   clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
   clone.querySelectorAll('text').forEach(t => { if (t.textContent.indexOf('13 84') !== -1) t.textContent = t.textContent.replace('13 84', '13 85'); });
   clone.setAttribute('id', 'mu-trail');
@@ -4030,7 +4315,39 @@ function buildMU() {
   MU_INFO.wheels = wh ? Array.from(wh.children).map((el, i) => ({ el, x: WHEEL_POS[i][0], y: WHEEL_POS[i][1] })) : [];
   MU_INFO.puffs = smoke ? Array.from(smoke.children) : [];
   MU_INFO.glow = glow;
+  // Engine-bay element references for both cutaways (same geometry/order as lead CYL)
+  MU_INFO.leadBay = {
+    cyls: CYL,
+    turbo: document.getElementById('bay-turbo'),
+    fan: document.getElementById('bay-fan-blades'),
+    alt: document.getElementById('bay-alt-spin'),
+    shutters: SHUTTERS
+  };
+  if (cut) {
+    const rods = Array.from(cut.querySelectorAll('.bay-rod'));
+    const pistons = Array.from(cut.querySelectorAll('.bay-piston'));
+    const flashes = Array.from(cut.querySelectorAll('.bay-flash'));
+    const pins = Array.from(cut.querySelectorAll('.bay-pin'));
+    MU_INFO.bay = {
+      cyls: rods.map((rod, i) => {
+        const c = CYL[i] || {};
+        return { rod, piston: pistons[i], flash: flashes[i], pin: pins[i], cx: c.cx || 0, phi: c.phi || 0, offset: c.offset || 0, bank: c.bank || 0, glow: c.glow || 1 };
+      }),
+      turbo: cut.querySelector('.bay-turbo'),
+      fan: cut.querySelector('.bay-fan-blades'),
+      alt: cut.querySelector('.bay-alt-spin'),
+      shutters: Array.from(cut.querySelectorAll('.bay-shutter')).map((el, i) => ({ el, y: SHUTTERS[i] ? SHUTTERS[i].y : 70 + i * 11 }))
+    };
+  }
   MU_INFO.built = true;
+}
+function rebuildBpScaleDials(mu) {
+  const teHost = $('#bp-dial-te'), fuelHost = $('#bp-dial-fuel');
+  if (!teHost || !fuelHost || !DIAL.bpTe) return;
+  teHost.textContent = ''; fuelHost.textContent = '';
+  DIAL.bpTe = buildDial(teHost, { min: 0, max: mu ? 560 : 280, minor: mu ? 40 : 20, major: mu ? 80 : 40, R: 56, labelR: 40, needleL: 42, theme: 'bp', title: 'kN', format: v => String(v), labelSize: 8.5, majorLen: 10, minorLen: 5, majorW: 1.8, minorW: 1, highlightTicks: true, tickDim: '#a9c2dd', tickLit: '#ffffff', tickRed: '#ffb3b3' });
+  DIAL.bpFuel = buildDial(fuelHost, { min: 0, max: mu ? 900 : 450, minor: mu ? 50 : 25, major: mu ? 150 : 75, R: 56, labelR: 40, needleL: 42, theme: 'bp', title: 'L/h', format: v => String(v), labelSize: 8.5, majorLen: 10, minorLen: 5, majorW: 1.8, minorW: 1, highlightTicks: true, tickDim: '#a9c2dd', tickLit: '#ffffff', tickRed: '#ffb3b3' });
+  tachDials.bpTe = DIAL.bpTe; tachDials.bpFuel = DIAL.bpFuel;
 }
 function applyMULayout() {
   const lead = document.getElementById('train');
@@ -4061,12 +4378,11 @@ function applyMULayout() {
   }
   const chip = document.getElementById('mu-chip'); if (chip) chip.hidden = !on;
   const badge = document.getElementById('mu-badge'); if (badge) badge.hidden = !on;
-  // Blueprint dial ceilings scale with the double-header (needles still read per-unit internally)
-  const k = on ? 2 : 1;
-  document.querySelectorAll('#bp-dial-te [data-dial-label], #bp-dial-fuel [data-dial-label]').forEach(t => {
-    const v = Number(t.dataset.base) * k;
-    t.textContent = Number.isInteger(v) ? String(v) : v.toFixed(1);
-  });
+  // Blueprint: single-loco schematic vs two coupled locos + rebuilt combined dial ranges
+  const bpSingle = document.getElementById('bp-schematic'), bpDouble = document.getElementById('bp-mu-schematic');
+  if (bpSingle) bpSingle.style.display = on ? 'none' : '';
+  if (bpDouble) bpDouble.style.display = on ? '' : 'none';
+  rebuildBpScaleDials(on);
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el && el.textContent !== txt) el.textContent = txt; };
   setTxt('bp-title', on ? 'CC 206 MU \u00b7 2\u00d7 GE CM20EMP' : 'CC 206 \u00b7 GE CM20EMP');
   setTxt('bp-u-te', on ? 'kN COMBINED \u00b7 248 kN / UNIT' : 'kN \u00b7 STARTING 248 / CONT. 207');
@@ -4085,12 +4401,25 @@ function setMu(on, silent) {
   on = !!on;
   if (S.mu === on) return;
   if (S.scn && !silent) return;
-  const oldN = muUnits();
   S.mu = on;
-  const newN = muUnits();
-  if (!S.scn) S.fuel = clamp(Math.round(S.fuel * newN / oldN), 0, TANK_L * newN);
-  syncMuUI(); syncConsistUI(); applyMULayout();
-  if (!silent) { flash(on ? 'Multiple unit: 2\u00d7 CC 206 coupled' : 'Single locomotive'); clickFx('toggle'); }
+  S.selUnit = 'A';
+  if (on) {
+    // Fresh trailing unit: cold and dark, 68 V / 100% battery, full 3,600 L tank. Start it on the B cab tab.
+    S.uB = makeUnitState();
+  } else {
+    if (A.sec) stopSecondaryLoop(actx ? actx.currentTime : 0);
+    S.uB = null;
+  }
+  syncMuUI(); syncConsistUI(); applyMULayout(); syncAuxUI();
+  if (!silent) { flash(on ? 'Multiple unit: 2\u00d7 CC 206 coupled \u2014 cab B is cold, start it on the B tab' : 'Single locomotive'); clickFx('toggle'); }
+}
+function setSelectedUnit(key, silent) {
+  key = key === 'B' ? 'B' : 'A';
+  if (key === 'B' && (!S.mu || !S.uB)) key = 'A';
+  if (S.selUnit === key) return;
+  S.selUnit = key;
+  syncAuxUI();
+  if (!silent) { flash(key === 'B' ? 'Cab B \u2014 trail unit' : 'Cab A \u2014 lead unit'); clickFx('toggle'); }
 }
 let lastMuRendered = null;
 
@@ -4143,11 +4472,11 @@ function syncConsistUI() {
 }
 function resetBaseState(consist, wet, grade) {
   Object.assign(S, {
-    engine: 'off', crankT: 0, rpm: 0, targetRpm: IDLE_RPM, throttle: 0, reverser: 1,
+    engine: 'off', crankT: 0, rpm: 0, targetRpm: IDLE_RPM, throttle: 0, reverser: 1, selUnit: 'A',
     db: false, dbT: 0, sand: false, wet: wet, brake: 0, brakeActual: 0, brakePipe: 90, indBrake: 0, indBrakeActual: 0, reservoir: 100,
     brakeFade: 0, brakeHeat: 0, thermal: 0, derate: false, consist: consist, grade: grade, gradeNow: grade,
-    v: 0, dist: 0, fuel: 3600 * muUnits(), boost: 0, coolant: S.ambientC + 8, oilTemp: S.ambientC + 8, egt: S.ambientC + 20, oilPress: 0,
-    fuelRate: 0, load: 0, teDemand: 0, te: 0, powerKW: 0, railKW: 0, engHP: 0, slipT: 0, alert: '',
+    v: 0, dist: 0, fuel: 3600, boost: 0, coolant: S.ambientC + 8, oilTemp: S.ambientC + 8, egt: S.ambientC + 20, oilPress: 0,
+    fuelRate: 0, load: 0, teDemand: 0, te: 0, powerKW: 0, railKW: 0, engHP: 0, totalEngHP: 0, slipT: 0, alert: '',
     crankDeg: 0, time: 0, engineHours: 0, visTurbo: 0, visFan: 0, visAlt: 0, needleRpm: 0, needleVel: 0,
     dbForce: 0, lastAccel: 0,
     batt: false, fuelPump: false, genField: false, engRun: false, headlight: 1,
@@ -4155,6 +4484,7 @@ function resetBaseState(consist, wet, grade) {
     starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, flareT: -1, spoolRampT: 0, rpmOut: 0,
     batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest', crankRate: 1.0, crankTarget: SAMPLE.crankTime || 1.7
   });
+  S.uB = S.mu ? makeUnitState() : null;
   A.lastClackIdx = undefined; A.prevBrakeActual = 0; A.prevBrakeCmd = 0; A.hissEnv = 0;
   hornStop();
   setNotch(0, true); setBrake(0, true); setIndBrake(0, true); setReverser(1, true);
@@ -4198,7 +4528,7 @@ function showDebrief(ok, reason) {
   if (ok && res && res.capped) { capEl.hidden = false; capEl.textContent = 'S rank capped at A \u2014 ' + res.caps.join(' \u00b7 ') + '. Keep it clean to earn S.'; } else capEl.hidden = true;
   const rz = $('#db-reason');
   if (!ok) { rz.hidden = false; rz.textContent = reason || run.reason || 'Run failed'; } else rz.hidden = true;
-  const burned = run.startFuel - S.fuel;
+  const burned = run.startFuel - totalFuel();
   const setBar = (id, score) => { $(id + '-bar').style.transform = 'scaleX(' + (score === null ? 0 : clamp(score / 100, 0, 1)).toFixed(3) + ')'; };
   const leakEl = $('#db-leak');
   if (ok && res) {
@@ -4319,7 +4649,7 @@ function startScenario(id, opts) {
   const tempSlider = $('#temp-slider'); if (tempSlider) tempSlider.value = '20';
   resetBaseState(sc.consist, !!sc.wet, segVal(sc.grades, 0, 2));
   S.run = {
-    t: 0, startFuel: S.fuel, slipT: 0, overT: 0, overStreak: 0, jolts: 0, yellowPass: 0,
+    t: 0, startFuel: totalFuel(), slipT: 0, overT: 0, overStreak: 0, jolts: 0, yellowPass: 0,
     hotT: 0, fadeT: 0, derateT: 0, derated: false, fadeAlert: false, stoppedT: 0,
     done: false, failed: false, reason: '', lastJoltT: -10, started: false,
     signals: sc.signals.map(s => ({ at: s.at, base: s.aspect, aspect: s.aspect, clearKmh: s.clearKmh || 0 })),
@@ -4355,7 +4685,7 @@ function completeScenario() {
   const dt = run.t - sc.parTime;
   const schedScore = dt < -5 ? clamp(100 - (-dt - 5) * 2.0, 0, 100) : dt > 6 ? clamp(100 - (dt - 6) * 1.4, 0, 100) : 100;
   // Fuel: full credit at or under par (par tuned to disciplined driving), steep falloff above
-  const burned = run.startFuel - S.fuel;
+  const burned = run.startFuel - totalFuel();
   const fuelScore = burned <= sc.parFuel ? 100 : clamp(100 - ((burned - sc.parFuel) / sc.parFuel) * 300, 0, 100);
   // Smoothness & safety: slip, overspeed, brake jolts, yellow-signal passes, heat, fade, derate
   const safetyScore = clamp(100 - (run.slipT * 8 + run.overT * 8 + run.jolts * 14 + run.yellowPass * 12 + run.hotT * 2 + run.fadeT * 2 + run.derateT * 2), 0, 100);
@@ -4378,9 +4708,9 @@ function scenarioStep(dt, tractionOn) {
   if (S.slipT > 0) run.slipT += dt;
   if (S.brakeFade > 0.4) run.fadeT += dt;
   if (S.brakeFade > 0.45) run.fadeAlert = true;
-  if (S.coolant > 97.5 || S.egt > 598) run.hotT += dt;
-  if (S.derate) { run.derateT += dt; run.derated = true; }
-  if (S.fuel <= 0) { failScenario('Out of fuel'); return; }
+  if (unitsAll().some(u => u.coolant > 97.5 || u.egt > 598)) run.hotT += dt;
+  if (unitsAll().some(u => u.derate)) { run.derateT += dt; run.derated = true; }
+  if (totalFuel() <= 0) { failScenario('Out of fuel'); return; }
   // signals clear as the train slows below their release speed
   for (const sg of run.signals) {
     if (sg.base === 'red' && sg.aspect === 'red' && sg.clearKmh) {
@@ -4642,7 +4972,7 @@ function updateRoute() {
   });
 }
 function updateSparks() {
-  const slipping = S.batt && S.genField && S.slipT > 0 && (S.engine === 'running') && S.reverser !== 0 && S.throttle > 0;
+  const slipping = unitsAll().some(u => u.batt && u.genField && u.engine === 'running') && S.slipT > 0 && S.reverser !== 0 && S.throttle > 0;
   for (const sp of routeObjs.sparks) {
     if (!slipping || (sp.unit === 1 && !S.mu)) { sp.e.setAttribute('opacity', 0); continue; }
     const ph = ((S.time * (7 + 9 * sp.k) + sp.wx * 0.13 + sp.k * 0.37 + (sp.unit ? 0.11 : 0)) % 1 + 1) % 1;
@@ -4657,14 +4987,15 @@ function updateSparks() {
 }
 function updateLights() {
   const dark = S.tod !== 'day' || S.weather === 'rain';
-  const lightsOn = S.batt && S.headlight > 0 && dark;
+  const anyBatt = unitsAll().some(u => u.batt);
+  const lightsOn = anyBatt && S.headlight > 0 && dark;
   const dim = S.headlight < 2;
   const hl = document.getElementById('headlight'), wg = document.getElementById('win-glow');
   if (hl) hl.style.opacity = lightsOn ? (dim ? '0.62' : '1') : '0';
   if (wg) wg.style.opacity = lightsOn ? (dim ? '0.5' : '0.85') : '0';
   if (MU_INFO.glow) MU_INFO.glow.style.opacity = lightsOn ? (dim ? '0.5' : '0.85') : '0';
   const dg = document.getElementById('dbGlow');
-  if (dg) dg.style.opacity = (S.batt && S.db && Math.abs(S.v) > 1 ? Math.min(0.6, 0.18 + Math.abs(S.dbForce || 0) / (123600 * muUnits()) * 0.45) : 0).toFixed(2);
+  if (dg) dg.style.opacity = (anyBatt && S.db && Math.abs(S.v) > 1 ? Math.min(0.6, 0.18 + Math.abs(S.dbForce || 0) / (123600 * muUnits()) * 0.45) : 0).toFixed(2);
   const br = document.getElementById('beam-r'), bl = document.getElementById('beam-l');
   const dR = dim ? 'M992 350 L1128 312 L1128 466 L992 364 Z' : 'M992 350 L1200 292 L1200 486 L992 364 Z';
   const dL = dim ? 'M208 350 L72 312 L72 466 L208 364 Z' : 'M208 350 L0 292 L0 486 L208 364 Z';
@@ -4678,9 +5009,12 @@ function updateTrainFeel() {
   // MU layout: scale the coupled pair around the rail contact line so both units stay on the track
   const layout = S.mu ? `translate(600 486) scale(${MU_SCALE}) translate(-600 -486)` : '';
   if (REDUCED) { if (layout) rig.setAttribute('transform', layout); else rig.removeAttribute('transform'); return; }
-  const av = Math.abs(S.v), running = S.engine === 'running';
+  const av = Math.abs(S.v);
+  const runList = unitsAll().filter(u => u.engine === 'running');
+  const running = runList.length > 0;
+  const maxRpm = runList.reduce((m, u) => Math.max(m, u.rpmOut || 0), 0);
   const slipping = S.slipT > 0 && running && S.reverser !== 0 && S.throttle > 0;
-  const vib = (running ? 0.22 * (S.rpmOut / RATED_RPM) : 0) + 0.4 * Math.min(1, av / 30);
+  const vib = (running ? 0.22 * (maxRpm / RATED_RPM) : 0) + 0.4 * Math.min(1, av / 30);
   const slipJit = slipping ? 1.3 : 0;
   const t = S.time;
   const dx = (Math.sin(t * 61.3) * 0.5 + Math.sin(t * 97.1) * 0.3) * (vib + slipJit * 0.8);
@@ -4699,7 +5033,7 @@ function updateRouteHud() {
   const vKmh = Math.abs(S.v) * 3.6;
   const limEl = $('#rs-limit');
   limEl.textContent = String(li.now);
-  limEl.classList.toggle('over', S.engine === 'running' && vKmh > li.now + 2.5);
+  limEl.classList.toggle('over', unitsAll().some(u => u.engine === 'running') && vKmh > li.now + 2.5);
   if (li.nextAt !== null) { $('#rs-next-limit').textContent = li.nextMax + ' km/h'; $('#rs-next-in').textContent = 'in ' + fmt(Math.round(li.nextAt - S.dist)) + ' m'; }
   else { $('#rs-next-limit').textContent = '\u2014'; $('#rs-next-in').textContent = ''; }
   let g = S.gradeNow;
@@ -4740,24 +5074,26 @@ $('#grade').addEventListener('input', e => setGrade(Number(e.target.value)));
 $('#grade-flat').addEventListener('click', () => { setGrade(0); clickFx('toggle'); });
 $('#bat-minus').addEventListener('click', () => nudgeBattery(-1));
 $('#bat-plus').addEventListener('click', () => nudgeBattery(1));
-$('#bat-recharge').addEventListener('click', rechargeBattery);
+$('#bat-recharge').addEventListener('click', () => rechargeBattery());
 $('#temp-slider').addEventListener('input', e => {
   const oldAmb = S.ambientC;
   S.ambientC = clamp(Number(e.target.value) || 0, -40, 40);
   // Only cold-soak snap when the engine was already at the old ambient rest state. A warm engine
   // stays warm and cools physically toward the new ambient instead of instantly cold-soaking.
   const oldRest = oldAmb + 8, oldEgt = oldAmb + 20;
-  const wasColdSoaked = Math.abs(S.coolant - oldRest) < 3 && Math.abs(S.oilTemp - oldRest) < 3 && Math.abs(S.egt - oldEgt) < 8;
-  if (S.engine === 'off' && wasColdSoaked) {
-    S.coolant = S.ambientC + 8; S.oilTemp = S.ambientC + 8; S.egt = S.ambientC + 20;
-    S.boost = 0; S.oilPress = 0; S.thermal = 0; S.derate = false;
+  for (const u of unitsAll()) {
+    const wasColdSoaked = Math.abs(u.coolant - oldRest) < 3 && Math.abs(u.oilTemp - oldRest) < 3 && Math.abs(u.egt - oldEgt) < 8;
+    if (u.engine === 'off' && wasColdSoaked) {
+      u.coolant = S.ambientC + 8; u.oilTemp = S.ambientC + 8; u.egt = S.ambientC + 20;
+      u.boost = 0; u.oilPress = 0; u.thermal = 0; u.derate = false;
+    }
   }
   const tC = Math.round(S.ambientC), out = $('#temp-out');
   if (out) { out.textContent = tC + ' \u00b0C'; out.className = 'wc-temp-out' + (tC <= 0 ? ' cold' : tC >= 30 ? ' hot' : ''); }
   applyTemperatureTint();
 });
 $('#sw-db').addEventListener('click', () => {
-  if ($('#sw-db').getAttribute('aria-pressed') !== 'true' && (S.engine !== 'running' || !S.batt)) { flash('Dynamic brake needs a running engine'); return; }
+  if ($('#sw-db').getAttribute('aria-pressed') !== 'true' && (!unitsAll().some(x => x.engine === 'running') || !unitsAll().some(x => x.batt))) { flash('Dynamic brake needs a running engine'); return; }
   setToggle('#sw-db', on => {
     S.db = on; S.dbT = 0;
     if (on) { if (S.throttle > 0) setNotch(0, true); playClunk(0.8); }
@@ -4767,12 +5103,12 @@ $('#sw-db').addEventListener('click', () => {
 });
 $('#sw-sand').addEventListener('click', () => { setToggle('#sw-sand', on => { S.sand = on; }); clickFx('toggle'); });
 $('#sw-wet').addEventListener('click', () => { if (S.scn) return; setToggle('#sw-wet', on => { S.wet = on; }); clickFx('toggle'); });
-$('#sw-batt').addEventListener('click', () => setCabSwitch('batt', !S.batt));
-$('#sw-fuel').addEventListener('click', () => setCabSwitch('fuel', !S.fuelPump));
-$('#sw-gen').addEventListener('click', () => setCabSwitch('gen', !S.genField));
-$('#sw-run').addEventListener('click', () => setCabSwitch('run', !S.engRun));
+$('#sw-batt').addEventListener('click', () => setCabSwitch('batt', !activeUnit().batt));
+$('#sw-fuel').addEventListener('click', () => setCabSwitch('fuel', !activeUnit().fuelPump));
+$('#sw-gen').addEventListener('click', () => setCabSwitch('gen', !activeUnit().genField));
+$('#sw-run').addEventListener('click', () => setCabSwitch('run', !activeUnit().engRun));
 $$('#hl-seg button').forEach(b => b.addEventListener('click', () => {
-  if (!S.batt) { flash('Cab power off — switch on Battery'); return; }
+  if (!unitsAll().some(x => x.batt)) { flash('Cab power off — switch on Battery'); return; }
   const hl = Number(b.dataset.hl);
   if (hl === S.headlight) return;
   S.headlight = hl; syncAuxUI(); updateLights(); clickFx('toggle');
@@ -4780,7 +5116,8 @@ $$('#hl-seg button').forEach(b => b.addEventListener('click', () => {
 }));
 $('#btn-engine').addEventListener('click', () => {
   audioInit();
-  if (S.engine === 'running' || S.engine === 'cranking') stopEngine(); else startEngine();
+  const u = activeUnit();
+  if (u.engine === 'running' || u.engine === 'cranking') stopEngine(u); else startEngine(u);
 });
 (() => {
   const bh = $('#btn-horn');
@@ -4812,6 +5149,7 @@ $('#weather-select').addEventListener('change', e => {
   applyEnvironment();
 });
 $('#mu-toggle').addEventListener('click', () => { setMu(!S.mu); });
+$$('.unit-tab').forEach(b => b.addEventListener('click', () => setSelectedUnit(b.dataset.unit)));
 $('#db-retry').addEventListener('click', () => { if (S.scn) startScenario(S.scn.id, { brief: false }); });
 $('#db-free').addEventListener('click', () => setMode('free'));
 $('#db-next').addEventListener('click', () => {
@@ -4905,7 +5243,10 @@ const ui = {
   lampSlip: $('#lamp-slip'), lampHot: $('#lamp-hot'), lampDerate: $('#lamp-derate'), lampFade: $('#lamp-fade'), lampAir: $('#lamp-air'), lampDb: $('#lamp-db'),
   quadThr: $('#throttle-quad'), quadBrake: $('#brake-quad'), quadGrade: $('#grade-quad'), quadInd: $('#ind-quad'),
   vdcOut: $('#vdc-out'), gt601Out: $('#gt601-out'), transOut: $('#trans-out'), primeOut: $('#prime-out'), primeRow: $('#prime-row'),
-  batRead: $('#bat-readout'), batCursor: $('#bat-cursor'), batSocOut: $('#bat-soc-out'), batSocFill: $('#bat-soc-fill'), capTitle: $('#cap-title'), tempOut: $('#temp-out'),
+  batRead: $('#bat-readout'), batCursor: $('#bat-cursor'), batSocOut: $('#bat-soc-out'), batSocFill: $('#bat-soc-fill'), capTitle: $('#cap-title'), batTitle: $('#bat-title'), tempOut: $('#temp-out'),
+  unitBar: $('#unit-bar'), unitTabs: $$('.unit-tab'), utArpm: $('#ut-a-rpm'), utAv: $('#ut-a-v'), utAsoc: $('#ut-a-soc'), utAstate: $('#ut-a-state'),
+  utBrpm: $('#ut-b-rpm'), utBv: $('#ut-b-v'), utBsoc: $('#ut-b-soc'), utBstate: $('#ut-b-state'),
+  stateUnitTag: $('#state-unit-tag'), brkUnitTag: $('#brk-unit-tag'), ctrlUnitTag: $('#ctrl-unit-tag'), muBadgeSub: $('#mu-badge-sub'),
   bpGt601: $('#bp-gt601-v'), bpAuxV: $('#bp-aux-v'), bpTrans: $('#bp-trans'), bpBc: $('#bp-bc-psi'), bpMrBp: $('#bp-mr-bp-psi'), bpAirLine: $('#bp-air-line'),
   app: $('#app')
 };
@@ -5006,18 +5347,120 @@ function fitReadouts() {
   document.querySelectorAll('.aux-cell > b, .air-cell > b, .bat-head > .bat-read, .cap-head > .cap-read, .aux-status > b, .lp-head > b').forEach(fitSibling);
 }
 
+function updateCutawayBay(u, bay, dt) {
+  if (!bay) return;
+  const theta = u.crankDeg;
+  const running = u.engine === 'running';
+  for (const c of bay.cyls) {
+    const th = (theta + c.offset) * Math.PI / 180;
+    const phi = c.phi;
+    const a = BAY.CRANK_R * Math.cos(th - phi);
+    const b = BAY.CRANK_R * Math.sin(th - phi);
+    const s = a + Math.sqrt(BAY.ROD_L * BAY.ROD_L - b * b);
+    const ux = Math.sin(phi), uy = -Math.cos(phi);
+    const px = c.cx + ux * s, py = BAY.CRANK_Y + uy * s;
+    const kx = c.cx + BAY.CRANK_R * Math.sin(th), ky = BAY.CRANK_Y - BAY.CRANK_R * Math.cos(th);
+    c.rod.setAttribute('x1', kx.toFixed(2)); c.rod.setAttribute('y1', ky.toFixed(2));
+    c.rod.setAttribute('x2', px.toFixed(2)); c.rod.setAttribute('y2', py.toFixed(2));
+    c.piston.setAttribute('transform', `translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${(phi * 180 / Math.PI).toFixed(1)})`);
+    c.pin.setAttribute('cx', kx.toFixed(2)); c.pin.setAttribute('cy', ky.toFixed(2));
+    const p = ((theta + c.offset) % 720 + 720) % 720;
+    let fo = 0;
+    if (running && p < 180) fo = Math.sin((p / 180) * Math.PI) * (0.25 + 0.75 * u.load);
+    c.flash.setAttribute('cx', (c.cx + ux * 68).toFixed(1));
+    c.flash.setAttribute('cy', (BAY.CRANK_Y + uy * 68).toFixed(1));
+    c.flash.setAttribute('opacity', (fo * 0.85).toFixed(2));
+  }
+  const spinning = running || u.engine === 'cranking';
+  u.visTurbo = (u.visTurbo || 0) + dt * (spinning ? 24 + 260 * u.load : 0);
+  if (bay.turbo) bay.turbo.setAttribute('transform', `translate(452 70) rotate(${(u.visTurbo % 360).toFixed(1)})`);
+  u.visFan = (u.visFan || 0) + dt * (spinning ? 30 + 380 * u.load : 0);
+  if (bay.fan) bay.fan.setAttribute('transform', `rotate(${(u.visFan % 360).toFixed(1)})`);
+  u.visAlt = (u.visAlt || 0) + dt * (spinning ? 30 + 340 * u.load : 0);
+  if (bay.alt) bay.alt.setAttribute('transform', `translate(18 87) rotate(${(u.visAlt % 360).toFixed(1)})`);
+  const open = clamp((u.coolant - 78) / 14, 0, 1);
+  if (Math.abs(open - (u._shutterOpen == null ? -1 : u._shutterOpen)) > 0.002) {
+    u._shutterOpen = open;
+    const ang = (open * 42).toFixed(1);
+    for (const sh of bay.shutters) if (sh && sh.el) sh.el.setAttribute('transform', `rotate(${ang} 497 ${sh.y})`);
+  }
+}
+function unitStripState(u) {
+  if (u.engine === 'running') return u.starving ? ['STARVED', 'bad'] : ['RUNNING', 'running'];
+  if (u.engine === 'cranking') return u.brownout ? ['STALLED', 'bad'] : ['CRANKING', 'cranking'];
+  if (u.engine === 'stopping') return ['STOPPING', 'cranking'];
+  return ['STOPPED', 'off'];
+}
+function setElTxt(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
+function updateBpLocoRefs(u, r) {
+  if (!r) return;
+  setElTxt(r.gt601, Math.round(u.busV) + ' V');
+  setElTxt(r.aux, u.batV.toFixed(1) + ' V DC');
+  setElTxt(r.engineRpm, Math.round(u.rpmOut) + ' RPM');
+  setElTxt(r.trans, S.transStage);
+  setElTxt(r.bc, 'BC ' + Math.round(Math.max(S.brakeActual, S.indBrakeActual) * 48));
+  setElTxt(r.mrbp, 'MR ' + Math.round(clamp(S.reservoir, 0, 100) * 1.4) + ' BP ' + Math.round(S.brakePipe));
+  if (r.airLine) r.airLine.setAttribute('class', 'bp-thin bp-air-line' + (S.airDir < 0 ? ' vent' : S.airDir > 0 ? ' recharge' : ''));
+}
+function updateBpPlate(key, u) {
+  const p = BP_MU[key]; if (!p || !u) return;
+  const st = unitStripState(u);
+  if (p.state) { setElTxt(p.state, st[0]); if (p.state.dataset.state !== st[1]) p.state.dataset.state = st[1]; }
+  setElTxt(p.rpm, String(Math.round(u.rpmOut)));
+  setElTxt(p.load, Math.round(u.load * 100) + '%');
+  setElTxt(p.gen, Math.round(u.busV) + ' V');
+  setElTxt(p.aux, u.batV.toFixed(1) + ' V DC');
+  setElTxt(p.fuel, fmt(Math.round(u.fuel)) + ' L');
+  setElTxt(p.flow, Math.round(u.fuelRate) + ' L/h');
+}
+function updateUnitStripUI() {
+  const on = !!S.mu;
+  if (ui.unitBar) ui.unitBar.hidden = !on;
+  const sel = activeUnit();
+  const key = (on && S.selUnit === 'B') ? 'B' : 'A';
+  if (ui.unitTabs) ui.unitTabs.forEach(b => {
+    const act = on && b.dataset.unit === key;
+    b.classList.toggle('active', act);
+    b.setAttribute('aria-pressed', act ? 'true' : 'false');
+  });
+  if (!on) return;
+  const fill = (u, rpmEl, vEl, socEl, stateEl) => {
+    if (!u) return;
+    const st = unitStripState(u);
+    if (rpmEl) { const tx = String(Math.round(u.rpmOut)); if (rpmEl.textContent !== tx) rpmEl.textContent = tx; }
+    if (vEl) { const tx = u.batV.toFixed(1) + ' V'; if (vEl.textContent !== tx) vEl.textContent = tx; }
+    if (socEl) { const tx = Math.round(u.batSoc) + '%'; if (socEl.textContent !== tx) socEl.textContent = tx; }
+    if (stateEl) {
+      if (stateEl.textContent !== st[0]) stateEl.textContent = st[0];
+      if (stateEl.dataset.state !== st[1]) stateEl.dataset.state = st[1];
+    }
+  };
+  fill(S, ui.utArpm, ui.utAv, ui.utAsoc, ui.utAstate);
+  fill(S.uB, ui.utBrpm, ui.utBv, ui.utBsoc, ui.utBstate);
+  const label = key === 'B' ? 'B \u00b7 Trail' : 'A \u00b7 Lead';
+  if (ui.stateUnitTag) ui.stateUnitTag.textContent = label;
+  if (ui.brkUnitTag) ui.brkUnitTag.textContent = 'Unit ' + key;
+  if (ui.ctrlUnitTag) ui.ctrlUnitTag.textContent = 'Unit ' + key;
+  if (ui.muBadgeSub) ui.muBadgeSub.textContent = 'Cab ' + key + (key === 'B' ? ' \u00b7 Trail' : ' \u00b7 Lead');
+}
 function render(dt) {
   const t = S.time;
   const av = Math.abs(S.v);
   const kmh = av * 3.6;
-  const running = S.engine === 'running';
+  const U = activeUnit();
+  const running = U.engine === 'running';
+  const list = unitsAll();
+  const anyRunning = list.some(x => x.engine === 'running');
+  const anyActive = list.some(x => x.engine === 'running' || x.engine === 'cranking');
+  const anyBatt = list.some(x => x.batt);
 
   // ---------------- body classes ----------------
-  document.body.classList.toggle('engine-off', !(running || S.engine === 'cranking'));
-  document.body.classList.toggle('engine-on', running || S.engine === 'cranking');
-  ui.app.classList.toggle('cab-dead', !S.batt);
+  document.body.classList.toggle('engine-off', !anyActive);
+  document.body.classList.toggle('engine-on', anyActive);
+  ui.app.classList.toggle('cab-dead', !U.batt);
   if (lastTempTint !== S.ambientC) applyTemperatureTint();
-  if (lastMuRendered !== !!S.mu) { lastMuRendered = !!S.mu; applyMULayout(); syncMuUI(); syncConsistUI(); }
+  if (lastMuRendered !== !!S.mu) { lastMuRendered = !!S.mu; applyMULayout(); syncMuUI(); syncConsistUI(); syncAuxUI(); }
+  updateUnitStripUI();
 
   // ---------------- scene motion ----------------
   // wheels
@@ -5037,26 +5480,27 @@ function render(dt) {
   const pat = document.getElementById('sleepers');
   if (pat) pat.setAttribute('patternTransform', `translate(${-(((S.dist * PX_PER_M) % 38) + 38) % 38} 0)`);
 
-  // smoke puffs
-  const smokeAmt = running ? (0.15 + 0.85 * S.load) : (S.engine === 'cranking' ? 0.12 : 0);
+  // smoke puffs (per unit: lead puffs use unit A, trail puffs use unit B)
+  const smokeA = S.engine === 'running' ? (0.15 + 0.85 * S.load) : (S.engine === 'cranking' ? 0.12 : 0);
   for (let i = 0; i < PUFFS.length; i++) {
-    const p = ((t * (0.35 + smokeAmt * 0.9) + i / PUFFS.length) % 1);
+    const p = ((t * (0.35 + smokeA * 0.9) + i / PUFFS.length) % 1);
     const px = 788 + p * 46 + Math.sin(p * 7 + i * 1.7) * 10 - S.v * 2.2 * p;
     const py = 220 - p * 96;
     const r = 4 + p * 19;
-    const op = smokeAmt * (p < 0.12 ? p / 0.12 : (1 - p) * 0.85);
+    const op = smokeA * (p < 0.12 ? p / 0.12 : (1 - p) * 0.85);
     PUFFS[i].setAttribute('cx', px.toFixed(1)); PUFFS[i].setAttribute('cy', py.toFixed(1)); PUFFS[i].setAttribute('r', r.toFixed(1));
     PUFFS[i].setAttribute('opacity', op.toFixed(3));
   }
-
-  // second exhaust plume for the coupled trailing unit
+  // second exhaust plume for the coupled trailing unit (unit B's own engine state)
   if (S.mu && MU_INFO.puffs.length) {
+    const B = S.uB;
+    const smokeB = B && B.engine === 'running' ? (0.15 + 0.85 * B.load) : (B && B.engine === 'cranking' ? 0.12 : 0);
     for (let i = 0; i < MU_INFO.puffs.length; i++) {
-      const p = ((t * (0.35 + smokeAmt * 0.9) + i / MU_INFO.puffs.length + 0.14) % 1);
+      const p = ((t * (0.35 + smokeB * 0.9) + i / MU_INFO.puffs.length + 0.14) % 1);
       const px = 788 + p * 46 + Math.sin(p * 7 + i * 1.7) * 10 - S.v * 2.2 * p;
       const py = 220 - p * 96;
       const r = 4 + p * 19;
-      const op = smokeAmt * (p < 0.12 ? p / 0.12 : (1 - p) * 0.85);
+      const op = smokeB * (p < 0.12 ? p / 0.12 : (1 - p) * 0.85);
       MU_INFO.puffs[i].setAttribute('cx', px.toFixed(1)); MU_INFO.puffs[i].setAttribute('cy', py.toFixed(1)); MU_INFO.puffs[i].setAttribute('r', r.toFixed(1));
       MU_INFO.puffs[i].setAttribute('opacity', op.toFixed(3));
     }
@@ -5067,47 +5511,10 @@ function render(dt) {
   updateRoute();
   updateSparks();
 
-  // ---------------- cutaway animation ----------------
-  const theta = S.crankDeg;
+  // ---------------- cutaway animation (unit A lead + unit B trail) ----------------
   if (S.view === 'cutaway') {
-    for (const c of CYL) {
-      const th = (theta + c.offset) * Math.PI / 180;
-      const phi = c.phi;
-      const a = BAY.CRANK_R * Math.cos(th - phi);
-      const b = BAY.CRANK_R * Math.sin(th - phi);
-      const s = a + Math.sqrt(BAY.ROD_L * BAY.ROD_L - b * b);
-      const ux = Math.sin(phi), uy = -Math.cos(phi);
-      const px = c.cx + ux * s, py = BAY.CRANK_Y + uy * s;
-      const kx = c.cx + BAY.CRANK_R * Math.sin(th), ky = BAY.CRANK_Y - BAY.CRANK_R * Math.cos(th);
-      c.rod.setAttribute('x1', kx.toFixed(2)); c.rod.setAttribute('y1', ky.toFixed(2));
-      c.rod.setAttribute('x2', px.toFixed(2)); c.rod.setAttribute('y2', py.toFixed(2));
-      c.piston.setAttribute('transform', `translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${(phi * 180 / Math.PI).toFixed(1)})`);
-      c.pin.setAttribute('cx', kx.toFixed(2)); c.pin.setAttribute('cy', ky.toFixed(2));
-      const p = ((theta + c.offset) % 720 + 720) % 720;
-      let fo = 0;
-      if (running && p < 180) fo = Math.sin((p / 180) * Math.PI) * (0.25 + 0.75 * S.load);
-      c.flash.setAttribute('cx', (c.cx + ux * 68).toFixed(1));
-      c.flash.setAttribute('cy', (BAY.CRANK_Y + uy * 68).toFixed(1));
-      c.flash.setAttribute('opacity', (fo * 0.85).toFixed(2));
-    }
-    // spinning bits
-    const spinning = running || S.engine === 'cranking';
-    S.visTurbo += dt * (spinning ? 24 + 260 * S.load : 0);
-    const turbo = document.getElementById('bay-turbo');
-    if (turbo) turbo.setAttribute('transform', `translate(452 70) rotate(${(S.visTurbo % 360).toFixed(1)})`);
-    S.visFan += dt * (spinning ? 30 + 380 * S.load : 0);
-    const fanBlades = document.getElementById('bay-fan-blades');
-    if (fanBlades) fanBlades.setAttribute('transform', `rotate(${(S.visFan % 360).toFixed(1)})`);
-    S.visAlt += dt * (spinning ? 30 + 340 * S.load : 0);
-    const altSpin = document.getElementById('bay-alt-spin');
-    if (altSpin) altSpin.setAttribute('transform', `translate(18 87) rotate(${(S.visAlt % 360).toFixed(1)})`);
-    // radiator shutters open wider as coolant climbs 78 C -> 92 C
-    const open = clamp((S.coolant - 78) / 14, 0, 1);
-    if (Math.abs(open - lastShutter) > 0.002) {
-      lastShutter = open;
-      const ang = (open * 42).toFixed(1);
-      for (const sh of SHUTTERS) sh.el.setAttribute('transform', `rotate(${ang} 497 ${sh.y})`);
-    }
+    updateCutawayBay(S, MU_INFO.leadBay, dt);
+    if (S.mu && S.uB && MU_INFO.bay) updateCutawayBay(S.uB, MU_INFO.bay, dt);
   }
   // brake-shoe heat glow on the bogie wheels (stronger at dusk/night)
   {
@@ -5116,20 +5523,20 @@ function render(dt) {
     if (hGlow !== lastHeatGlow) { lastHeatGlow = hGlow; document.querySelectorAll('.wheel-heat').forEach(c => c.setAttribute('opacity', hGlow)); }
   }
 
-  // ---------------- instrument cluster ----------------
-  const rpmShown = Math.round(S.rpmOut);
+  // ---------------- instrument cluster (selected cab unit) ----------------
+  const rpmShown = Math.round(U.rpmOut);
   // needle value from the spring/damper, plus a whisper of engine vibration
-  const rpmJitter = (!REDUCED && running) ? (Math.sin(S.time * 53.1) * 1.7 + Math.sin(S.time * 91.7 + 1.3) * 0.9) * (0.45 + 0.55 * S.load) : 0;
-  const needleVal = S.needleRpm + rpmJitter;
+  const rpmJitter = (!REDUCED && running) ? (Math.sin(S.time * 53.1) * 1.7 + Math.sin(S.time * 91.7 + 1.3) * 0.9) * (0.45 + 0.55 * U.load) : 0;
+  const needleVal = U.needleRpm + rpmJitter;
   tachDials.tach.set(needleVal);
   const mrPsi = clamp(S.reservoir, 0, 100) * 1.4;
   if (tachDials.air) tachDials.air.set(S.brakePipe, mrPsi);
   ui.tachRpm.textContent = String(rpmShown);
   ui.tSpeed.textContent = kmh < 10 ? kmh.toFixed(1) : String(Math.round(kmh));
-  ui.tPower.textContent = fmt(Math.round(S.engHP));
+  ui.tPower.textContent = fmt(Math.round(U.engHP));
   ui.tTe.textContent = String(Math.round(Math.abs(S.te) / 1000));
-  const loadPct = S.genField ? clamp(S.load, 0, 1) : 0;
-  const loadDisp = S.batt ? loadPct : 0;
+  const loadPct = U.genField ? clamp(U.load, 0, 1) : 0;
+  const loadDisp = U.batt ? loadPct : 0;
   const transDip = S.transDipT > 0 ? 0.22 * (S.transDipT / 0.25) : 0;
   const loadMeterLoad = clamp(loadDisp - transDip, 0, 1);
   ui.loadPct.textContent = Math.round(loadDisp * 100) + '%';
@@ -5139,50 +5546,51 @@ function render(dt) {
     if (loadNeedle.dataset.rot !== lr) { loadNeedle.dataset.rot = lr; loadNeedle.setAttribute('transform', 'rotate(' + lr + ' 152 57)'); }
   }
   ui.adhOut.textContent = Math.round(S.adh * 100) + '%' + (S.sand ? ' + sand' : '');
-  ui.adhOut.classList.toggle('slip', S.slipT > 0 && running);
+  ui.adhOut.classList.toggle('slip', S.slipT > 0 && anyRunning);
 
-  // enamel mini dials + digital strips
-  if (MINI.boost) MINI.boost.set(S.boost);
-  if (MINI.cool) MINI.cool.set(S.coolant);
-  if (MINI.oil) MINI.oil.set(S.oilTemp);
-  if (MINI.egt) MINI.egt.set(S.egt);
-  if (MINI.opress) MINI.opress.set(S.oilPress);
-  if (MINI.fuel) MINI.fuel.set(S.fuel / 1000 / muUnits());
-  ui.vBoost.textContent = S.boost.toFixed(2);
-  ui.vCool.textContent = String(Math.round(S.coolant));
-  ui.vOil.textContent = String(Math.round(S.oilTemp));
-  ui.vEgt.textContent = String(Math.round(S.egt));
-  ui.vOpress.textContent = String(Math.round(S.oilPress));
-  ui.vFuel.textContent = String(Math.round(S.fuelRate));
-  ui.fuelL.textContent = fmt(Math.round(S.fuel)) + ' L';
-  const hrs = S.fuelRate > 1 ? S.fuel / S.fuelRate : null;
+  // enamel mini dials + digital strips (selected unit metrics)
+  if (MINI.boost) MINI.boost.set(U.boost);
+  if (MINI.cool) MINI.cool.set(U.coolant);
+  if (MINI.oil) MINI.oil.set(U.oilTemp);
+  if (MINI.egt) MINI.egt.set(U.egt);
+  if (MINI.opress) MINI.opress.set(U.oilPress);
+  if (MINI.fuel) MINI.fuel.set(U.fuel / 1000);
+  ui.vBoost.textContent = U.boost.toFixed(2);
+  ui.vCool.textContent = String(Math.round(U.coolant));
+  ui.vOil.textContent = String(Math.round(U.oilTemp));
+  ui.vEgt.textContent = String(Math.round(U.egt));
+  ui.vOpress.textContent = String(Math.round(U.oilPress));
+  ui.vFuel.textContent = String(Math.round(U.fuelRate));
+  ui.fuelL.textContent = fmt(Math.round(U.fuel)) + ' L';
+  const hrs = U.fuelRate > 1 ? U.fuel / U.fuelRate : null;
   ui.fuelH.textContent = hrs === null ? '\u2014' : hrs.toFixed(1) + ' h';
   ui.bpOut.textContent = Math.round(S.brakePipe) + ' psi';
   ui.mrOut.textContent = Math.round(mrPsi) + ' psi';
-  // Instrument BATT cell mirrors the deck battery gauge live terminal voltage.
-  ui.vdcOut.textContent = S.batV.toFixed(1) + ' V';
-  ui.gt601Out.textContent = Math.round(S.busV) + ' V';
+  // Instrument BATT cell mirrors the selected unit's deck battery gauge live terminal voltage.
+  ui.vdcOut.textContent = U.batV.toFixed(1) + ' V';
+  ui.gt601Out.textContent = Math.round(U.busV) + ' V';
   ui.transOut.textContent = S.transStage;
-  const fpOn = S.batt && S.fuelPump;
-  const fpRipple = fpOn ? ((S.engine === 'running' ? 8.0 : 2.5) * Math.sin(S.time * 31.0) + (S.engine === 'running' ? 4.0 * Math.sin(S.time * 19.3 + 0.7) : 0)) : 0;
-  ui.primeOut.textContent = (Math.max(0, S.fuelPress + fpRipple) / 100).toFixed(1) + ' bar';
-  ui.primeRow.classList.toggle('on', S.batt && S.fuelPump && S.fuelPress > 150);
+  const fpOn = U.batt && U.fuelPump;
+  const fpU = U.engine === 'running';
+  const fpRipple = fpOn ? ((fpU ? 8.0 : 2.5) * Math.sin(S.time * 31.0) + (fpU ? 4.0 * Math.sin(S.time * 19.3 + 0.7) : 0)) : 0;
+  ui.primeOut.textContent = (Math.max(0, U.fuelPress + fpRipple) / 100).toFixed(1) + ' bar';
+  ui.primeRow.classList.toggle('on', U.batt && U.fuelPump && U.fuelPress > 150);
   ui.mrOut.title = 'Main reservoir ' + Math.round(S.reservoir) + '%';
   ui.odoKm.textContent = (Math.abs(S.dist) / 1000).toFixed(2).padStart(6, '0');
-  ui.hrMeter.textContent = Math.max(0, S.engineHours).toFixed(1).padStart(5, '0');
-  ui.miniCool.classList.toggle('hot', S.coolant > 97.5);
-  ui.miniCool.classList.toggle('warm', S.coolant > 90 && S.coolant <= 97.5);
-  ui.miniEgt.classList.toggle('hot', S.egt > 598);
-  ui.miniEgt.classList.toggle('warm', S.egt > 550 && S.egt <= 598);
+  ui.hrMeter.textContent = Math.max(0, U.engineHours).toFixed(1).padStart(5, '0');
+  ui.miniCool.classList.toggle('hot', U.coolant > 97.5);
+  ui.miniCool.classList.toggle('warm', U.coolant > 90 && U.coolant <= 97.5);
+  ui.miniEgt.classList.toggle('hot', U.egt > 598);
+  ui.miniEgt.classList.toggle('warm', U.egt > 550 && U.egt <= 598);
 
-  // incandescent annunciator lamps
+  // incandescent annunciator lamps (unit-specific engine lamps from selected unit; shared brake/air/slip lamps global)
   const lampOn = {
-    slip: S.batt && S.slipT > 0 && running && S.throttle > 0 && !S.db,
-    hot: S.batt && running && (S.coolant > 97.5 || S.egt > 598),
-    derate: S.batt && !!S.derate,
-    fade: S.batt && S.brakeFade > 0.45,
-    air: S.batt && S.reservoir < (running ? 15 : 5),
-    db: S.batt && !!S.db
+    slip: U.batt && S.slipT > 0 && anyRunning && S.throttle > 0 && !S.db,
+    hot: U.batt && running && (U.coolant > 97.5 || U.egt > 598),
+    derate: U.batt && !!U.derate,
+    fade: anyBatt && S.brakeFade > 0.45,
+    air: anyBatt && S.reservoir < (anyRunning ? 15 : 5),
+    db: anyBatt && !!S.db
   };
   ui.lampSlip.classList.toggle('lit', lampOn.slip);
   ui.lampHot.classList.toggle('lit', lampOn.hot);
@@ -5191,18 +5599,18 @@ function render(dt) {
   ui.lampAir.classList.toggle('lit', lampOn.air);
   ui.lampDb.classList.toggle('lit', lampOn.db);
 
-  // quiet engraved mode status (the old duplicate pill badge is gone)
+  // quiet engraved mode status (selected unit + shared drivetrain state)
   let mode = 'Off', modeCls = '';
-  if (!S.batt) { mode = 'No power'; modeCls = ''; }
-  else if (S.engine === 'cranking') { if (S.brownout) { mode = 'Starter stalled'; modeCls = 'bad'; } else { mode = 'Cranking'; modeCls = 'warn'; } }
-  else if (S.engine === 'stopping') { mode = 'Stopping'; modeCls = 'warn'; }
+  if (!U.batt) { mode = 'No power'; modeCls = ''; }
+  else if (U.engine === 'cranking') { if (U.brownout) { mode = 'Starter stalled'; modeCls = 'bad'; } else { mode = 'Cranking'; modeCls = 'warn'; } }
+  else if (U.engine === 'stopping') { mode = 'Stopping'; modeCls = 'warn'; }
   else if (running) {
-    if (S.runCutT > 0) { mode = 'Eng cut'; modeCls = 'bad'; }
-    else if (S.starving) { mode = 'Starved'; modeCls = 'bad'; }
+    if (U.runCutT > 0) { mode = 'Eng cut'; modeCls = 'bad'; }
+    else if (U.starving) { mode = 'Starved'; modeCls = 'bad'; }
     else if (S.slipT > 0) { mode = 'Slipping'; modeCls = 'bad'; }
-    else if (S.derate) { mode = 'Derated'; modeCls = 'warn'; }
+    else if (U.derate) { mode = 'Derated'; modeCls = 'warn'; }
     else if (S.db) { mode = 'Dynamic brake'; modeCls = 'good'; }
-    else if (!S.genField) { mode = S.throttle > 0 ? 'Unloaded' : 'Gen field off'; modeCls = 'warn'; }
+    else if (!U.genField) { mode = S.throttle > 0 ? 'Unloaded' : 'Gen field off'; modeCls = 'warn'; }
     else if (S.alert) { mode = 'Caution'; modeCls = 'warn'; }
     else if (S.throttle === 8) { mode = 'Full power'; modeCls = 'good'; }
     else if (S.throttle > 0) { mode = 'Notch ' + S.throttle; modeCls = 'good'; }
@@ -5224,36 +5632,40 @@ function render(dt) {
   ui.brakeOut.textContent = S.brake <= 0 ? 'Release' : S.brake >= 100 ? 'EMERGENCY' : S.brake >= 70 ? 'Full service' : 'Service ' + S.brake + '%';
   ui.gradeOut.textContent = (S.gradeNow > 0 ? '+' : '') + S.gradeNow.toFixed(1) + '%';
 
-  // battery bank gauge + ambient temperature readout
+  // battery bank gauge (selected unit) + ambient temperature readout
+  if (ui.batTitle) {
+    const bt = S.mu ? 'Battery \u00b7 ' + (U === S ? 'A' : 'B') : 'Battery';
+    if (ui.batTitle.textContent !== bt) ui.batTitle.textContent = bt;
+  }
   if (ui.batRead) {
     const batLabels = { float: 'FLOAT', rest: 'REST', sag: 'SAG', weak: 'LOW', dead: 'DEAD' };
-    const bTxt = S.batV.toFixed(1) + ' V \u00b7 ' + (batLabels[S.batState] || 'REST');
+    const bTxt = U.batV.toFixed(1) + ' V \u00b7 ' + (batLabels[U.batState] || 'REST');
     if (ui.batRead.textContent !== bTxt) ui.batRead.textContent = bTxt;
-    if (ui.batRead.dataset.state !== S.batState) {
-      ui.batRead.dataset.state = S.batState;
-      ui.batRead.className = 'bat-read' + (S.batState === 'rest' ? '' : ' ' + S.batState);
+    if (ui.batRead.dataset.state !== U.batState) {
+      ui.batRead.dataset.state = U.batState;
+      ui.batRead.className = 'bat-read' + (U.batState === 'rest' ? '' : ' ' + U.batState);
     }
   }
   if (ui.batCursor) {
-    const bp = (clamp((S.batV - 36) / 42, 0.02, 0.98) * 100).toFixed(2) + '%';
+    const bp = (clamp((U.batV - 36) / 42, 0.02, 0.98) * 100).toFixed(2) + '%';
     if (ui.batCursor.dataset.p !== bp) { ui.batCursor.dataset.p = bp; ui.batCursor.style.left = bp; }
   }
   if (ui.capTitle) {
-    const charging = S.engine === 'running' && S.batSoc < 99.95;
+    const charging = U.engine === 'running' && U.batSoc < 99.95;
     const cTxt = charging ? 'Charging' : 'Capacity';
     if (ui.capTitle.textContent !== cTxt) ui.capTitle.textContent = cTxt;
     ui.capTitle.classList.toggle('charging', charging);
   }
   if (ui.batSocOut) {
-    const sTxt = Math.round(S.batSoc) + '%';
+    const sTxt = Math.round(U.batSoc) + '%';
     if (ui.batSocOut.textContent !== sTxt) ui.batSocOut.textContent = sTxt;
-    const sCls = 'cap-read' + (S.batSoc < 20 ? ' low' : S.batSoc < 50 ? ' mid' : ' high');
+    const sCls = 'cap-read' + (U.batSoc < 20 ? ' low' : U.batSoc < 50 ? ' mid' : ' high');
     if (ui.batSocOut.className !== sCls) ui.batSocOut.className = sCls;
   }
   if (ui.batSocFill) {
-    const sf = clamp(S.batSoc / 100, 0, 1).toFixed(4);
+    const sf = clamp(U.batSoc / 100, 0, 1).toFixed(4);
     if (ui.batSocFill.dataset.f !== sf) { ui.batSocFill.dataset.f = sf; ui.batSocFill.style.transform = 'scaleX(' + sf + ')'; }
-    const sfCls = 'cap-fill' + (S.batSoc < 20 ? ' low' : S.batSoc < 50 ? ' mid' : ' high');
+    const sfCls = 'cap-fill' + (U.batSoc < 20 ? ' low' : U.batSoc < 50 ? ' mid' : ' high');
     if (ui.batSocFill.className !== sfCls) ui.batSocFill.className = sfCls;
   }
   if (ui.tempOut) {
@@ -5266,38 +5678,39 @@ function render(dt) {
 
   // engine button: Start engine -> gold Cranking while the starter turns -> red Stop engine
   const btn = ui.btnEngine;
-  const cranking = S.engine === 'cranking';
+  const cranking = U.engine === 'cranking';
   btn.classList.toggle('running', running);
   btn.classList.toggle('cranking', cranking);
   ui.btnEngineLabel.textContent = cranking ? 'Cranking' : running ? 'Stop engine' : 'Start engine';
 
-  // engine order plate
+  // engine order plate (selected unit)
+  const cutU = crankCutoffV(U);
   let stateName = 'Engine stopped', stateDesc = 'Cold and dark. Start engine to crank the 7FDL-8.', stateCls = '';
-  if (!S.batt) { stateName = 'Cab dead'; stateDesc = 'Battery off. Switch on Batt, Fuel Pump and Eng Run.'; stateCls = ''; }
-  else if (S.engine === 'off') {
+  if (!U.batt) { stateName = 'Cab dead'; stateDesc = 'Battery off. Switch on Batt, Fuel Pump and Eng Run.'; stateCls = ''; }
+  else if (U.engine === 'off') {
     stateName = 'Engine stopped';
-    stateDesc = (S.batOcV <= crankCutoffV() || S.batV <= crankCutoffV()) ? 'Battery too low to crank. Recharge the battery bank.'
-      : !S.fuelPump ? 'No fuel pressure. Switch on Fuel Pump.' : !S.engRun ? 'Engine run cut off. Switch on Eng Run.' : 'Ready to crank. Press Start engine.';
+    stateDesc = (U.batOcV <= cutU || U.batV <= cutU) ? 'Battery too low to crank. Recharge the battery bank.'
+      : !U.fuelPump ? 'No fuel pressure. Switch on Fuel Pump.' : !U.engRun ? 'Engine run cut off. Switch on Eng Run.' : 'Ready to crank. Press Start engine.';
   }
-  else if (S.engine === 'cranking') {
-    if (S.brownout) {
+  else if (U.engine === 'cranking') {
+    if (U.brownout) {
       stateName = 'Starter stalled';
-      stateDesc = 'Battery too low — starter chatters and barely turns. Recharge to crank.';
+      stateDesc = 'Battery too low \u2014 starter chatters and barely turns. Recharge to crank.';
       stateCls = 'bad';
     } else {
       stateName = 'Cranking';
-      stateDesc = !S.fuelPump ? 'No fuel pressure — starter keeps cranking. Switch on Fuel Pump.'
-        : !canCatchNow() ? 'Battery sagging — starter turning too slowly to catch.'
-        : !S.engRun ? 'Cranking with Eng Run off — it will cut on catch.' : 'Starter turning the 7FDL-8. Oil pressure building.';
+      stateDesc = !U.fuelPump ? 'No fuel pressure \u2014 starter keeps cranking. Switch on Fuel Pump.'
+        : !canCatchNow(U) ? 'Battery sagging \u2014 starter turning too slowly to catch.'
+        : !U.engRun ? 'Cranking with Eng Run off \u2014 it will cut on catch.' : 'Starter turning the 7FDL-8. Oil pressure building.';
       stateCls = 'running';
     }
   }
-  else if (S.engine === 'stopping') { stateName = 'Shutting down'; stateDesc = 'Fuel cut off. Engine spooling down to rest.'; stateCls = 'bad'; }
+  else if (U.engine === 'stopping') { stateName = 'Shutting down'; stateDesc = 'Fuel cut off. Engine spooling down to rest.'; stateCls = 'bad'; }
   else if (running) {
-    if (S.runCutT > 0) { stateName = 'Engine caught'; stateDesc = 'Eng Run off — engine will cut.'; stateCls = 'good'; }
-    else if (S.starving) { stateName = 'Fuel starved'; stateDesc = 'Fuel pump off — engine starving and choking down.'; stateCls = 'bad'; }
-    else if (S.db) { stateName = 'Dynamic brake'; stateDesc = S.dbT < 0.8 ? 'Dynamic brake setup — contactors closing.' : 'Traction motors generate. Grid holds the train, engine at idle.'; stateCls = 'good'; }
-    else if (!S.genField) { stateName = S.throttle > 0 ? 'Unloaded' : 'Idle'; stateDesc = 'Generator field isolated. Engine revs, 0 kN at rail.'; stateCls = S.throttle > 0 ? 'running' : ''; }
+    if (U.runCutT > 0) { stateName = 'Engine caught'; stateDesc = 'Eng Run off \u2014 engine will cut.'; stateCls = 'good'; }
+    else if (U.starving) { stateName = 'Fuel starved'; stateDesc = 'Fuel pump off \u2014 engine starving and choking down.'; stateCls = 'bad'; }
+    else if (S.db) { stateName = 'Dynamic brake'; stateDesc = S.dbT < 0.8 ? 'Dynamic brake setup \u2014 contactors closing.' : 'Traction motors generate. Grid holds the train, engine at idle.'; stateCls = 'good'; }
+    else if (!U.genField) { stateName = S.throttle > 0 ? 'Unloaded' : 'Idle'; stateDesc = 'Generator field isolated. Engine revs, 0 kN at rail.'; stateCls = S.throttle > 0 ? 'running' : ''; }
     else if ((S.brakeActual > 0.5 || S.indBrakeActual > 0.5) && av < 0.3 && S.throttle === 0) { stateName = 'Brake applied'; stateDesc = (S.brakeActual > 0.5 ? 'Brake cylinder pressure holding. ' : 'Independent loco brake holding. ') + 'Release to move off.'; stateCls = 'good'; }
     else if (S.throttle === 0) {
       if (av > 0.6) {
@@ -5305,11 +5718,15 @@ function render(dt) {
         stateName = braking ? 'Braking' : 'Coasting';
         stateDesc = braking
           ? (S.indBrakeActual > 0.25 && S.brakeActual <= 0.25 ? 'Independent brake applied on the locomotive.' : 'Train brake applied. Brake pipe ' + Math.round(S.brakePipe) + ' psi.')
-          : 'Idle at ' + Math.round(idleTargetRpm()) + ' rpm. Drag and grade are slowing the train.';
+          : 'Idle at ' + Math.round(idleTargetRpm(U)) + ' rpm. Drag and grade are slowing the train.';
         stateCls = 'running';
-      } else { stateName = 'Idle'; stateDesc = '7FDL-8 idling at ' + Math.round(idleTargetRpm()) + ' rpm. Notch up or press CRUISE.'; stateCls = ''; }
-    } else if (S.throttle === 8) { stateName = 'Full power'; stateDesc = 'Notch 8: ' + (S.mu ? '4,500 hp at 1050 rpm, 496 kN max' : '2,250 hp at 1050 rpm, 248 kN max') + ' starting effort.'; stateCls = 'good'; }
-    else { stateName = 'Notch ' + S.throttle; stateDesc = 'Governor at ' + NOTCH_RPM[S.throttle] + ' rpm, ' + Math.round(S.load * 100) + '% rated load.'; stateCls = 'running'; }
+      } else { stateName = 'Idle'; stateDesc = '7FDL-8 idling at ' + Math.round(idleTargetRpm(U)) + ' rpm. Notch up or press CRUISE.'; stateCls = ''; }
+    } else if (S.throttle === 8) {
+      const onlineN = list.filter(x => x.engine === 'running' && !x.starving && x.batt && x.genField).length;
+      stateName = 'Full power';
+      stateDesc = 'Notch 8: ' + (onlineN >= 2 ? '4,500 hp at 1050 rpm, 496 kN max' : '2,250 hp at 1050 rpm, 248 kN max') + ' starting effort.';
+      stateCls = 'good';
+    } else { stateName = 'Notch ' + S.throttle; stateDesc = 'Governor at ' + NOTCH_RPM[S.throttle] + ' rpm, ' + Math.round(U.load * 100) + '% rated load.'; stateCls = 'running'; }
   }
   ui.stateName.textContent = stateName;
   ui.stateName.className = 'state-name ' + stateCls;
@@ -5322,20 +5739,25 @@ function render(dt) {
   // ---------------- blueprint ----------------
   if (S.view === 'blueprint') {
     tachDials.bpRpm.set(needleVal);
-    tachDials.bpTe.set(Math.min(280, Math.abs(S.te) / 1000 / muUnits()));
+    const teKn = Math.abs(S.te) / 1000;
+    tachDials.bpTe.set(S.mu ? Math.min(560, teKn) : Math.min(280, teKn));
     tachDials.bpBp.set(S.brakePipe);
-    tachDials.bpFuel.set(S.fuelRate / muUnits());
+    const fuelDialVal = S.mu ? totalFuelRate() : U.fuelRate;
+    tachDials.bpFuel.set(Math.min(S.mu ? 900 : 450, fuelDialVal));
     ui.bpVrpm.textContent = String(rpmShown);
-    ui.bpVte.textContent = String(Math.round(Math.abs(S.te) / 1000));
+    ui.bpVte.textContent = String(Math.round(teKn));
     ui.bpVbp.textContent = String(Math.round(S.brakePipe));
-    ui.bpVfuel.textContent = String(Math.round(S.fuelRate));
-    ui.bpVtank.textContent = fmt(Math.round(S.fuel));
-    if (ui.bpGt601) ui.bpGt601.textContent = Math.round(S.busV) + ' V';
-    if (ui.bpAuxV) ui.bpAuxV.textContent = S.batV.toFixed(1) + ' V DC';
+    ui.bpVfuel.textContent = String(Math.round(fuelDialVal));
+    ui.bpVtank.textContent = fmt(Math.round(S.mu ? totalFuel() : U.fuel));
     if (ui.bpTrans) ui.bpTrans.textContent = S.transStage;
     if (ui.bpBc) ui.bpBc.textContent = 'BC ' + Math.round(Math.max(S.brakeActual, S.indBrakeActual) * 48);
-    if (ui.bpMrBp) ui.bpMrBp.textContent = 'MR ' + Math.round(mrPsi) + ' BP ' + Math.round(S.brakePipe);
+    if (ui.bpMrBp) ui.bpMrBp.textContent = 'MR ' + Math.round(clamp(S.reservoir, 0, 100) * 1.4) + ' BP ' + Math.round(S.brakePipe);
     if (ui.bpAirLine) ui.bpAirLine.setAttribute('class', 'bp-thin bp-air-line' + (S.airDir < 0 ? ' vent' : S.airDir > 0 ? ' recharge' : ''));
+    if (!S.mu && BP_MU.single) updateBpLocoRefs(U, BP_MU.single);
+    if (S.mu && BP_MU.built && S.uB) {
+      updateBpLocoRefs(S, BP_MU.a); updateBpLocoRefs(S.uB, BP_MU.b);
+      updateBpPlate('a', S); updateBpPlate('b', S.uB);
+    }
   }
 
   // world overlays & scenario HUD
@@ -5371,7 +5793,7 @@ render(0);
 setPaused(false);
 
 // console/test hook — only exposed with ?debug=1 in the URL
-if (location.search.includes('debug=1')) window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario, beginRun, resetSim, setMu, applyMix, startEngine, setCabSwitch, syncAuxUI, hornStart, hornStop, playClunk, initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt, routeObjs, SCENARIOS, CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile };
+if (location.search.includes('debug=1')) window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario, beginRun, resetSim, setMu, setSelectedUnit, activeUnit, unitsAll, totalFuel, totalFuelRate, applyMix, startEngine, stopEngine, setCabSwitch, syncAuxUI, hornStart, hornStop, playClunk, initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt, routeObjs, SCENARIOS, CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV, canCatchNow, setAudioProfile };
 
 const FIXED = 1 / 120;
 let last = performance.now(), acc = 0;
