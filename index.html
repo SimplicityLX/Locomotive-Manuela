@@ -547,6 +547,9 @@ button:focus-visible, select:focus-visible, input:focus-visible{outline:2px soli
 .act-start.running{background:#7f352b; border-color:#3c1712; color:#f3d9cf; box-shadow:inset 0 2px 0 rgba(255,200,190,.22), inset 0 -2px 0 rgba(0,0,0,.3), 0 2px 0 #0d0f10, 0 0 0 3px #23272a, 0 0 0 4px rgba(218,210,192,.16)}
 .act-start.running:hover{background:#914033}
 .act-start.running svg{color:#f3d9cf}
+.act-start.cranking{background:#d4ad3f; border-color:#82641f; color:#1c1505; box-shadow:inset 0 2px 0 rgba(255,245,200,.55), inset 0 -2px 0 rgba(0,0,0,.22), 0 2px 0 #0d0f10, 0 0 0 3px #23272a, 0 0 0 4px rgba(226,190,90,.30)}
+.act-start.cranking:hover{background:#e4bf54}
+.act-start.cranking svg{color:#1c1505}
 .brk-plate{display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:0; flex:none}
 .brk-plate .switch{height:62px; gap:0; padding:2px 2px 3px}
 .brk-plate .sw-legend{right:3px; top:2px}
@@ -1968,7 +1971,7 @@ const S = {
   reservoir: 100, brakeFade: 0, thermal: 0, derate: false, dbForce: 0, lastAccel: 0, gradeNow: 0,
   batt: false, fuelPump: false, genField: false, engRun: false, headlight: 1,
   fuelPress: 0, vdc: 0, busV: 0, transStage: 'S-P', transDipT: 0, brakeHeat: 0,
-  dbT: 0, airDir: 0, runCutT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, rpmRampT: 0,
+  dbT: 0, airDir: 0, runCutT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, flareT: -1, spoolRampT: 0, rpmOut: 0,
   batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest', crankRate: 1.0, crankTarget: 1.7,
   scn: null, run: null, mu: false, briefing: false
 };
@@ -2431,6 +2434,12 @@ const AUDIO_PROFILES = {
       catchOffset: 25.55,  // starter ends / engine catches here
       startupGain: 0.85,
       idleGain: 0.46,
+      // Startup flare timing mirrors this clip: catch at 25.55 s, loud ramp/settle done around
+      // trimEnd (27.20 s), idle loop handover at 31.95 s.
+      flarePeak: 840,
+      flareRise: 0.60,
+      flareHold: 0.35,
+      flareDecay: 1.00,
       // Low-volume fuel-pump whine loop cut from the recording's first part.
       pumpSeg: [0.25, 11.85],
       pumpGain: 0.16,       // pump-active indicator while priming/cranking
@@ -2463,6 +2472,11 @@ const AUDIO_PROFILES = {
       catchOffset: 6.05,
       startupGain: 0.95,
       idleGain: 0.46,
+      // Shorter catch/roar section: catch 6.05 s -> trim end 7.05 s -> loop handover 8.55 s.
+      flarePeak: 635,
+      flareRise: 0.28,
+      flareHold: 0.12,
+      flareDecay: 0.45,
       crankOpen: [4.50, 5.70],
       // Later steady cranking region only, longer slices, crossfaded with no pause.
       crankSegs: [
@@ -2641,7 +2655,7 @@ function scheduleLoops(when, fade, handoff, handoffDur) {
     return { src, g, startAt: when };
   };
   const loop = make(1.0);
-  const rev = make(revRate(S.rpm));
+  const rev = make(revRate(S.rpmOut));
   const dur = handoff ? (handoffDur || SAMPLE.handoffXfade) : Math.max(0.02, fade || 0.16);
   if (handoff) {
     // equal-power (sin) rise from silence to idle gain against the startup clip's cos fade
@@ -3003,12 +3017,12 @@ function audioEngine(dt) {
   if (A.failed) {
     const syn = A.synth; if (!syn) return;
     const on = S.sound && !S.paused && (S.engine === 'running' || S.engine === 'cranking');
-    const fire = Math.max(8, S.rpm / 60 * 4);
+    const fire = Math.max(8, S.rpmOut / 60 * 4);
     syn.osc.frequency.setTargetAtTime(fire, now, 0.08);
     syn.osc2.frequency.setTargetAtTime(Math.max(16, fire * 2.01), now, 0.08);
     syn.osc3.frequency.setTargetAtTime(Math.max(24, fire * 3.01), now, 0.08);
     syn.lfo.frequency.setTargetAtTime(Math.max(3, fire * 0.5), now, 0.08);
-    syn.filt.frequency.setTargetAtTime(120 + S.load * 520 + S.rpm * 0.12, now, 0.1);
+    syn.filt.frequency.setTargetAtTime(120 + S.load * 520 + S.rpmOut * 0.12, now, 0.1);
     if (syn.noiseFilt) syn.noiseFilt.frequency.setTargetAtTime(170 + S.load * 380, now, 0.1);
     syn.g.gain.setTargetAtTime(on ? 0.07 + 0.10 * S.load : 0, now, 0.12);
     syn.g2.gain.setTargetAtTime(on ? 0.016 + 0.022 * S.load : 0, now, 0.12);
@@ -3066,13 +3080,16 @@ function audioEngine(dt) {
     // the rev layer fades in over it, so there is never a hard cutoff.
     const blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1);
     const lc = A.loopCache || (A.loopCache = { rate: null, loopRate: null, loopGain: null, revGain: null });
-    const rr = revRate(S.rpm);
+    const rr = revRate(S.rpmOut);
     if (lc.rate === null || Math.abs(rr - lc.rate) > 0.001) { lc.rate = rr; A.rev.src.playbackRate.setTargetAtTime(rr, now, 0.07); }
-    // Idle layer slows as the starved engine droops; normal running holds native rate 1.0.
-    const loopRate = starving ? clamp(0.42 + 0.58 * clamp(S.rpm / IDLE_RPM, 0, 1), 0.42, 1.0) : 1.0;
+    // Idle layer tracks actual idle rpm (cold fast idle + hunt) when near idle, then returns
+    // to its native rate as the rev layer takes over. Starving still droops with falling rpm.
+    const idleRate = revRate(S.rpmOut);
+    const loopRate = starving ? clamp(0.42 + 0.58 * clamp(S.rpmOut / IDLE_RPM, 0, 1), 0.42, 1.0)
+      : (idleRate * (1 - blend) + blend);
     if (lc.loopRate === null || Math.abs(loopRate - lc.loopRate) > 0.0015) {
       lc.loopRate = loopRate;
-      A.loop.src.playbackRate.setTargetAtTime(loopRate, now, starving ? 0.10 : 0.18);
+      A.loop.src.playbackRate.setTargetAtTime(loopRate, now, starving ? 0.10 : 0.16);
     }
     if (now >= (A.handoffUntil || 0)) {
       // No early gain gate: loop and rev track from the seamless crossfade anchor.
@@ -3082,8 +3099,13 @@ function audioEngine(dt) {
         const st = S.starveT || 0;
         const cough = 0.5 + 0.5 * Math.sin(st * 37.0 + Math.sin(st * 13.0) * 1.4);
         lg *= 0.36 + 0.58 * cough;
+      } else {
+        // Gentle gain flutter matching the idle hunt, only while the idle layer is dominant.
+        const flut = 1 + 0.030 * idleRoughSignal(S.time) * clamp(1 - blend, 0, 1);
+        lg *= flut; rg *= flut;
       }
-      if (lc.loopGain === null || Math.abs(lg - lc.loopGain) > (starving ? 0.014 : 0.0008)) { lc.loopGain = lg; A.loop.g.gain.setTargetAtTime(lg, now, starving ? 0.025 : 0.30); }
+      const gainTau = starving ? 0.025 : (blend < 0.05 ? 0.12 : 0.30);
+      if (lc.loopGain === null || Math.abs(lg - lc.loopGain) > (starving ? 0.014 : 0.0008)) { lc.loopGain = lg; A.loop.g.gain.setTargetAtTime(lg, now, gainTau); }
       if (lc.revGain === null || Math.abs(rg - lc.revGain) > 0.0008) { lc.revGain = rg; A.rev.g.gain.setTargetAtTime(rg, now, 0.30); }
     }
   }
@@ -3242,7 +3264,7 @@ function audioFx(now, dt) {
   const on = S.sound && !S.paused;
   const runningNow = S.engine === 'running' || S.engine === 'cranking';
   // turbo spool whistle
-  fxTarget('turboF', fx.turboOsc.frequency, 360 + S.boost * 520 + S.rpm * 0.16, now, 0.12, 0.4);
+  fxTarget('turboF', fx.turboOsc.frequency, 360 + S.boost * 520 + S.rpmOut * 0.16, now, 0.12, 0.4);
   fxTarget('turboG', fx.turboG.gain, on && runningNow ? clamp(S.boost / 1.9, 0, 1) * 0.022 + 0.002 : 0, now, 0.15, 0.00015);
   // dynamic brake grid whine
   const dbOn = S.db && runningNow && Math.abs(S.v) > 0.6;
@@ -3339,18 +3361,40 @@ function socFromOcv(v) {
 }
 const BAT_CRANK_DRAIN = 0.30;      // %/s warm healthy SD40 cranking
 const BAT_CHARGE_MAX_RATE = 0.50; // %/s at full charge drive (hard rev)
-// Quick, continuous run-up from cranking speed to governor target (with a small diesel flare).
+const FUEL_IGNITE_PRESS = 300;     // rail-pressure units (~3.0 bar) needed before fuel can ignite
+// Cold fast idle: a cold-soaked engine idles up to +200 rpm until oil/coolant reach ~36 C,
+// then settles back to the 450 rpm warm idle. Ambient warmth also reduces the offset.
+const COLD_FAST_IDLE = 200;
+function coldIdleFactor() {
+  const oilChill = clamp((36.0 - S.oilTemp) / 36.0, 0, 1);
+  const coolChill = clamp((36.0 - S.coolant) / 36.0, 0, 1);
+  return ambientSeverity() * clamp(oilChill * 0.65 + coolChill * 0.35, 0, 1);
+}
+function idleTargetRpm() { return IDLE_RPM + COLD_FAST_IDLE * coldIdleFactor(); }
+function startFlareShape(age) {
+  if (age < 0) return 0;
+  const rise = SAMPLE.flareRise || 0.55, hold = SAMPLE.flareHold || 0.3, decay = SAMPLE.flareDecay || 0.9;
+  if (age < rise) { const u = age / rise; return u * u * (3 - 2 * u); }
+  const post = age - rise - hold;
+  if (post <= 0) return 1;
+  return Math.exp(-post / decay);
+}
+function startFlareOffset(age) {
+  if (age < 0) return 0;
+  return Math.max(0, (SAMPLE.flarePeak || 800) - idleTargetRpm()) * startFlareShape(age);
+}
+// Subtle diesel idle hunt: incommensurate low-frequency waves, max about 13 rpm warm.
+function idleRoughSignal(t) {
+  return 0.33 * Math.sin(t * 0.71 + 0.4) + 0.27 * Math.sin(t * 1.39 + 2.1) + 0.18 * Math.sin(t * 2.33 + 4.2)
+       + 0.12 * Math.sin(t * 3.77 + 1.3) + 0.10 * Math.sin(t * 6.91 + 5.0);
+}
+function idleRoughOffset(t) {
+  return 13.0 * (1 + 0.18 * coldIdleFactor()) * idleRoughSignal(t);
+}
 function governorRpmStep(dt, target) {
-  if (S.rpmRampT > 0) {
-    const elapsed = 0.85 - S.rpmRampT;
-    S.rpmRampT = Math.max(0, S.rpmRampT - dt);
-    const flare = target <= IDLE_RPM + 1 ? 42 * Math.exp(-elapsed / 0.18) : 0;
-    const tgt = target + flare;
-    S.rpm += (tgt - S.rpm) * (1 - Math.exp(-dt / 0.14));
-    if (S.rpm > tgt + 35) S.rpm += (tgt - S.rpm) * Math.min(1, dt * 5);
-    return;
-  }
-  S.rpm += (target - S.rpm) * (1 - Math.exp(-dt / 0.62));
+  const fast = S.spoolRampT > 0;
+  if (fast) S.spoolRampT = Math.max(0, S.spoolRampT - dt);
+  S.rpm += (target - S.rpm) * (1 - Math.exp(-dt / (fast ? 0.18 : 0.62)));
   if (S.rpm > target + 45) S.rpm += (target - S.rpm) * Math.min(1, dt * 4); // snappy governor pull-back
 }
 function deriveBatState(running) {
@@ -3414,12 +3458,12 @@ function step(dt) {
       S.engine = 'stopping'; S.crankT = 0; flash('Cab power off');
     } else if (S.brownout && S.batV > crankCutoffV() + 1.5) {
       // Battery recovered enough: release the brownout struggle and resume normal cranking.
-      S.brownout = false; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.rpmRampT = 0;
+      S.brownout = false; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.flareT = -1; S.spoolRampT = 0;
       S.crankRate = currentCrankRate(); S.crankTarget = currentCrankTarget(S.crankRate);
     } else if (S.brownout || S.batV <= crankCutoffV()) {
       // Low-voltage starter struggle: tiny lurch, stall, then start-stop-start chatter at 1-9 rpm.
       if (!S.brownout) {
-        S.brownout = true; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.runCutT = 0; S.rpmRampT = 0;
+        S.brownout = true; S.brownT = 0; S.crankT = 0; S.crankEff = 0; S.runCutT = 0; S.flareT = -1; S.spoolRampT = 0;
         const cutV = Math.round(crankCutoffV());
         S.batState = deriveBatState(false);
         const coldLowCap = effectiveCold() > 0.12 && S.batOcV > crankCutoffV() + 1.0;
@@ -3439,22 +3483,20 @@ function step(dt) {
       S.brownout = false; S.brownT = 0;
       S.crankT += dt;
       // Cranking progress is integrated crank-rate seconds so mechanical catch and the audio
-      // catch point stay locked together even while battery voltage is being adjusted.
-      S.crankEff = (S.crankEff || 0) + S.crankRate * dt;
+      // catch point stay locked together even while battery voltage is being adjusted. Progress
+      // is kept when Fuel Pump is switched on mid-crank: ignition needs both enough accumulated
+      // crank time and adequate rail pressure (pressure builds after the pump starts).
+      const needEff = SAMPLE.crankTime || 1.7;
+      const prevEff = S.crankEff || 0;
+      S.crankEff = prevEff + S.crankRate * dt;
       const crankOsc = Math.sin(S.crankEff * 26) * 34 + Math.sin(S.crankEff * 7.3 + 0.6) * 14;
       S.rpm = (240 + crankOsc + 22 * clamp(S.crankT / 0.8, 0, 1)) * S.crankRate;
-      if (S.crankEff >= (SAMPLE.crankTime || 1.7)) {
-        if (!S.fuelPump) {
-          // No fuel pressure: starter cycles continuously until Fuel Pump is switched on.
-          S.crankT = 0; S.crankEff = 0;
-          flash('No fuel pressure — switch on Fuel Pump');
-        } else if (!canCatchNow()) {
-          // Battery sagged too hard: starter turns too slowly to fire; keep cranking slowly.
-          S.crankT = 0; S.crankEff = 0;
-          flash('Battery sagging — starter too slow to catch');
-        } else {
+      if (S.crankEff >= needEff) {
+        const justReady = prevEff < needEff;
+        const fuelReady = S.fuelPump && S.fuelPress >= FUEL_IGNITE_PRESS;
+        if (fuelReady && canCatchNow()) {
           S.engine = 'running'; S.crankT = 0; S.crankEff = 0;
-          S.rpm = clamp(S.rpm, 150, 360); S.rpmRampT = 0.85;
+          S.rpm = clamp(S.rpm, 150, 360); S.spoolRampT = 1.0; S.flareT = S.throttle === 0 ? 0 : -1;
           S.starving = false; S.starveT = 0; S.starveRpm0 = NOTCH_RPM[Math.max(0, S.throttle)];
           S.brownout = false; S.brownT = 0;
           if (!S.engRun) {
@@ -3462,6 +3504,10 @@ function step(dt) {
             S.runCutT = 1.2;
             flash('Engine caught — Eng Run off');
           } else S.runCutT = 0;
+        } else if (justReady) {
+          // No fuel or not enough rail pressure yet: keep cranking with progress retained.
+          if (!S.fuelPump) flash('No fuel pressure — switch on Fuel Pump');
+          else if (fuelReady) flash('Battery sagging — starter too slow to catch');
         }
       }
     }
@@ -3479,7 +3525,7 @@ function step(dt) {
       } else { S.engine = 'stopping'; S.starving = false; S.starveT = 0; }
     } else if (!S.fuelPump) {
       // Fuel pressure lost with Eng Run still on: the engine starves, coughs and chokes down.
-      if (!S.starving) { S.starving = true; S.starveT = 0; S.rpmRampT = 0; S.starveRpm0 = clamp(S.rpm, IDLE_RPM, RATED_RPM); }
+      if (!S.starving) { S.starving = true; S.starveT = 0; S.flareT = -1; S.spoolRampT = 0; S.starveRpm0 = clamp(S.rpm, IDLE_RPM, RATED_RPM); }
       S.starveT += dt;
       S.runCutT = 0;
       const STARVE_DUR = 2.6;
@@ -3502,21 +3548,38 @@ function step(dt) {
   }
   if (S.engine === 'stopping') {
     S.starving = false; S.starveT = 0;
-    S.brownout = false; S.brownT = 0; S.rpmRampT = 0;
+    S.brownout = false; S.brownT = 0; S.flareT = -1; S.spoolRampT = 0;
     S.targetRpm = 0;
     S.rpm += (0 - S.rpm) * (1 - Math.exp(-dt / 0.55));
     if (S.rpm < 18) { S.rpm = 0; S.engine = 'off'; }
   } else if (S.engine === 'off') {
     S.rpm = 0; S.targetRpm = IDLE_RPM;
   }
+  if (S.flareT >= 0) {
+    S.flareT += dt;
+    const fRise = SAMPLE.flareRise || 0.55, fHold = SAMPLE.flareHold || 0.3, fDecay = SAMPLE.flareDecay || 0.9;
+    if (S.throttle > 0 || S.flareT > fRise + fHold + fDecay * 6) S.flareT = -1;
+  }
   const running = S.engine === 'running';
   S.load = running ? clamp((S.rpm - IDLE_RPM) / (RATED_RPM - IDLE_RPM), 0, 1) : (S.engine === 'cranking' ? 0 : 0);
+  // Gauge/audio rpm = governor spool + cold fast idle + startup flare + idle hunt. Load and
+  // engine power stay tied to the governor spool so fast/rough idle never fakes traction load.
+  if (running && !S.starving) {
+    let extra = COLD_FAST_IDLE * coldIdleFactor() * clamp(1 - S.throttle / 8, 0, 1);
+    if (S.throttle === 0) {
+      if (S.flareT >= 0) extra += startFlareOffset(S.flareT);
+      extra += idleRoughOffset(S.time);
+    }
+    S.rpmOut = Math.max(0, S.rpm + extra);
+  } else {
+    S.rpmOut = Math.max(0, S.rpm);
+  }
 
   // Tachometer needle: second-order spring/damper so it lags the true RPM,
   // coasts past the mark a little, and settles like a real moving-coil gauge.
   {
     const wn = 5.6, zeta = 0.56;
-    const acc = wn * wn * (S.rpm - S.needleRpm) - 2 * zeta * wn * S.needleVel;
+    const acc = wn * wn * (S.rpmOut - S.needleRpm) - 2 * zeta * wn * S.needleVel;
     S.needleVel += acc * dt;
     S.needleRpm += S.needleVel * dt;
     if (S.needleRpm < 0) { S.needleRpm = 0; if (S.needleVel < 0) S.needleVel = 0; }
@@ -3524,7 +3587,7 @@ function step(dt) {
   }
 
   // rotation for cutaway visuals (slowed to stay legible)
-  if (S.engine === 'running' || S.engine === 'cranking') S.crankDeg += (S.rpm / RATED_RPM) * 760 * (S.engine === 'cranking' ? S.crankRate : 1) * dt; // deg/s
+  if (S.engine === 'running' || S.engine === 'cranking') S.crankDeg += (S.rpmOut / RATED_RPM) * 760 * (S.engine === 'cranking' ? S.crankRate : 1) * dt; // deg/s
 
   // ---- fuel ----
   if (running) {
@@ -3568,7 +3631,7 @@ function step(dt) {
   // Oil viscosity: cold oil is thick (high pressure, and also slows cranking/oil flow),
   // hot oil is thin (lower pressure). Relief valve caps the cold reading.
   const oilVisc = clamp(1 + (70 - S.oilTemp) * 0.0045, 0.84, 1.38);
-  if (running) S.oilPress = lag(S.oilPress, Math.min(760, (170 + 430 * S.load + (S.rpm / RATED_RPM) * 60) * oilVisc), 0.35);
+  if (running) S.oilPress = lag(S.oilPress, Math.min(760, (170 + 430 * S.load + (S.rpmOut / RATED_RPM) * 60) * oilVisc), 0.35);
   else if (S.engine === 'cranking') S.oilPress = lag(S.oilPress, Math.min(300, (0.45 + 0.55 * clamp(S.rpm / RATED_RPM, 0, 1)) * 250 * oilVisc), 0.45);
   else S.oilPress = lag(S.oilPress, 0, 0.4);
   if (running) {
@@ -3692,7 +3755,7 @@ function step(dt) {
   // auxiliary / main generator electrical lags
   const vdcTarget = !S.batt ? 0 : running ? 74 : S.engine === 'cranking' ? 54 : 64;
   S.vdc += (vdcTarget - S.vdc) * (1 - Math.exp(-dt / (running ? 1.6 : 0.16)));
-  const rpmF = clamp(S.rpm / RATED_RPM, 0, 1), spdF = clamp(av / 27.8, 0, 1);
+  const rpmF = clamp(S.rpmOut / RATED_RPM, 0, 1), spdF = clamp(av / 27.8, 0, 1);
   const busTarget = (running && S.batt && S.genField) ? clamp((0.42 * rpmF + 0.58 * Math.sqrt(rpmF * spdF)) * 1200 * (S.derate ? 0.9 : 1), 0, 1200) : 0;
   S.busV += (busTarget - S.busV) * (1 - Math.exp(-dt / 0.28));
   // Fuel rail pressure: priming builds to ~3.7 bar; running regulator drops with injection
@@ -3818,15 +3881,16 @@ function setCabSwitch(name, on, silent) {
     }
   } else if (name === 'fuel') {
     S.fuelPump = on;
-    // Fuel arriving mid-crank starts a fresh ignition crank attempt: dry-cranking progress does
-    // not count, so the engine must still crank with fuel (slowed by cold oil/voltage as usual)
-    // before it can catch. The matching startup audio restarts from the starter section too.
-    if (on && S.engine === 'cranking') { S.crankT = 0; S.crankEff = 0; caughtNow = 'crank'; }
+    // Cranking progress is kept when fuel arrives mid-crank: ignition needs both enough
+    // accumulated crank time and rail pressure built after the pump starts.
+    if (on && S.engine === 'cranking') caughtNow = 'crank';
   } else if (name === 'gen') {
     S.genField = on;
   } else if (name === 'run') {
     S.engRun = on;
-    if (!on && (S.engine === 'running' || S.engine === 'cranking')) { S.engine = 'stopping'; S.runCutT = 0; }
+    // Turning Eng Run off only cuts an engine that is already running. Mid-crank it keeps
+    // cranking; if it catches with Eng Run off it still runs the brief catch grace, then cuts.
+    if (!on && S.engine === 'running') { S.engine = 'stopping'; S.runCutT = 0; }
     else if (on) S.runCutT = 0;
   }
   syncAuxUI();
@@ -3835,7 +3899,7 @@ function setCabSwitch(name, on, silent) {
     flash(name === 'batt' ? (on ? 'Battery on — cab awake' : 'Battery off — cab dead')
       : name === 'fuel' ? (caughtNow === 'crank' ? (S.brownout ? 'Fuel pump on — battery too low to crank' : 'Fuel pump on — cranking until it catches') : (on ? 'Fuel pump on — rail pressurised' : 'Fuel pump off'))
       : name === 'gen' ? (on ? 'Generator field on' : 'Generator field off — 0 kN')
-      : (on ? 'Engine run on' : 'Engine run off — shutting down'));
+      : (on ? 'Engine run on' : (S.engine === 'cranking' ? 'Engine run off — will cut after it catches' : 'Engine run off — shutting down')));
   }
   return true;
 }
@@ -3844,7 +3908,7 @@ function startEngine() {
   if (!S.batt) { flash('Cab power off — switch on Battery'); return false; }
   if (S.fuel <= 0) { flash('Out of fuel'); return false; }
   const cutV = crankCutoffV();
-  S.starving = false; S.starveT = 0; S.starveRpm0 = IDLE_RPM; S.crankEff = 0; S.rpmRampT = 0;
+  S.starving = false; S.starveT = 0; S.starveRpm0 = IDLE_RPM; S.crankEff = 0; S.flareT = -1; S.spoolRampT = 0;
   if (S.batV <= cutV || S.batOcV <= cutV) {
     // Too weak to turn properly: engage the starter and let it chatter at 1-9 rpm.
     S.engine = 'cranking'; S.crankT = 0; S.runCutT = 0; S.brownout = true; S.brownT = 0; S.rpm = 0; S.crankEff = 0;
@@ -3854,12 +3918,12 @@ function startEngine() {
     flash('Battery voltage too low (\u2264' + Math.round(cutV) + ' V) \u2014 recharge to crank');
     return true;
   }
-  S.engine = 'cranking'; S.crankT = 0; S.runCutT = 0; S.brownout = false; S.brownT = 0; S.crankEff = 0; S.rpmRampT = 0;
+  S.engine = 'cranking'; S.crankT = 0; S.runCutT = 0; S.brownout = false; S.brownT = 0; S.crankEff = 0; S.flareT = -1; S.spoolRampT = 0;
   S.crankRate = currentCrankRate();
   S.crankTarget = currentCrankTarget(S.crankRate);
   S.batState = deriveBatState(false);
-  // No fuel pressure: the starter keeps cycling over and over.
-  // Eng Run off: it catches, then the run cutoff shuts it down immediately.
+  // No fuel pressure: the starter keeps cranking until Fuel Pump builds rail pressure.
+  // Eng Run off: it catches, then the run cutoff shuts it down after the brief roar.
   flash(!S.fuelPump ? 'No fuel pressure — switch on Fuel Pump' : 'Cranking engine');
   return true;
 }
@@ -4088,7 +4152,7 @@ function resetBaseState(consist, wet, grade) {
     dbForce: 0, lastAccel: 0,
     batt: false, fuelPump: false, genField: false, engRun: false, headlight: 1,
     fuelPress: 0, vdc: 0, busV: 0, transStage: 'S-P', transDipT: 0, airDir: 0, runCutT: 0,
-    starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, rpmRampT: 0,
+    starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, flareT: -1, spoolRampT: 0, rpmOut: 0,
     batOcV: 68.0, batV: 68.0, batSoc: 100.0, batState: 'rest', crankRate: 1.0, crankTarget: SAMPLE.crankTime || 1.7
   });
   A.lastClackIdx = undefined; A.prevBrakeActual = 0; A.prevBrakeCmd = 0; A.hissEnv = 0;
@@ -4616,7 +4680,7 @@ function updateTrainFeel() {
   if (REDUCED) { if (layout) rig.setAttribute('transform', layout); else rig.removeAttribute('transform'); return; }
   const av = Math.abs(S.v), running = S.engine === 'running';
   const slipping = S.slipT > 0 && running && S.reverser !== 0 && S.throttle > 0;
-  const vib = (running ? 0.22 * (S.rpm / RATED_RPM) : 0) + 0.4 * Math.min(1, av / 30);
+  const vib = (running ? 0.22 * (S.rpmOut / RATED_RPM) : 0) + 0.4 * Math.min(1, av / 30);
   const slipJit = slipping ? 1.3 : 0;
   const t = S.time;
   const dx = (Math.sin(t * 61.3) * 0.5 + Math.sin(t * 97.1) * 0.3) * (vib + slipJit * 0.8);
@@ -5053,7 +5117,7 @@ function render(dt) {
   }
 
   // ---------------- instrument cluster ----------------
-  const rpmShown = Math.round(S.rpm);
+  const rpmShown = Math.round(S.rpmOut);
   // needle value from the spring/damper, plus a whisper of engine vibration
   const rpmJitter = (!REDUCED && running) ? (Math.sin(S.time * 53.1) * 1.7 + Math.sin(S.time * 91.7 + 1.3) * 0.9) * (0.45 + 0.55 * S.load) : 0;
   const needleVal = S.needleRpm + rpmJitter;
@@ -5200,11 +5264,12 @@ function render(dt) {
     if (ui.tempOut.className !== tCls) ui.tempOut.className = tCls;
   }
 
-  // engine button
+  // engine button: Start engine -> gold Cranking while the starter turns -> red Stop engine
   const btn = ui.btnEngine;
-  const isOn = running || S.engine === 'cranking';
-  btn.classList.toggle('running', isOn);
-  ui.btnEngineLabel.textContent = isOn ? 'Stop engine' : 'Start engine';
+  const cranking = S.engine === 'cranking';
+  btn.classList.toggle('running', running);
+  btn.classList.toggle('cranking', cranking);
+  ui.btnEngineLabel.textContent = cranking ? 'Cranking' : running ? 'Stop engine' : 'Start engine';
 
   // engine order plate
   let stateName = 'Engine stopped', stateDesc = 'Cold and dark. Start engine to crank the 7FDL-8.', stateCls = '';
@@ -5221,7 +5286,7 @@ function render(dt) {
       stateCls = 'bad';
     } else {
       stateName = 'Cranking';
-      stateDesc = !S.fuelPump ? 'No fuel pressure — starter cycling. Switch on Fuel Pump.'
+      stateDesc = !S.fuelPump ? 'No fuel pressure — starter keeps cranking. Switch on Fuel Pump.'
         : !canCatchNow() ? 'Battery sagging — starter turning too slowly to catch.'
         : !S.engRun ? 'Cranking with Eng Run off — it will cut on catch.' : 'Starter turning the 7FDL-8. Oil pressure building.';
       stateCls = 'running';
@@ -5240,9 +5305,9 @@ function render(dt) {
         stateName = braking ? 'Braking' : 'Coasting';
         stateDesc = braking
           ? (S.indBrakeActual > 0.25 && S.brakeActual <= 0.25 ? 'Independent brake applied on the locomotive.' : 'Train brake applied. Brake pipe ' + Math.round(S.brakePipe) + ' psi.')
-          : 'Idle at 450 rpm. Drag and grade are slowing the train.';
+          : 'Idle at ' + Math.round(idleTargetRpm()) + ' rpm. Drag and grade are slowing the train.';
         stateCls = 'running';
-      } else { stateName = 'Idle'; stateDesc = '7FDL-8 idling at 450 rpm. Notch up or press CRUISE.'; stateCls = ''; }
+      } else { stateName = 'Idle'; stateDesc = '7FDL-8 idling at ' + Math.round(idleTargetRpm()) + ' rpm. Notch up or press CRUISE.'; stateCls = ''; }
     } else if (S.throttle === 8) { stateName = 'Full power'; stateDesc = 'Notch 8: ' + (S.mu ? '4,500 hp at 1050 rpm, 496 kN max' : '2,250 hp at 1050 rpm, 248 kN max') + ' starting effort.'; stateCls = 'good'; }
     else { stateName = 'Notch ' + S.throttle; stateDesc = 'Governor at ' + NOTCH_RPM[S.throttle] + ' rpm, ' + Math.round(S.load * 100) + '% rated load.'; stateCls = 'running'; }
   }
