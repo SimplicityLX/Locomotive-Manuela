@@ -2,6 +2,12 @@
 
 All notable changes to Locomotive-Manuela are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-23
+
+### Fixed
+- **Fresh-load free-run NaN crash when opening the throttle**: the initial state object `S` was missing the new per-unit derate fields (`tempDerate`, `tempLatch`, `egtDerate`, `pFactor`, `notchMul`) that had been added to `makeUnitState()` and `resetBaseState()`. On a fresh page load in Free run (without a reset or scenario start), `tempDerate` was `undefined`, so the first step with throttle above idle computed `pFactor = NaN`, which propagated into engine HP, power, tractive effort and train speed (NaN wheel transforms, frozen/broken simulation). Added all five fields to the initial state and verified the real UI flow from a cold page load: breakers on, Start engine, slide throttle to Notch 8 — finite power/speed, zero console errors.
+- **1.1.2 hotfix release**: v1.1.1 is superseded by v1.1.2; the v1.1.2 Release ships the fixed raw `index.html` asset.
+
 ## [1.1.1] - 2026-12-23
 
 ### Added
@@ -65,6 +71,7 @@ All notable changes to Locomotive-Manuela are documented here. The format is bas
 - Fuel starvation choke-down, live fuel-rail pressure, responsive 1440×900 / 800×900 layout, text auto-fit, seamless embedded engine audio handoff, effects mixer, horn/bell and fallback synth.
 - Round 3 P0/P1 audit fixes: Blueprint `.bp-box` wireframes, sleeper scroll direction, brake balance/adhesion, reservoir-capped release, thermal latch, keymap/briefing keyboard handling, contrast/readability and HUD overlap fixes.
 
+[1.1.2]: https://github.com/SimplicityLX/Locomotive-Manuela/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/SimplicityLX/Locomotive-Manuela/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/SimplicityLX/Locomotive-Manuela/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/SimplicityLX/Locomotive-Manuela/releases/tag/v1.0.0

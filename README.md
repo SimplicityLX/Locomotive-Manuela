@@ -8,7 +8,7 @@ A single-file browser control-room simulator of Indonesia's **CC 206 (GE CM20EMP
 
 Open [`index.html`](index.html) in a browser — no build step, no server, no dependencies, no network requests. Everything (artwork, physics, gauges, engine audio) lives in that one HTML file.
 
-**Current release:** [Release 1.1.1](https://github.com/SimplicityLX/Locomotive-Manuela/releases/tag/v1.1.1) · [Changelog](CHANGELOG.md)
+**Current release:** [Release 1.1.2](https://github.com/SimplicityLX/Locomotive-Manuela/releases/tag/v1.1.2) · [Changelog](CHANGELOG.md)
 
 ## About the locomotive
 

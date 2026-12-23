@@ -1,6 +1,6 @@
 CC 206 ENGINE CONTROL ROOM - SPECIAL ENGINE BEHAVIORS (HANDOFF NOTES)
 =====================================================================
-Last updated: 2026-12-23 (release 1.1.1)
+Last updated: 2026-12-23 (release 1.1.2 hotfix)
 Scope: engine / starting / idle / audio / battery / fuel / temperature behavior, the 2x MU
        dual-unit architecture, and the 1.1.1 gameplay/UI layer (dynamic temperature derate, hidden
        Notch 9 Overspeed, scenario Autopilot + persistent total, 10-lamp annunciator strip,
@@ -22,15 +22,24 @@ SOURCE OF TRUTH
   - Keep 1440x900 exact fit and clean 800x900; only expose debug hook with ?debug=1.
   - DO NOT rewrite the HTML wholesale; use exact str.replace with count assertions (base64 lines are huge).
 
-DOCS / RELEASE STATE (1.1.1)
+DOCS / RELEASE STATE (1.1.2 hotfix)
+  - 1.1.2 hotfix: initial S (fresh page load, before any resetSim/startScenario) was missing the
+    new derate fields tempDerate/tempLatch/egtDerate/pFactor/notchMul added to makeUnitState and
+    resetBaseState. Fresh free-run startup left tempDerate undefined -> pFactor became NaN on
+    the first step with throttle > 0 -> engHP/powerKW/teDemand/v NaN (wheel transform errors,
+    dead simulation). Fixed by adding those five fields to initial S. Verified via real UI on a
+    fresh load: Batt/Fuel/Gen/Run -> Start engine -> drag #throttle -> finite state, no errors.
+    Lesson: whenever adding per-unit fields, add them to all three: makeUnitState, initial S,
+    resetBaseState (see trap 12/22).
   - README.md and CHANGELOG.md updated to 1.1.1 in this release: current cab setup, cranking
     rule (progress kept; ignition needs crankEff + rail pressure >= 300), smooth dynamic derate,
     Notch 9, Autopilot, MU independent units/cutaway/blueprint/audio, lamp strip, reverser UI.
   - The stale 1.1.0 notes claiming a "fresh crank attempt" when Fuel Pump is switched on
     mid-crank are wrong for current code: see section 5 (progress is kept).
-  - Release packaging: v1.1.1 attaches the raw single-file index.html directly as the GitHub
-    Release asset / featured download. Do NOT upload source.zip. GitHub auto source archives
-    remain but are not featured. v1.1.0 tag/release stays at commit ff3ca8a (untouched).
+  - Release packaging: v1.1.2 (and v1.1.1) attaches the raw single-file index.html directly as
+    the GitHub Release asset / featured download. Do NOT upload source.zip. GitHub auto source
+    archives remain but are not featured. v1.1.0 stays at ff3ca8a; v1.1.1 tag/release stays at
+    c87c2d1 (superseded broken fresh-load build); v1.1.2 is the current fixed release.
   - Release 1.1.1 includes the 2x MU work committed after 1.1.0 (1982824, fd623c8) plus the
     1.1.1 gameplay/UI changes.
 
@@ -1084,6 +1093,11 @@ QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
     accumulates and survives reload, failure => 0, manual completion => autoResult null,
     disengage before stop => 0. Check controls disabled list != battery/breaker/engine/auto.
     Scenario 5 waits until both engines+gen field are on (holds brake 100, notch 0, sand on).
+  - 1.1.2 fresh-load regression: load the page WITHOUT calling setMode/resetSim/startScenario,
+    click #sw-batt/#sw-fuel/#sw-gen/#sw-run, click #btn-engine, wait for running, drag
+    #throttle-quad to 8. Expect finite S.v/S.rpm/S.engHP/S.pFactor, pFactor 1, tempDerate 0,
+    notchMul 1, zero console/page errors (no rotate(NaN) SVG errors). This exact path failed in
+    1.1.1 because initial S lacked tempDerate and pFactor became NaN.
   - 1.1.1 layout/static: 1440x900 document scroll exactly 1440x900, only one file:// request,
     ?debug=1 hook defined / without debug undefined; lamp scrollWidth == clientWidth; 800x900
     scrollWidth 800, #route-strip top >= load pill bottom + 6, score panel top-right. Release:

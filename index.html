@@ -2110,7 +2110,7 @@ const S = {
   paused: false, sound: true,
   view: 'cutaway',
   mode: 'free', tod: 'day', weather: 'clear', ambientC: 20.0, audioProfile: MIX.sample === 'cummins' ? 'cummins' : 'sd40',
-  reservoir: 100, brakeFade: 0, thermal: 0, derate: false, dbForce: 0, lastAccel: 0, gradeNow: 0,
+  reservoir: 100, brakeFade: 0, thermal: 0, derate: false, tempDerate: 0, tempLatch: false, egtDerate: false, pFactor: 1, notchMul: 1, dbForce: 0, lastAccel: 0, gradeNow: 0,
   batt: false, fuelPump: false, genField: false, engRun: false, headlight: 1,
   fuelPress: 0, vdc: 0, busV: 0, transStage: 'S-P', transDipT: 0, brakeHeat: 0,
   dbT: 0, airDir: 0, runCutT: 0, starving: false, starveT: 0, starveRpm0: IDLE_RPM, brownout: false, brownT: 0, crankEff: 0, flareT: -1, spoolRampT: 0, rpmOut: 0,
