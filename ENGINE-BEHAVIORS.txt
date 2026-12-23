@@ -1,0 +1,612 @@
+CC 206 ENGINE CONTROL ROOM - SPECIAL ENGINE BEHAVIORS (HANDOFF NOTES)
+=====================================================================
+Last updated: 2026-12-23
+Scope: engine / starting / idle / audio / battery / fuel / temperature behavior only.
+       Brakes, traction, scenarios, layout and art are out of scope for this file.
+
+SOURCE OF TRUTH
+  C:\Users\user\Documents\Diesel Locomotive\loco-sim\cc206-control-room.html
+  - Single self-contained HTML file. No build step, no server, no external requests.
+  - Artwork (SVG), physics, gauges and both engine audio samples are embedded in the file.
+  - Repo copy: SimplicityLX/Locomotive-Manuela, branch main, file index.html (byte-identical).
+  - Two embedded base64 audio scripts must stay right before the main <script>:
+      #engine-sample          SD40 primary    507,408 base64 chars
+        SHA-256 base64: bc05f548fb12413f37cee0ee86082127882b7c6b57caf535a84c49df52cb8d7f
+        Ogg: 380,554 bytes, SHA-256 54c418857efa3f9f6b899276052a74e000e870b361bd602ee61460f762d60a66
+      #engine-sample-cummins  Cummins (old)  236,836 base64 chars
+        SHA-256 base64: e2a8ff961a3a13a4d6637bc6622458802f4c206f400f77fc574ed107bb796197
+  - localStorage keys: cc206.best.v1 (scores), cc206.audio.v1 (mixer + selected profile MIX.sample).
+  - Keep 1440x900 exact fit and clean 800x900; only expose debug hook with ?debug=1.
+  - DO NOT rewrite the HTML wholesale; use exact str.replace with count assertions (base64 lines are huge).
+
+DOCS DRIFT NOTE (as of this file)
+  - README.md and CHANGELOG.md (1.1.0) still describe the OLD mid-crank rule ("Fuel Pump on
+    mid-crank starts a fresh crank attempt; dry progress does not count") and the old tiny
+    +42 rpm flare. The current code is described below. Update docs when asked.
+  - v1.1.0 tag/release currently points to commit ff3ca8a; engine changes in this file landed in
+    commit 292fa91 on main (then this handoff file). Check git log before assuming.
+
+QUICK CONSTANTS
+  IDLE_RPM = 450, RATED_RPM = 1050, RATED_HP = 2250, RATED_KW = 1680
+  NOTCH_RPM = [450, 520, 600, 690, 780, 870, 940, 1000, 1050]  (index = throttle 0..8)
+  TE_START = 248000 N, LOCO_MASS = 90000 kg, TRACTION_EFF = 0.85
+  BAT_CRANK_DRAIN = 0.30 %/s, BAT_CHARGE_MAX_RATE = 0.50 %/s
+  FUEL_IGNITE_PRESS = 300  (raw rail-pressure units; UI divides by 100 => 3.0 bar)
+  COLD_FAST_IDLE = 200 rpm
+  Fixed simulation step: 1/120 s. Paused skips stepping only; render still runs.
+
+DEBUG HOOK (?debug=1 only)
+  window.__cc206 = { S, A, MIX, SAMPLE, AUDIO_PROFILES, step, render, setMode, startScenario,
+    beginRun, resetSim, setMu, applyMix, startEngine, setCabSwitch, syncAuxUI, hornStart,
+    hornStop, playClunk, initSynth, setNotch, setReverser, brakePipeTarget, limitInfo, gradeAt,
+    routeObjs, SCENARIOS, CONSISTS, SCN_TIPS, nudgeBattery, rechargeBattery, crankCutoffV,
+    canCatchNow, setAudioProfile }
+  Not exported: idleTargetRpm, coldIdleFactor, effectiveCold, startFlareShape, idleRoughSignal.
+  Use S.rpmOut, S.rpm, S.flareT, S.spoolRampT, S.oilTemp, S.coolant, S.ambientC and step().
+  Deterministic tests: S.paused = true; g.resetSim(); set state on S; call g.step(1/120) in
+  loops; call g.render(0) to update DOM. RAF does not step while paused.
+  There is no checked-in test suite; previous sessions used temporary browser wrappers
+  (_t.html + _tests.js) and deleted them afterward. Do not leave _t*.html / _tests.js behind.
+
+=====================================================================
+1. ENGINE STATE MACHINE
+=====================================================================
+State field S.engine: 'off' | 'cranking' | 'running' | 'stopping'
+
+  off -> cranking: startEngine() (or clicking #btn-engine) when batt on and fuel > 0 and
+                   engine is off/stopping. startEngine returns false if running/cranking.
+  cranking -> running: catch condition met (see section 5).
+  cranking -> stopping: Battery breaker turned off (cab dead) or stopEngine()/button/E-stop.
+  running -> stopping: Batt off, Eng Run off, Fuel Pump off (via starvation), fuel = 0,
+                       stopEngine()/button, E-stop.
+  stopping -> off: rpm decays toward 0 with tau 0.55 s; becomes off below 18 rpm.
+  off: S.rpm = 0, S.targetRpm = 450.
+
+Action rules:
+  - startEngine():
+      * blocked when engine running/cranking, batt off, or fuel <= 0 (toasts).
+      * resets starving/starveT/crankEff, flareT = -1, spoolRampT = 0, runCutT = 0, brownout.
+      * if batV <= crankCutoffV() OR batOcV <= crankCutoffV(): enters 'cranking' with
+        brownout = true, rpm = 0, crankRate = 0.45, dead click, toast "Battery voltage too low
+        (<=X V) - recharge to crank". Starter only chatters (section 6).
+      * else normal cranking: rpm jump controlled by step, crankRate = currentCrankRate().
+      * Starting with Fuel Pump OFF is allowed: cranks dry indefinitely (section 5).
+      * Starting with Eng Run OFF is allowed: it catches, roars for runCutT = 1.2 s, then cuts.
+  - stopEngine(): sets 'stopping', runCutT = 0, toast "Engine stopping" (works from cranking too).
+  - E-stop: notch 0, brakes applied, DB off, engine stopping from running/cranking.
+  - #btn-engine click: audioInit(); if engine running OR cranking -> stopEngine(); else startEngine().
+  - Battery breaker OFF (setCabSwitch('batt', false)): forces fuelPump = genField = engRun = false,
+    DB off, engine -> 'stopping' immediately even from cranking, runCutT = 0, horn stop, cab dead.
+
+Cab switch rules (setCabSwitch(name, on, silent)):
+  'batt'  : as above; turning on calls audioInit().
+  'fuel'  : only sets S.fuelPump (plus toast). DOES NOT reset cranking progress. Turning on mid-crank
+            sets toast text only. Pressure builds separately (section 5).
+  'gen'   : sets S.genField (traction needs it; engine idle runs either way).
+  'run'   : sets S.engRun.
+            - OFF while running: immediately S.engine = 'stopping', runCutT = 0.
+            - OFF while cranking: DOES NOT abort cranking. Keeps cranking.
+            - ON while in catch grace: runCutT = 0 (cancels the delayed cut, engine keeps running).
+  Mid-crank Eng Run OFF -> catches with runCutT = 1.2 -> runs ~1.2 s -> stopping.
+  If Fuel Pump is off during that cranking it just keeps cranking (progress retained) until fuel
+  arrives (or battery dies); if Fuel Pump is switched on it catches once crank time + pressure are met,
+  then does the 1.2 s catch grace and cuts.
+
+Engine button UI (#btn-engine / #btn-engine-label, render()):
+  off / stopping: label "Start engine", no state class, cream button.
+  cranking      : label "Cranking", class "cranking", yellow-gold (#d4ad3f / rgb(212,173,63)),
+                  dark text. Includes brownout cranking; state card shows Starter stalled.
+  running       : label "Stop engine", class "running", red (#7f352b / rgb(127,53,43)).
+  CSS has .act-start.cranking and .act-start.running rules; .act transition is .12 s.
+
+=====================================================================
+2. RPM ARCHITECTURE - S.rpm VS S.rpmOut (CRITICAL)
+=====================================================================
+There are two RPM values. Keep them separate.
+
+  S.rpm = governor spool RPM (mechanical/governor base).
+      - Driven by governorRpmStep(dt, target) with tau 0.62 s (or 0.18 s while spoolRampT > 0),
+        plus fast pull-back when S.rpm > target + 45.
+      - target = S.db ? IDLE_RPM : NOTCH_RPM[S.throttle] while running normally.
+      - S.load = running ? clamp((S.rpm - 450) / 600, 0, 1) : 0.
+      - S.load drives engine power/engHP, fuel burn, boost, thermal, EGT, audio rev-layer blend.
+      - Charging revF uses S.rpm (spool), so cold fast idle does not speed charging.
+      - During stopping, S.rpm decays to 0 (tau 0.55). During cranking, S.rpm is the starter rpm.
+      - While hung on starter brownout, S.rpm is a 0..9 rpm pulse.
+
+  S.rpmOut = displayed / audible actual RPM (gauge, needle, audio pitch, visuals).
+      - If running and NOT starving:
+          extra = COLD_FAST_IDLE * coldIdleFactor() * clamp(1 - S.throttle / 8, 0, 1)
+          if (S.throttle === 0):
+              if (S.flareT >= 0) extra += startFlareOffset(S.flareT)
+              extra += idleRoughOffset(S.time)
+          S.rpmOut = max(0, S.rpm + extra)
+        else (cranking / starving / stopping / off):
+          S.rpmOut = max(0, S.rpm)
+      - Cold fast idle therefore tapers to 0 by notch 8; roughness and startup flare ONLY apply at
+        throttle 0 (notch 0 / DB idle); starving excludes all extras.
+      - User-visible tach #tach-rpm = Math.round(S.rpmOut).
+      - Needle physics: spring/damper wn 5.6, zeta 0.56, follows S.rpmOut, plus small cosmetic
+        high-frequency jitter in render (sin(t*53.1)*1.7 + sin(t*91.7+1.3)*0.9, scaled by load;
+        suppressed with prefers-reduced-motion). Needle clamps 0..1500.
+      - Also uses S.rpmOut: audio revRate / idle loop pitch / synth, fx turbo pitch, cutaway
+        crankDeg, oil pressure rpm term, bus rpmF, vibration.
+      - DO NOT compute S.load or fuel/power from S.rpmOut. That was deliberately separated so a
+        650 rpm cold fast idle still shows 0% load / 0 hp / base idle fuel (~32.7 L/h at 20 C).
+      - S.targetRpm is only for status/debug; not interpolated directly except via governor calls.
+
+NOTCH TARGETS (spool steady-state, regardless of fast idle / roughness / flare):
+  throttle 0..8 => 450, 520, 600, 690, 780, 870, 940, 1000, 1050 rpm
+  Dynamic brake while running targets IDLE_RPM (450 spool) - fast idle/roughness extras still show
+  in S.rpmOut at throttle 0.
+
+=====================================================================
+3. STARTUP FLARE
+=====================================================================
+When catch succeeds:
+  S.rpm = clamp(cranking rpm, 150, 360)
+  S.spoolRampT = 1.0     (governor spool uses fast tau 0.18 s while > 0)
+  S.flareT = (S.throttle === 0) ? 0 : -1   (flare only when catching at idle / DB idle)
+  If S.throttle > 0: no flare timer, spool goes straight to notch target.
+
+Flare shape (startFlareShape(age)):
+  smoothstep rise over SAMPLE.flareRise
+  hold for SAMPLE.flareHold
+  exponential decay exp(-(age - rise - hold) / SAMPLE.flareDecay)
+  flareT increments by dt; deactivates when throttle > 0 or age > rise + hold + decay*6.
+  startFlareOffset(age) = max(0, SAMPLE.flarePeak - idleTargetRpm()) * shape(age)
+  => absolute peak approaches SAMPLE.flarePeak regardless of cold fast idle; cold idle offset is
+     included via idleTargetRpm() in the subtraction.
+  Gauge/audio uses S.rpmOut = spool + fastIdleExtra + flareOffset (+ roughness at throttle 0).
+
+Profile flare parameters (timed to each recording's catch/roar section):
+  SD40    : flarePeak 840, flareRise 0.60, flareHold 0.35, flareDecay 1.00
+            (clip: catch 25.55 s, loud trim done ~27.20 s, loop handoff 31.95 s)
+  Cummins : flarePeak 635, flareRise 0.28, flareHold 0.12, flareDecay 0.45
+            (clip: catch 6.05 s, trim begins 7.05 s, loop handoff 8.55 s)
+
+Measured behavior (deterministic 1/120 s tests):
+  SD40 warm  : peak ~836 rpm @ ~0.94 s after catch, settles to ~450 (roughness +/-13).
+  SD40 cold  : peak ~840 rpm @ ~0.94 s; idle target after catch ~616-650 depending on warming
+               during crank (engine warms while cranking - see section 8).
+  Cummins    : peak ~620 rpm @ ~0.39 s; settled by ~3 s.
+  Live UI test: SD40 peaked 834.8 rpm @ 0.78 s real-time; button went Cranking (gold) -> Stop engine.
+
+=====================================================================
+4. COLD FAST IDLE + ROUGH IDLE
+=====================================================================
+Cold fast idle:
+  coldIdleFactor() = ambientSeverity() * clamp(0.65*oilChill + 0.35*coolChill, 0, 1)
+    oilChill  = clamp((36 - S.oilTemp) / 36, 0, 1)
+    coolChill = clamp((36 - S.coolant) / 36, 0, 1)
+    ambientSeverity() = clamp((20 - S.ambientC) / 60, 0, 1)
+  idleTargetRpm() = 450 + 200 * coldIdleFactor()
+  S.rpmOut extra = 200 * coldIdleFactor() * clamp(1 - S.throttle/8, 0, 1)
+  Notes:
+  - Uses a 36 C reference, NOT the 40 C used by engineChill()/effectiveCold(). Reason: at -40 C
+    ambient, an idling engine's coolant/oil asymptote around 38/37 C; the 36 C threshold lets fast
+    idle actually settle to 450 without waiting forever. If thermo targets change, re-check this.
+  - Warm block restarted in -40 C ambient: oil/coolant >= 36 => coldIdleFactor = 0 => 450 idle.
+  - Cold-soaked targets (direct idle test, average): -40 C ~650, -20 C ~583, 0 C ~502, 20 C 450.
+    Exact means measured over 3 s: 652.6 / 585.8 / 496.4 / 452.2 (roughness phase adds a few rpm).
+  - Settling: direct idle at -40 C after 180 s -> ~447-450 average (oil ~36.6, coolant ~37.9).
+  - When cranking, the engine is NOT "cooling" in the thermo code; it warms toward running
+    targets during the crank. A 22 s SD40 cold crank at -40 C warms oil/coolant enough that the
+    fast-idle tail after catch is ~616 rather than 650 at 6 s. That is expected, not a bug.
+
+Rough idle:
+  idleRoughSignal(t) = 0.33*sin(0.71t+0.4) + 0.27*sin(1.39t+2.1) + 0.18*sin(2.33t+4.2)
+                     + 0.12*sin(3.77t+1.3) + 0.10*sin(6.91t+5.0)     (t = S.time, sum of |weights| = 1)
+  idleRoughOffset(t) = 13.0 * (1 + 0.18 * coldIdleFactor()) * idleRoughSignal(t)
+  => max ~13 rpm warm, ~15.3 rpm cold; zero-mean over time. Applied only at throttle 0 when
+     running and not starving. Does not affect S.load / HP / fuel.
+  Measured 10 s windows: warm min 440.3 / max 457.4 / range 17.2 / mean 450.3 / 18 distinct values;
+  cold min 638.5 / max 658.8 / range 20.2 / mean 650.4.
+  Audio follows it: idle loop playbackRate and gain flutter use S.rpmOut / idleRoughSignal
+  (section 7). "Subtle 10-15 rpm" was the user's chosen strength; don't make it wild.
+
+=====================================================================
+5. FUEL PUMP, RAIL PRESSURE, CRANKING PROGRESS + IGNITION
+=====================================================================
+Rail pressure (S.fuelPress, raw units; UI shows (fuelPress+ripple)/100 bar):
+  fpOn = S.batt && S.fuelPump
+  fpTemp = (S.ambientC - 20) * (running ? 0.12 : 0.08)
+  fpTarget = !fpOn ? 0 : (running ? 350 - 32*S.load + fpTemp : 372 + fpTemp)
+  S.fuelPress += (fpTarget - S.fuelPress) * (1 - exp(-dt / (running ? 0.22 : 0.40)))
+  - From zero, priming fuel pump reaches 300 units (~3.0 bar) in ~0.58 s warm, ~0.68 s at -40 C.
+  - Fuel pressure update happens AFTER the engine state-machine block in step(); catch checks
+    therefore see last frame's pressure (1/120 s lag, harmless).
+  - primeRow UI lights when batt && fuelPump && fuelPress > 150.
+  - FUEL_IGNITE_PRESS = 300. This is the ignition pressure threshold.
+
+Cranking progress (S.crankEff):
+  - In normal cranking branch: S.crankT += dt; S.crankEff += S.crankRate * dt.
+  - Starter rpm: S.rpm = (240 + sin(crankEff*26)*34 + sin(crankEff*7.3+0.6)*14
+                      + 22*clamp(crankT/0.8,0,1)) * S.crankRate
+  - Progress is NOT reset when Fuel Pump is off, NOT reset at threshold, NOT reset when fuel is
+    switched on mid-crank. It grows continuously while cranking dry (crankOsc uses crankEff, so
+    do not cap crankEff without changing crankOsc).
+  - Progress IS reset by: startEngine(), catch, entering/leaving brownout, profile switch while
+    cranking (setAudioProfile resets crankT/crankEff/brownout), resetBaseState/resetSim.
+  - Required effective crank time: needEff = SAMPLE.crankTime (SD40 12.90, Cummins 1.70).
+    S.crankTarget is set via currentCrankTarget but is NOT used by the catch test; effective time
+    is needEff / average rate because rate integrates into crankEff. (Trap for future edits.)
+  - crankRate while cranking = clamp(crankRateFromV(S.batV) * coldCrankFactor(), 0.45, 1.0)
+    (section 6). Update happens in the battery block before the engine block each step.
+  - S.crankRate < 0.50 can never satisfy canCatchNow() even if crankEff >= needEff.
+
+Catch test (every normal cranking frame once S.crankEff >= needEff):
+  fuelReady = S.fuelPump && S.fuelPress >= FUEL_IGNITE_PRESS
+  canCatchNow() = S.crankRate >= 0.50 && S.rpm >= 110 && S.batV > crankCutoffV()
+  if (fuelReady && canCatchNow()) -> CATCH:
+      S.engine = 'running'
+      S.crankT = 0; S.crankEff = 0
+      S.rpm = clamp(S.rpm, 150, 360)
+      S.spoolRampT = 1.0
+      S.flareT = (S.throttle === 0) ? 0 : -1
+      S.starving = false; S.starveT = 0; S.starveRpm0 = NOTCH_RPM[throttle]
+      S.brownout = false; S.brownT = 0
+      if (!S.engRun) { S.runCutT = 1.2; flash("Engine caught - Eng Run off"); }
+      else S.runCutT = 0;
+  On the first frame crossing needEff (justReady):
+      if no fuelPump: flash "No fuel pressure - switch on Fuel Pump" (once per start)
+      else if fuelReady but canCatchNow false: flash "Battery sagging - starter too slow to catch"
+      else (fuelPump on, pressure still building): no special toast, keeps cranking.
+  If crankEff >= needEff but fuel not ready or can't catch, CRANKING CONTINUES with progress kept.
+  If battery voltage drops below cutoff, brownout branch takes over (section 6) and resets progress.
+
+Desired gameplay semantics (confirmed by user):
+  - "Cranked long enough already, then turn on Fuel Pump" -> keeps progress; rail pressure must
+    build to >= 300; then catches ~0.6-0.7 s after the pump switch (pressure-limited), not after a
+    fresh full crank.
+  - "Not cranked long enough" -> switching Fuel Pump on does NOT restart progress and does NOT
+    instantly catch even if pressure is already made; it waits the remaining effective crank time.
+  - "No Fuel Pump" -> starter keeps cranking forever (progress retained) until fuel arrives or
+    battery dies. Audio plays shuffled dry-crank loop slices the whole time.
+  - "Eng Run off, engine ignites with Fuel Pump" -> follows catch -> runCutT = 1.2 s roar -> cut.
+  - Mid-crank turning Eng Run off does NOT stop cranking; mid-crank turning Fuel Pump on does NOT
+    reset progress. (Both were bugs/changes fixed after the initial 1.1.0 docs.)
+
+Measured verification:
+  - Warm SD40 dry crank 15 s (crankEff 15.00), then fuel on: catch 0.67 s later, pressure 302,
+    crankEff stayed 15.00 through the switch. Engine still cranking at 0.15 s after fuel-on
+    (pressure ~116) so ignition waits for pressure.
+  - Warm SD40 dry crank 4 s (crankEff 4.00, rate 1.0), then fuel on: catches 8.91 s later
+    (expected remaining (12.90-4.00)/1.00 = 8.90 s), not 12.9 s.
+  - No Fuel Pump for 27 s: still cranking, crankEff 27.00 (progress retained).
+  - Fuel Pump off mid-crank: pressure decays toward 0 (tau 0.4 s); if pressure drops below 300
+    the engine will not catch even when crankEff is ready.
+  - Fuel already primed (pressure >= 300) + crankEff ready + pump on -> catches on next frame.
+
+Fuel starvation while running:
+  - If running, batt on, engRun on, but fuelPump off: S.starving = true (on transition:
+    flareT=-1, spoolRampT=0, starveT=0, starveRpm0=clamp(rpm,450,1050)).
+  - STARVE_DUR = 2.6 s. base = starveRpm0 * (1-u)^1.25; cough = sin(starveT*37)*22*(...);
+    rpm eases to max(0, base + cough*(u<0.92?1:0)) with tau 0.14.
+  - Ends when starveT >= 2.6 or (starveT > 0.4 && rpm < 52) -> stopping, toast
+    "Fuel starved - engine choked out". Measured run to stopping ~2.3 s from warm idle.
+  - During starving S.rpmOut = S.rpm (no fast-idle/rough/flare extras), S.load follows spool but
+    audio blend forced to 0 (idle layer), audio cough modulates gain, S.load is 0 in traction
+    anyway because S.starving blocks traction.
+  - Turning fuel pump back on before choke-out: starving=false; normal governor resumes.
+  - If startup clip is still sounding when starvation begins, audio cuts to idle loop immediately.
+
+=====================================================================
+6. BATTERY + COLD CRANKING PHYSICS
+=====================================================================
+State: S.batOcV (resting open-circuit voltage), S.batV (terminal), S.batSoc (0..100 capacity),
+       S.batState ('rest'|'float'|'sag'|'weak'|'dead'), S.brownout, S.brownT, S.crankRate.
+Initial / reset: 68.0 V, 100%, rest. Clamps applied each step: batOcV 36..74, batV 34..76,
+soc 0..100. (ocvFromSoc(0) = 48 V; UI gauge 36..74 V.)
+
+SOC <-> OCV curve (flat middle is intentional; voltage is not a fuel gauge):
+  soc:   0     5    10    20    30    40    50    60    70    80    90   100
+  OCV:  48    52    56  60.2  62.0  63.3  64.2  65.0  65.8  66.6  67.3  68.0  (linear between)
+  ocvFromSoc / socFromOcv are piecewise-linear.
+
+Running (alternator / aux generator):
+  revF = clamp((S.rpm - 450)/600, 0, 1)       (uses spool S.rpm, not S.rpmOut)
+  loadF = clamp(S.load, 0, 1)
+  chargeDrive = clamp(0.22 + 0.78*revF + 0.22*loadF, 0.22, 1.25)
+  floatTau = 3.1 / chargeDrive  (batV eases toward 74 V)
+  if soc < 100:
+      taper = 1 - 0.45*clamp((soc - 85)/15, 0, 1)   (absorption taper 85-100%)
+      soc += 0.50 * chargeDrive * taper * dt   (%/s) -> batOcV = ocvFromSoc(soc)
+  else: batOcV relaxes toward 68 V (tau 45 s)
+  Measured from 50% SOC over 30 s: idle (+3.3%, 0.11%/s), notch 4 (+11.38%, 0.379%/s),
+  notch 8 (+17.99%, 0.60%/s). Much slower than old voltage-only recharge.
+  UI capacity header (#cap-title) shows "Charging" while running and soc < 99.95.
+
+Cranking drain + sag:
+  drainRate = 0.30 * (1 + coldSev*1.15) * (brownout ? 0.35 : 1) * (batV < 48 ? 1.5 : 1)  %/s
+  soc -= drainRate*dt; batOcV = ocvFromSoc(soc)
+  sag = max(0, 6.5 + (68 - batOcV)*0.18 + coldSev*4.0 + coldSocSag(coldSev)
+               + (soc < 20 ? (20 - soc)*0.25 : 0))
+  coldSocSag(coldSev) = coldSev * (1 - batCrankReserve()) * 15.0
+  batCrankReserve() = clamp((soc - 12)/38, 0, 1)   (0 at <=12%, ~0.21 at 20%, ~0.47 at 30%,
+                                                    1 at >=50%)
+  sagTarget = clamp(batOcV - sag, 34, min(76, batOcV)); batV eases to sagTarget tau 0.12 s.
+
+Resting (off/stopping): batV relaxes to batOcV tau 0.55 s; crankRate = 1.0.
+
+Cold/voltage crank functions:
+  ambientSeverity() = clamp((20 - ambientC)/60, 0, 1)              (0 at >=20 C, 1 at -40 C)
+  engineChill() = clamp(0.65*clamp((40-oilTemp)/40,0,1) + 0.35*clamp((40-coolant)/40,0,1), 0, 1)
+  effectiveCold() = ambientSeverity() * engineChill()
+  crankCutoffV() = 40.0 + 3.0 * effectiveCold()
+  coldCrankFactor() = 1.0 - effectiveCold() * (0.42 + 0.22*(1 - batCrankReserve()))
+                      (warm 1.00; cold-soaked full charge 0.58; lower at low SOC)
+  crankRateFromV(v) = clamp(0.5 + (v - 41.0) * (0.5/15.0), 0.45, 1.0)
+  currentCrankRate() = clamp(crankRateFromV(S.batV) * coldCrankFactor(), 0.45, 1.0)
+  currentCrankTarget(rate) = clamp(base/rate, base, max)   (informational only; see 5)
+  canCatchNow() = crankRate >= 0.50 && S.rpm >= 110 && S.batV > crankCutoffV()
+
+Brownout / starter chatter:
+  - Entered when cranking and batV <= crankCutoffV() (or startEngine pre-check). Resets crankT,
+    crankEff, runCutT, flare; toast distinguishes:
+      coldLowCap (effectiveCold > 0.12 && batOcV > cutoff+1): "Battery capacity too low for cold
+      cranking - recharge"; otherwise "Battery voltage too low (<=X V) - recharge to crank".
+  - Persistent alert text: capacity message "Battery capacity low - cannot cold-crank, recharge"
+    when coldLowCap, else "Battery too low - starter chattering, recharge".
+  - Chatter cycle: cyc 0.92 s; pulseDur = 0.09 + (k%3)*0.025 s; peak = 5.2 + (k%4)*1.0 rpm;
+    rpm follows half-sine pulse (tau 0.03 s) then decays (tau 0.11 s). Battery drain x0.35.
+  - Recovery: when brownout && batV > crankCutoffV() + 1.5 V, brownout=false, crankT/crankEff=0,
+    resumes normal cranking (fresh progress). +1V nudges / Recharge can trigger this.
+  - Audio during brownout: normal sound stopped; relay pulse once per 0.92 s (section 7).
+
+Battery controls:
+  - nudgeBattery(delta): batOcV += delta clamp 36..74; if changed, batSoc = socFromOcv(batOcV);
+    while running sets batState float; while cranking leaves batV to step sag; while stopped sets
+    batV = batOcV. +1V also raises SOC across the curve; the buttons are test/cheat controls.
+  - rechargeBattery(): batOcV = 68, batSoc = 100; running -> float state; cranking -> leaves
+    batV to recover on next step; stopped -> batV = 68, crankRate 1, state rest; toast
+    "Battery bank recharged - 68 V, 100%".
+  - Battery block UI: voltage needle 36-74 V + capacity bar 0-100%; located in Drive column under
+    Reverser (swapped with Dyn brake/Sander/Wet rail switches, which moved to Brake column).
+
+Measured cold/charge outcomes (SD40, warm fuel-pump-on starts unless noted):
+  -40 C cold-soaked, 100% SOC: catches 22.17 s, ends 85.7%; second cold start from 85.7% catches
+     22.4 s, ends ~71.3-71.6% (design: two -40 C starts without recharge).
+  -40 C, 25% SOC: brownout 0.22 s; 30% SOC: brownout 0.42 s; 50%: fails around 39.6 s.
+  -20 C, 25% SOC: brownout 5.8 s; 30%: brownout 22.7 s; 60%: catches 17.6 s.
+  Warm 20 C, 25% SOC: catches 14.4 s (warm engine tolerates low SOC); 5%: brownout 0.29 s.
+  -40 C, 28% SOC brownout -> Recharge: brownout releases in ~0.03 s, catches 22.1 s later,
+     ends 85.9%.
+  These numbers assume fuelPump on and pressure >= 300; with fuel off dry cranking never catches
+  and drains battery continuously (brownout eventually).
+  Fuel late tests above use the same crankRate/cold rules.
+
+=====================================================================
+7. AUDIO BEHAVIOR (Web Audio; two embedded Ogg Opus samples)
+=====================================================================
+Profiles: AUDIO_PROFILES.sd40 (default) and .cummins; selected profile stored in MIX.sample
+(localStorage cc206.audio.v1) and copied into SAMPLE via Object.assign. Profile switch via
+setAudioProfile(pid, silent): updates SAMPLE, stops old sounds, clears decoded buffers, re-decodes;
+IF CRANKING it resets crankT=0, crankEff=0, brownout=false, brownT=0 (warn users: switching audio
+mid-crank restarts crank progress). UI selector is in Cab controls under Sound / Reset.
+
+Profile table (SAMPLE fields):
+  field            SD40                       Cummins
+  label            "SD40"                     "Cummins"
+  startOffset      12.65 s (starter)          4.50 s (starter)
+  catchOffset      25.55 s (engine catches)   6.05 s
+  trimStart        12.90 (abs 25.55 = catch)  2.55 (abs 7.05 = trim begins)
+  trimEnd          14.55 (abs 27.20)          absent (trimEndAbs defaults to loopEnterAbs 8.55)
+  loopFrom/loopTo  31.50 -> 67.00 s          8.10 -> 15.80 s
+  handoffLead      0.45                       0.45  => loopEnterAbs = loopFrom+lead (31.95 / 8.55)
+  handoffXfade     0.55                       0.55  => loop fade-out ends 32.50 / 9.10 sample s
+  xfade            0.25                       0.15  (loop segment crossfade)
+  revRateFull      1.62                       1.62
+  revBlendLoad     0.12                       0.12
+  startupGain      0.85                       0.95
+  idleGain         0.46                       0.46
+  flarePeak        840                        635
+  flareRise        0.60                       0.28
+  flareHold        0.35                       0.12
+  flareDecay       1.00                       0.45
+  crankTime        12.90                      1.70  (effective crank seconds)
+  crankTargetMax   40                         3.8   (informational target clamp)
+  pumpSeg          [0.25, 11.85]              none (no pump whine loop)
+  pumpGain         0.16                        n/a
+  pumpRunGain      0.022                       n/a
+  pumpXfade        0.20                        n/a
+  crankOpen        [12.65, 13.95]             [4.50, 5.70]
+  crankSegs        [[16.8,20.9],[18.1,22.45], [[5.06,6.02],[5.10,6.00],
+                    [19.45,23.9],[20.85,25.25]] [5.04,5.96],[5.12,6.02]]
+  crankXfade       0.06                        0.06
+  Credits: SD40 - Anthony Cini "SD 40 locomotive engine start up"
+           https://www.youtube.com/watch?v=TxSklJP_-D0
+           Cummins - Ryan Hansen "Big Cummins Backup Generator starting up"
+           https://www.youtube.com/watch?v=kFDi0UnELzE
+
+Audio state A: buffer/loopBuf/pumpBuf (selected), profiles[pid] = {buffer, loopBuf, pumpBuf, status},
+  enabled, startup, loop, rev, pump, crank {active, nodes, nextAt, lastIdx, history, openPending, bag},
+  brownoutCycle, loopCache, handoffUntil, loopStartAt, failed, synth. Context created by audioInit()
+  on first user gesture (master gain 0.55; muted if sound off or paused). Mixer lives in MIX.
+
+Sound startup / transitions (audioEngine(now)):
+  - Active = engine running or cranking (brownout treated separately).
+  - Cranking with no fuel or mid-crank fuel change from dry loop:
+      * startCrankLoop uses shuffled bag of SAMPLE.crankSegs; crankOpen plays once per dry-crank
+        session before slices; equal-power overlap crankXfade (0.06 s); playbackRate follows
+        S.crankRate (can slow down as battery sags -> slices also slow).
+      * A.crank.active stays true when fuel is switched on mid-crank; pumpCrankLoop continues slices
+        until the engine catches.
+      * Catch after crank loop: stopCrankLoop, A.enabled=false, then beginEngineSound(now+0.002,
+        {catchOnly:true}) -> starts at catchOffset (25.55 / 6.05) and plays catch roar + handoff.
+        This is why late fuel ignition sounds like roar, not a fresh starter clip.
+  - Cranking with fuel pump on from start: normal beginEngineSound plays from startOffset; clip
+    playbackRate follows clamp(crankRate, .45, 1) with tau 0.08 while cranking, then target 1.0
+    once not cranking. Sample-head transport is integrated; catch/handoff is scheduled from sample
+    head, not fixed wall clock.
+  - scheduleStartupHandoff(st, now): computes dTrim to trimAbs, dLoop to loopEnterAbs, dEnd to
+    loopEndAbs; clamps trim start to >= startAt + fadeIn + 0.008 s (this prevents NotSupportedError
+    when catchOnly starts already at trimAbs / after long no-fuel cranking + Fuel Pump on).
+    Gain curve: cosine from startupGain -> idleGain over trimAbs..trimEndAbs, hold idleGain, then
+    cos fade to 0 over loopEnterAbs..loopEndAbs; loop layers start at loopT = now+dLoop with
+    equal-power sin rise over xfWall (crossfade). Startup source stops at endT+0.06.
+    Do not remove the minStart clamp; it fixed a real crash.
+  - Engine running with no startup (e.g., audio started late): scheduleLoops(now+0.03, 0.16, false).
+  - Engine leaving running/cranking (stopping/off): endEngineSound: cancels/holds gains, ramps to
+    0 over 0.42 s, stops at +0.48 s; clears A.loop/A.rev/A.startup; handles future-scheduled nodes.
+  - setAudioProfile while cranking resets crankT/crankEff/brownout (see above).
+
+Loop layers + pitch (this is how idle roughness / cold fast idle reach audio):
+  - scheduleLoops creates two looping sources on the same loop buffer:
+      idle layer: initial rate 1.0
+      rev layer : initial rate revRate(S.rpmOut)
+  - revRate(rpm) = 1 + clamp((rpm - 450)/600, 0, 1.2) * 0.62
+      (1.0 at 450, 1.62 at 1050; compressed non-linear pitch; at 650 -> ~1.207)
+  - In audioEngine:
+      load = clamp(S.load, 0, 1)        (spool load, NOT idle extras)
+      blend = starving ? 0 : clamp(load / SAMPLE.revBlendLoad, 0, 1)
+      rev.playbackRate = revRate(S.rpmOut)          (tau 0.07)
+      idleRate = revRate(S.rpmOut)
+      loopRate = starving ? clamp(0.42 + 0.58*clamp(S.rpmOut/450,0,1), 0.42, 1.0)
+                          : idleRate*(1 - blend) + 1.0*blend   (tau 0.16 / 0.10 starving)
+      after handoffUntil:
+        lg = idleGain * (1 - blend) * flutter        (flutter = 1 + 0.030*idleRoughSignal(S.time)
+                                                      * clamp(1-blend,0,1))
+        rg = (0.44 + 0.24*load) * blend * flutter
+        starving instead modulates lg by cough = 0.36 + 0.58*(0.5+0.5*sin(starveT*37 + ...))
+        gain smoothing tau: starving 0.025, idle/dominant blend<0.05 -> 0.12, otherwise 0.30
+  - Result: at warm idle (load=0, blend=0) idle loop is the ONLY layer and its playbackRate
+    follows revRate(S.rpmOut) => rough idle is audible as small pitch/gain flutter, and cold fast
+    idle raises pitch (e.g. 650 rpm -> loop rate ~1.20). Once load rises, rev layer crossfades in
+    and idle layer returns toward native 1.0. Measured live: cold loop rates ~1.199-1.208 wobbling
+    with tach 640-652; warm returns to ~1.000. Load staying 0 at idle is required for this design.
+  - Starving: blend forced 0, loopRate droops with S.rpmOut, gain cough sputters.
+  - Fuel starved while startup clip still playing: endEngineSound + scheduleLoops(now+0.03, 0.20)
+    so choke-down is audible immediately.
+
+Fuel pump whine indicator (SD40 only):
+  - A.pump buffer = makeLoopSegment(SD40 sample, 0.25..11.85 s, 0.20 crossfade); created/updated by
+    updatePumpSound(now) when S.batt && S.fuelPump && A.pumpBuf.
+  - Gain target: if engine running OR stopping => pumpRunGain 0.022; else pumpGain 0.16.
+    Creation fades in 0.14 s; changes use setTargetAtTime(target, now, 0.05) (~17 dB duck at catch).
+  - Cummins profile has no pumpSeg => no pump loop. Synth primeG hum in fx also runs while pump on.
+
+Brownout chatter audio:
+  - If cranking && S.brownout: stop crank loop/startup, endEngineSound, per 0.92 s cycle trigger
+    brownout pulse: noise burst + crankSegs[2] slice at rate 0.36, gain ~0.72*startupGain, 0.13 s
+    envelope + second noise burst. A.brownoutCycle tracks cycle index (null when clear).
+
+Fallback synth:
+  - If embedded decode fails (A.failed), initSynth uses S.rpmOut for firing frequency (rpm/60*4),
+    harmonics x2/x3, LFO, filters and gains from S.load. Ogg Opus decodes in Chromium/Firefox;
+    Safari may fall back. Don't rely on Ogg in unsupported browsers.
+
+Other audio layers (engine-adjacent, may be affected by rpm):
+  - fx.turboOsc frequency uses S.boost and S.rpmOut*0.16.
+  - Turbo/prime/hiss/rail clack fx are separate; see audioFx for details.
+
+=====================================================================
+8. TEMPERATURE / THERMODYNAMICS RELEVANT TO ENGINE START & IDLE
+=====================================================================
+State: S.ambientC (-40..+40, default 20), S.coolant, S.oilTemp, S.egt, S.oilPress, S.boost,
+       S.thermal (0..1.25), S.derate (latched), S.fuelRate, S.engineHours.
+Reset values: coolant = ambient+8, oilTemp = ambient+8, egt = ambient+20, oilPress 0, boost 0,
+thermal 0, derate false. Ambient 20 => 28/28/40.
+
+Lags (first-order, ambient-dependent):
+  cooling = engine off OR stopping (cranking is NOT cooling; it warms toward running targets).
+  ambDelta = ambientC - 20; heatFactor = clamp(1 + ambDelta*0.012, 0.45, 1.6).
+  coolRunTau = 24 * clamp(1 - ambDelta*0.0035, 0.82, 1.25)
+  coolRestTau = 80 * clamp(1 + ambDelta*0.006, 0.65, 1.35)
+  coolant running target = 74 + ambDelta*0.6 + 18*load + 16*thermal + rainCool(-4 if rain)
+  coolant cooling target = ambientC + 8
+  oilRunTau = 30 * clamp(1 - ambDelta*0.0035, 0.82, 1.25)
+  oilRestTau = 90 * clamp(1 + ambDelta*0.006, 0.65, 1.35)
+  oil running target = 70 + ambDelta*0.55 + 20*load
+  oil cooling target = ambientC + 8
+  egt: running target = 180 + ambDelta*0.55 + 380*load*egtFactor + 65*thermal;
+       otherwise ambientC + 20; egtRunTau ~2.6, egtRestTau ~6 (ambient-clamped).
+  boost: running target = min(1.98, (0.04 + 1.86*load)*boostFactor); boostFactor =
+         clamp(1 + (20-ambientC)*0.0022, 0.88, 1.06); otherwise decays to 0.
+  fuel burn: running S.fuelRate = (30 + 375*load^1.3) * muUnits() * (1 + |ambDelta|*0.0015) L/h;
+         S.fuel (starts 3600 * muUnits) -= fuelRate*dt/3600; fuel <= 0 => stopping + toast.
+  load = clamp((S.rpm(spool) - 450)/600, 0, 1); S.load is 0 at idle even cold fast idle, so
+  idle fuelRate = 30*muUnits()*ambient factor (~32.7 at 20 C) and engHP ~0.
+  oil viscosity: oilVisc = clamp(1 + (70 - oilTemp)*0.0045, 0.84, 1.38);
+    running oilPress target = min(760, (170 + 430*load + (S.rpmOut/1050)*60)*oilVisc), tau 0.35;
+    cranking target = min(300, (0.45 + 0.55*clamp(S.rpm/1050,0,1))*250*oilVisc), tau 0.45;
+    otherwise target 0, tau 0.4.
+
+Thermal derate:
+  hotLoad = load * (derate ? 0.78 : 1).
+  If running: thermal += hotLoad >= 0.97 ? dt/150*heatFactor : -dt/45/heatFactor (clamp 0..1.25);
+    if derate && throttle >= 8, thermal = max(thermal, 0.64) (latch while still notch 8).
+  Else thermal decays dt/40/heatFactor.
+  Latch derate when coolant >= 99.5 OR egt >= 615 (toast).
+  Clear derate when throttle < 8 && coolant < 95 && egt < 580 && thermal < 0.62 (toast).
+  Derate pScale = 0.72 (and bus target x0.9). Hot alerts: coolant > 97.5 or egt > 598.
+
+Warm-engine adaptation:
+  effectiveCold() = ambientSeverity * engineChill (actual oil/coolant). A warm block at -40 C has
+  engineChill ~0 -> fast crank, low sag, cutoff ~40 V, no fast idle (if oil/coolant >= 36 C).
+  Resting cools to ambient+8 over slow rest taus (80 s coolant / 90 s oil scaled by ambient),
+  so a stopped engine gradually becomes cold-soaked again. Cranking/starting warm resets nothing.
+  Note: 22 s cold crank at -40 warms oil/coolant enough to reduce fast idle at catch (see sec 4).
+
+=====================================================================
+9. UI / LAYOUT / DEBUG INVARIANTS TO PRESERVE
+=====================================================================
+  - Do not introduce external requests, fonts, images, audio, build step, or new assets.
+  - Single file; both audio base64 scripts stay intact and before main script.
+  - 1440x900 exact fit (document scroll 1440x900), no horizontal overflow at 800x900
+    (scrollWidth ~785). Battery block (#battery-block) in Drive column under Reverser; cab
+    switches plate (Dyn brake / Sander / Wet rail) in Brake column; other 4 breakers in Aux.
+  - Engine button #btn-engine / #btn-engine-label is gold "Cranking" while cranking, red
+    "Stop engine" while running, cream "Start engine" otherwise. State card descriptions use
+    idleTargetRpm() for idle text, not hardcoded 450.
+  - Existing drop-in hooks/IDs used by render: ui.btnEngine, ui.btnEngineLabel, ui.tachRpm,
+    ui.stateName, ui.stateDesc, ui.alert, ui.batRead (#bat-readout), ui.batCursor (#bat-cursor),
+    ui.batSocOut (#bat-soc-out), ui.batSocFill (#bat-soc-fill), ui.capTitle (#cap-title).
+  - Sound toggle muting doesn't stop simulation; pause skips stepping and mutes master.
+  - Reduced motion: render needle cosmetic jitter disabled, but simulation roughness remains.
+
+KNOWN TRAPS / GOTCHAS FOR FUTURE AGENTS
+  1. Keep S.load / engine power derived from spool S.rpm, not S.rpmOut. Cold fast idle + roughness
+     + flare are display/audio extras only. Turning S.load into rpmOut would fake load/HP at idle
+     and break audio's idle-layer pitch logic (blend would rise and mute the idle layer).
+  2. Do not cap S.crankEff while dry cranking; crankOsc uses S.crankEff*26 and really long dry
+     cranks need continuous phase. Catch test is `crankEff >= SAMPLE.crankTime`, not crankTarget.
+  3. Fuel Pump mid-crank must NOT reset crankT/crankEff. Progress is kept; wait for pressure >= 300
+     if not built, and wait remaining crankEff if not enough. Fuel pressure <= 0 decays when pump off.
+  4. Eng Run off mid-crank must NOT set engine='stopping'; only running engines cut immediately.
+     Catch with engRun off sets runCutT 1.2 s; running branch consumes runCutT then stops.
+  5. coldIdleFactor threshold is 36 C, not 40 C; if changed, fast idle may never settle at -40 C
+     because idle coolant/oil asymptote ~38/37 C.
+  6. Cranking warms oil/coolant (not cooling) - the actual post-catch fast idle after a long cold
+     crank is lower than a direct cold-soaked idle. Tests should account for warming during crank.
+  7. Fuel pressure update is after engine state machine; one-frame lag is fine. Don't move catch
+     check before battery sag update without thinking about crank rate.
+  8. scheduleStartupHandoff minStart clamp prevents setValueCurveAtTime overlapping fade-in ramp
+     (NotSupportedError). Keep it; catch-only handoff can hit trimAbs immediately.
+  9. audioEngine uses S.rpmOut for loop/idle pitch; if S.rpmOut is undefined early it breaks.
+     Initial state and resetBaseState both set rpmOut: 0, flareT: -1, spoolRampT: 0.
+ 10. setAudioProfile resets crank progress when cranking; warn/test if changing profile selector.
+ 11. Cold battery: OCV curve + batCrankReserve/coldSocSag mean 20-30% SOC can brownout in cold
+     even though resting volts look ~60-62 V. At -40 C 100% gives ~2 starts; don't tune drain or
+     reserve without re-running the cold/threshold tests.
+ 12. Reset/recharge: resetBaseState resets fuelPress, flareT, spoolRampT, rpmOut, bat 68V/100%,
+     runCutT, brownout, starving, etc. If adding state fields, add them to both initial S and
+     resetBaseState (lines around 1970 / 4150), or stale values leak across reset.
+
+QUICK TEST RECIPES (browser, ?debug=1, inside an iframe or direct):
+  const g = window.__cc206, S = g.S;
+  S.paused = true; S.ambientC = -40; g.resetSim(); S.paused = true;
+  S.batt = true; S.fuelPump = true; S.engRun = true; S.genField = true;
+  g.startEngine(); for (...) g.step(1/120) until S.engine === 'running';
+  - check S.rpmOut during flare (peak ~840 SD40), S.load ~0 at idle, tach text = round(S.rpmOut).
+  - direct idle: S.engine='running'; S.rpm=450; S.throttle=0; step 1..10 s; sample S.rpmOut.
+  - dry crank mid-crank fuel: S.fuelPump=false; start; step 15 s; record S.crankEff; g.setCabSwitch
+    ('fuel', true); step until running; expect catch ~0.67 s later at pressure ~302, crankEff kept.
+  - mid-crank Eng Run off: g.setCabSwitch('run', false); expect S.engine still 'cranking'; then
+    catch has S.runCutT ~1.2 and stops after ~1.2 s.
+  - audio: requires real gesture/click for AudioContext; DOM click() usually initializes in
+    Chromium tests. Check A.enabled/A.startup/A.loop/A.rev, console errors 0, and A.loop.src
+    playbackRate wobble at idle; samples must remain unchanged hashes.
+  - after tests delete temporary wrappers; never leave _t*.html/_tests.js in loco-sim.
+
+END OF HANDOFF
